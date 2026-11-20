@@ -1,0 +1,11 @@
+{
+  "name": "cafe",
+  "private": true,
+  "scripts": {
+    "dev": "./dev.sh",
+    "build": "cd frontend && npm run build",
+    "test": "cd backend && PGPORT=5434 .venv/bin/python -m pytest -q",
+    "seed": "cd backend && PGPORT=5434 .venv/bin/python sql/seed.py",
+    "bench": "cd backend && .venv/bin/python bench/benchmark.py"
+  }
+}

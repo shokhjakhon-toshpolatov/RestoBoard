@@ -1,0 +1,217 @@
+import { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState } from 'react'
+import type { ButtonHTMLAttributes, InputHTMLAttributes, ReactNode, SelectHTMLAttributes, TextareaHTMLAttributes } from 'react'
+import { AlertCircle, ArrowUpDown, Filter, Inbox, MoreHorizontal, Search, UtensilsCrossed, X } from 'lucide-react'
+
+export function Button({ variant, size, block, className = '', ...p }: ButtonHTMLAttributes<HTMLButtonElement> & { variant?: 'primary' | 'danger' | 'ghost'; size?: 'sm' | 'lg'; block?: boolean }) {
+  const c = ['btn', variant && `btn-${variant}`, size && `btn-${size}`, block && 'btn-block', className].filter(Boolean).join(' ')
+  return <button type="button" {...p} className={c} />
+}
+export function IconButton({ className = '', ...p }: ButtonHTMLAttributes<HTMLButtonElement>) {
+  return <button type="button" {...p} className={`icon-btn ${className}`} />
+}
+
+export function Field({ label, hint, error, children }: { label: string; hint?: string; error?: string; children: ReactNode }) {
+  return (
+    <label className="field">
+      <span className="lbl">{label}</span>
+      {children}
+      {error ? <span className="err-text">{error}</span> : hint ? <span className="hint">{hint}</span> : null}
+    </label>
+  )
+}
+export const Input = (p: InputHTMLAttributes<HTMLInputElement>) => <input {...p} className={`input ${p.className ?? ''}`} />
+export const Select = (p: SelectHTMLAttributes<HTMLSelectElement>) => <select {...p} className={`select ${p.className ?? ''}`} />
+export const Textarea = (p: TextareaHTMLAttributes<HTMLTextAreaElement>) => <textarea {...p} className={`textarea ${p.className ?? ''}`} />
+export const SearchInput = ({ value, onChange, placeholder = 'Search' }: { value: string; onChange: (v: string) => void; placeholder?: string }) => (
+  <div className="search-box"><Search /><input className="input" value={value} placeholder={placeholder} aria-label={placeholder} onChange={e => onChange(e.target.value)} /></div>
+)
+
+export type Tone = 'amber' | 'green' | 'blue' | 'cyan' | 'teal' | 'red' | 'grey'
+export function Pill({ tone = 'grey', children, plain }: { tone?: Tone; children: ReactNode; plain?: boolean }) {
+  return <span className={`pill ${tone}${plain ? ' plain' : ''}`}>{children}</span>
+}
+export const Badge = ({ tone, children }: { tone?: 'green' | 'amber' | 'red' | 'blue'; children: ReactNode }) => <Pill tone={tone ?? 'grey'}>{children}</Pill>
+const STATUS_TONE: Record<string, Tone> = { pending: 'amber', accepted: 'blue', preparing: 'blue', ready: 'teal', out_for_delivery: 'cyan', served: 'green', cancelled: 'red' }
+export const statusTone = (s: string): Tone => STATUS_TONE[s] ?? 'grey'
+
+export function Skeleton({ w = '100%', h = 16 }: { w?: string | number; h?: number }) { return <div className="skel" style={{ width: w, height: h }} /> }
+export function EmptyState({ icon, text, action, error }: { icon?: ReactNode; text: string; action?: ReactNode; error?: boolean }) {
+  return <div className={`state${error ? ' error' : ''}`}><div className="ic">{icon ?? (error ? <AlertCircle /> : <Inbox />)}</div><span>{text}</span>{action}</div>
+}
+export const DishPlaceholder = () => <div className="ph-img"><UtensilsCrossed /></div>
+
+export function Drawer({ title, onClose, children, footer }: { title: string; onClose: () => void; children: ReactNode; footer?: ReactNode }) {
+  useEffect(() => {
+    const h = (e: KeyboardEvent) => { if (e.key === 'Escape') onClose() }
+    window.addEventListener('keydown', h)
+    return () => window.removeEventListener('keydown', h)
+  }, [onClose])
+  return (
+    <>
+      <div className="overlay" onClick={onClose} />
+      <aside className="drawer" role="dialog" aria-label={title}>
+        <div className="drawer-h"><h2>{title}</h2><IconButton className="sm flat" onClick={onClose} aria-label="Close"><X /></IconButton></div>
+        <div className="drawer-b">{children}</div>
+        {footer && <div className="drawer-f">{footer}</div>}
+      </aside>
+    </>
+  )
+}
+export function Modal({ title, onClose, children, footer }: { title: string; onClose: () => void; children: ReactNode; footer?: ReactNode }) {
+  useEffect(() => {
+    const h = (e: KeyboardEvent) => { if (e.key === 'Escape') onClose() }
+    window.addEventListener('keydown', h)
+    return () => window.removeEventListener('keydown', h)
+  }, [onClose])
+  return (
+    <>
+      <div className="overlay" onClick={onClose} />
+      <div className="modal" role="dialog" aria-label={title}>
+        <div className="modal-h"><h2>{title}</h2><IconButton className="sm flat" onClick={onClose} aria-label="Close"><X /></IconButton></div>
+        <div className="modal-b">{children}</div>
+        {footer && <div className="modal-f">{footer}</div>}
+      </div>
+    </>
+  )
+}
+
+export function useOutside(onOut: () => void) {
+  const ref = useRef<HTMLDivElement>(null)
+  useEffect(() => {
+    const h = (e: MouseEvent) => { if (ref.current && !ref.current.contains(e.target as Node)) onOut() }
+    document.addEventListener('mousedown', h)
+    return () => document.removeEventListener('mousedown', h)
+  })
+  return ref
+}
+export function Popover({ trigger, children, align, up }: { trigger: (open: boolean, toggle: () => void) => ReactNode; children: (close: () => void) => ReactNode; align?: 'left'; up?: boolean }) {
+  const [open, setOpen] = useState(false)
+  const ref = useOutside(() => setOpen(false))
+  return (
+    <div className="rel" ref={ref}>
+      {trigger(open, () => setOpen(o => !o))}
+      {open && <div className="popover" style={{ ...(align === 'left' ? { left: 0, right: 'auto' } : null), ...(up ? { top: 'auto', bottom: 'calc(100% + 8px)', left: 0, right: 0 } : null) }}>{children(() => setOpen(false))}</div>}
+    </div>
+  )
+}
+export function Kebab({ items }: { items: { label: string; onClick: () => void; danger?: boolean }[] }) {
+  return (
+    <Popover trigger={(_, t) => <IconButton className="sm flat" aria-label="Row actions" onClick={e => { e.stopPropagation(); t() }}><MoreHorizontal /></IconButton>}>
+      {close => items.map(i => <button key={i.label} className={i.danger ? 'red' : ''} onClick={e => { e.stopPropagation(); close(); i.onClick() }}>{i.label}</button>)}
+    </Popover>
+  )
+}
+
+export interface Column<T> { key: string; header: string; num?: boolean; render: (row: T) => ReactNode; width?: string; sort?: (row: T) => string | number }
+export interface FilterOption<T> { label: string; test: (row: T) => boolean }
+export function DataTable<T>({ rows, columns, rowKey, loading, error, empty = 'Nothing here yet', onRowClick, onRetry, title, actions, search, filters, checkboxes, kebab, footer, compact }: {
+  rows: T[] | undefined; columns: Column<T>[]; rowKey: (r: T) => string | number
+  loading?: boolean; error?: Error | null; empty?: string; onRowClick?: (r: T) => void; onRetry?: () => void
+  title?: string; actions?: ReactNode; search?: (r: T) => string; filters?: FilterOption<T>[]; checkboxes?: boolean
+  kebab?: (r: T) => { label: string; onClick: () => void; danger?: boolean }[]; footer?: ReactNode; compact?: boolean
+}) {
+  const [q, setQ] = useState(''); const [fi, setFi] = useState(-1); const [sk, setSk] = useState<string>(''); const [dir, setDir] = useState<1 | -1>(1)
+  const [sel, setSel] = useState<Set<string | number>>(new Set())
+  const sortable = columns.filter(c => c.sort)
+  const shown = useMemo(() => {
+    let r = rows ?? []
+    if (q && search) r = r.filter(x => search(x).toLowerCase().includes(q.toLowerCase()))
+    if (fi >= 0 && filters) r = r.filter(filters[fi].test)
+    const col = columns.find(c => c.key === sk)
+    if (col?.sort) { const f = col.sort; r = [...r].sort((a, b) => { const x = f(a), y = f(b); return (x < y ? -1 : x > y ? 1 : 0) * dir }) }
+    return r
+  }, [rows, q, fi, filters, sk, dir, columns, search])
+  const hasBar = !!(title || actions || search || filters || sortable.length)
+  const allSel = shown.length > 0 && shown.every(r => sel.has(rowKey(r)))
+  let body: ReactNode
+  if (error) body = <EmptyState error text={error.message} action={onRetry && <Button size="sm" onClick={onRetry}>Retry</Button>} />
+  else if (loading || !rows) body = <div className="stack" style={{ padding: '4px 20px 20px' }}>{[0, 1, 2, 3, 4].map(i => <Skeleton key={i} h={20} w={`${96 - i * 6}%`} />)}</div>
+  else if (!shown.length) body = <EmptyState text={q || fi >= 0 ? 'No results match your search' : empty} />
+  else body = (
+    <div className="tbl-wrap">
+      <table className={`tbl${compact ? ' compact' : ''}`}>
+        <thead><tr>
+          {checkboxes && <th className="chk"><input type="checkbox" className="check" checked={allSel} aria-label="Select all" onChange={() => setSel(allSel ? new Set() : new Set(shown.map(rowKey)))} /></th>}
+          {columns.map(c => <th key={c.key} className={`${c.num ? 'num' : ''} ${c.sort ? 'sortable' : ''}`} style={{ width: c.width }} onClick={c.sort ? () => { if (sk === c.key) setDir(d => (d === 1 ? -1 : 1)); else { setSk(c.key); setDir(1) } } : undefined}>{c.header}{sk === c.key ? (dir === 1 ? ' ↑' : ' ↓') : ''}</th>)}
+          {kebab && <th className="act" />}
+        </tr></thead>
+        <tbody>
+          {shown.map(r => {
+            const k = rowKey(r)
+            return (
+              <tr key={k} className={`${onRowClick ? 'click' : ''} ${sel.has(k) ? 'sel' : ''}`} onClick={onRowClick ? () => onRowClick(r) : undefined}>
+                {checkboxes && <td className="chk" onClick={e => e.stopPropagation()}><input type="checkbox" className="check" aria-label="Select row" checked={sel.has(k)} onChange={() => setSel(s => { const n = new Set(s); if (n.has(k)) n.delete(k); else n.add(k); return n })} /></td>}
+                {columns.map(c => <td key={c.key} className={c.num ? 'num' : ''}>{c.render(r)}</td>)}
+                {kebab && <td className="act"><Kebab items={kebab(r)} /></td>}
+              </tr>
+            )
+          })}
+        </tbody>
+      </table>
+    </div>
+  )
+  return (
+    <div className="card" style={{ overflow: 'visible' }}>
+      {hasBar && (
+        <div className="tbl-toolbar">
+          {title && <h2 className="card-title">{title}</h2>}
+          <div className="spacer" />
+          {actions}
+          {search && <SearchInput value={q} onChange={setQ} />}
+          {filters && (
+            <Popover trigger={(_, t) => <Button onClick={t}><Filter />{fi >= 0 ? filters[fi].label : 'Filter'}</Button>}>
+              {close => <>
+                <button onClick={() => { setFi(-1); close() }}>All</button>
+                {filters.map((f, i) => <button key={f.label} onClick={() => { setFi(i); close() }}>{f.label}</button>)}
+              </>}
+            </Popover>
+          )}
+          {sortable.length > 0 && (
+            <Popover trigger={(_, t) => <Button onClick={t}><ArrowUpDown />Sort by</Button>}>
+              {close => <>{sortable.map(c => <button key={c.key} onClick={() => { if (sk === c.key) setDir(d => (d === 1 ? -1 : 1)); else { setSk(c.key); setDir(1) } close() }}>{c.header}{sk === c.key ? (dir === 1 ? ' ↑' : ' ↓') : ''}</button>)}</>}
+            </Popover>
+          )}
+        </div>
+      )}
+      {body}
+      {footer && <div className="tbl-foot">{footer}</div>}
+    </div>
+  )
+}
+
+export function QueryState({ loading, error, onRetry, children }: { loading?: boolean; error?: Error | null; onRetry?: () => void; children: ReactNode }) {
+  if (error) return <EmptyState error text={error.message} action={onRetry && <Button size="sm" onClick={onRetry}>Retry</Button>} />
+  if (loading) return <div className="stack" style={{ padding: 20 }}>{[0, 1, 2].map(i => <Skeleton key={i} h={20} w={`${90 - i * 15}%`} />)}</div>
+  return <>{children}</>
+}
+
+interface ToastItem { id: number; msg: string; kind: 'info' | 'error' }
+const ToastCtx = createContext<(msg: string, kind?: 'info' | 'error') => void>(() => {})
+export const useToast = () => useContext(ToastCtx)
+export function ToastProvider({ children }: { children: ReactNode }) {
+  const [items, setItems] = useState<ToastItem[]>([])
+  const push = useCallback((msg: string, kind: 'info' | 'error' = 'info') => {
+    const id = Date.now() + Math.random()
+    setItems(x => [...x, { id, msg, kind }])
+    setTimeout(() => setItems(x => x.filter(i => i.id !== id)), kind === 'error' ? 6000 : 3000)
+  }, [])
+  return (
+    <ToastCtx.Provider value={push}>
+      {children}
+      <div className="toasts" role="status" aria-live="polite">
+        {items.map(i => <div key={i.id} className={`toast ${i.kind}`}>{i.kind === 'error' && <AlertCircle />}<span>{i.msg}</span></div>)}
+      </div>
+    </ToastCtx.Provider>
+  )
+}
+
+export function PageHeader({ title, children }: { title: string; children?: ReactNode }) {
+  return <div className="page-head"><h1>{title}</h1><div className="spacer" />{children}</div>
+}
+export function Card({ title, right, children, className = '' }: { title?: string; right?: ReactNode; children: ReactNode; className?: string }) {
+  return <section className={`card ${className}`}>{title && <div className="card-h"><h2>{title}</h2><div className="spacer" />{right}</div>}{children}</section>
+}
+export function Avatar({ name }: { name?: string }) {
+  const i = (name ?? '?').split(/\s+/).map(s => s[0]).slice(0, 2).join('').toUpperCase()
+  return <div className="avatar">{i}</div>
+}

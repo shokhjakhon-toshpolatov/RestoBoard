@@ -1,0 +1,121 @@
+benchmark,workload,n,seed,impl,seconds
+fefo,small request (~10 batches),1000,1,own (heap / trie / linked list),0.000319334001687821
+fefo,small request (~10 batches),1000,1,baseline (scan / startswith / list.pop(0)),0.0009485000045970082
+fefo,large request (~n/20 batches),1000,1,own (heap / trie / linked list),0.00043991600250592455
+fefo,large request (~n/20 batches),1000,1,baseline (scan / startswith / list.pop(0)),0.005736791994422674
+prefix,200 queries,1000,1,own (heap / trie / linked list),0.011396791000152007
+prefix,200 queries,1000,1,baseline (scan / startswith / list.pop(0)),0.018921999995654915
+queue,enqueue + dequeue n,1000,1,own (heap / trie / linked list),0.0003702079993672669
+queue,enqueue + dequeue n,1000,1,baseline (scan / startswith / list.pop(0)),0.00013125000259606168
+fefo,small request (~10 batches),1000,2,own (heap / trie / linked list),0.00030966600024839863
+fefo,small request (~10 batches),1000,2,baseline (scan / startswith / list.pop(0)),0.0011333750007906929
+fefo,large request (~n/20 batches),1000,2,own (heap / trie / linked list),0.00038133299676701427
+fefo,large request (~n/20 batches),1000,2,baseline (scan / startswith / list.pop(0)),0.004696042000432499
+prefix,200 queries,1000,2,own (heap / trie / linked list),0.010081124994030688
+prefix,200 queries,1000,2,baseline (scan / startswith / list.pop(0)),0.01876762500614859
+queue,enqueue + dequeue n,1000,2,own (heap / trie / linked list),0.0003473329998087138
+queue,enqueue + dequeue n,1000,2,baseline (scan / startswith / list.pop(0)),0.00012970800162293017
+fefo,small request (~10 batches),1000,3,own (heap / trie / linked list),0.0003255420015193522
+fefo,small request (~10 batches),1000,3,baseline (scan / startswith / list.pop(0)),0.0015239589993143454
+fefo,large request (~n/20 batches),1000,3,own (heap / trie / linked list),0.00040058299782685935
+fefo,large request (~n/20 batches),1000,3,baseline (scan / startswith / list.pop(0)),0.005310417000146117
+prefix,200 queries,1000,3,own (heap / trie / linked list),0.009812416996282991
+prefix,200 queries,1000,3,baseline (scan / startswith / list.pop(0)),0.03851379200204974
+queue,enqueue + dequeue n,1000,3,own (heap / trie / linked list),0.0003904170007444918
+queue,enqueue + dequeue n,1000,3,baseline (scan / startswith / list.pop(0)),0.00013620800018543378
+fefo,small request (~10 batches),1000,4,own (heap / trie / linked list),0.00032141600240720436
+fefo,small request (~10 batches),1000,4,baseline (scan / startswith / list.pop(0)),0.0012094159974367358
+fefo,large request (~n/20 batches),1000,4,own (heap / trie / linked list),0.000544999995327089
+fefo,large request (~n/20 batches),1000,4,baseline (scan / startswith / list.pop(0)),0.004930582996166777
+prefix,200 queries,1000,4,own (heap / trie / linked list),0.010132957999303471
+prefix,200 queries,1000,4,baseline (scan / startswith / list.pop(0)),0.022878625000885222
+queue,enqueue + dequeue n,1000,4,own (heap / trie / linked list),0.00038383300125133246
+queue,enqueue + dequeue n,1000,4,baseline (scan / startswith / list.pop(0)),0.00013270899944473058
+fefo,small request (~10 batches),1000,5,own (heap / trie / linked list),0.00030729200079804286
+fefo,small request (~10 batches),1000,5,baseline (scan / startswith / list.pop(0)),0.0010257089961669408
+fefo,large request (~n/20 batches),1000,5,own (heap / trie / linked list),0.000389750006434042
+fefo,large request (~n/20 batches),1000,5,baseline (scan / startswith / list.pop(0)),0.005309125001076609
+prefix,200 queries,1000,5,own (heap / trie / linked list),0.009892875001241919
+prefix,200 queries,1000,5,baseline (scan / startswith / list.pop(0)),0.018729082999925595
+queue,enqueue + dequeue n,1000,5,own (heap / trie / linked list),0.0003482079991954379
+queue,enqueue + dequeue n,1000,5,baseline (scan / startswith / list.pop(0)),0.00013337499694898725
+fefo,small request (~10 batches),5000,1,own (heap / trie / linked list),0.0014964170040911995
+fefo,small request (~10 batches),5000,1,baseline (scan / startswith / list.pop(0)),0.004917958001897205
+fefo,large request (~n/20 batches),5000,1,own (heap / trie / linked list),0.0020597080001607537
+fefo,large request (~n/20 batches),5000,1,baseline (scan / startswith / list.pop(0)),0.11746516599669121
+prefix,200 queries,5000,1,own (heap / trie / linked list),0.04762037500040606
+prefix,200 queries,5000,1,baseline (scan / startswith / list.pop(0)),0.09759845799999312
+queue,enqueue + dequeue n,5000,1,own (heap / trie / linked list),0.0017214999970747158
+queue,enqueue + dequeue n,5000,1,baseline (scan / startswith / list.pop(0)),0.001996208004129585
+fefo,small request (~10 batches),5000,2,own (heap / trie / linked list),0.0014979999978095293
+fefo,small request (~10 batches),5000,2,baseline (scan / startswith / list.pop(0)),0.005243291998340283
+fefo,large request (~n/20 batches),5000,2,own (heap / trie / linked list),0.0020728340023197234
+fefo,large request (~n/20 batches),5000,2,baseline (scan / startswith / list.pop(0)),0.11883183300233213
+prefix,200 queries,5000,2,own (heap / trie / linked list),0.05285237500356743
+prefix,200 queries,5000,2,baseline (scan / startswith / list.pop(0)),0.09683216600387823
+queue,enqueue + dequeue n,5000,2,own (heap / trie / linked list),0.0021817079978063703
+queue,enqueue + dequeue n,5000,2,baseline (scan / startswith / list.pop(0)),0.0019983329984825104
+fefo,small request (~10 batches),5000,3,own (heap / trie / linked list),0.0014791669964324683
+fefo,small request (~10 batches),5000,3,baseline (scan / startswith / list.pop(0)),0.0052738330050488
+fefo,large request (~n/20 batches),5000,3,own (heap / trie / linked list),0.0020799999983864836
+fefo,large request (~n/20 batches),5000,3,baseline (scan / startswith / list.pop(0)),0.12055433299974538
+prefix,200 queries,5000,3,own (heap / trie / linked list),0.047875833995931316
+prefix,200 queries,5000,3,baseline (scan / startswith / list.pop(0)),0.09718991599947913
+queue,enqueue + dequeue n,5000,3,own (heap / trie / linked list),0.001788457993825432
+queue,enqueue + dequeue n,5000,3,baseline (scan / startswith / list.pop(0)),0.0019729580017155968
+fefo,small request (~10 batches),5000,4,own (heap / trie / linked list),0.001515584001026582
+fefo,small request (~10 batches),5000,4,baseline (scan / startswith / list.pop(0)),0.005886332997761201
+fefo,large request (~n/20 batches),5000,4,own (heap / trie / linked list),0.0020909999948344193
+fefo,large request (~n/20 batches),5000,4,baseline (scan / startswith / list.pop(0)),0.11886295900330879
+prefix,200 queries,5000,4,own (heap / trie / linked list),0.05079245800152421
+prefix,200 queries,5000,4,baseline (scan / startswith / list.pop(0)),0.09885395799938124
+queue,enqueue + dequeue n,5000,4,own (heap / trie / linked list),0.0018649170015123673
+queue,enqueue + dequeue n,5000,4,baseline (scan / startswith / list.pop(0)),0.0019699590047821403
+fefo,small request (~10 batches),5000,5,own (heap / trie / linked list),0.0014966250018915161
+fefo,small request (~10 batches),5000,5,baseline (scan / startswith / list.pop(0)),0.0042389579975861125
+fefo,large request (~n/20 batches),5000,5,own (heap / trie / linked list),0.0021330419986043125
+fefo,large request (~n/20 batches),5000,5,baseline (scan / startswith / list.pop(0)),0.11629520900169155
+prefix,200 queries,5000,5,own (heap / trie / linked list),0.04487270900426665
+prefix,200 queries,5000,5,baseline (scan / startswith / list.pop(0)),0.09677899999951478
+queue,enqueue + dequeue n,5000,5,own (heap / trie / linked list),0.002118500000506174
+queue,enqueue + dequeue n,5000,5,baseline (scan / startswith / list.pop(0)),0.0019600419982452877
+fefo,small request (~10 batches),10000,1,own (heap / trie / linked list),0.0030184159986674786
+fefo,small request (~10 batches),10000,1,baseline (scan / startswith / list.pop(0)),0.008653208999021444
+fefo,large request (~n/20 batches),10000,1,own (heap / trie / linked list),0.004288500000257045
+fefo,large request (~n/20 batches),10000,1,baseline (scan / startswith / list.pop(0)),0.4666128749959171
+prefix,200 queries,10000,1,own (heap / trie / linked list),0.09849516699614469
+prefix,200 queries,10000,1,baseline (scan / startswith / list.pop(0)),0.19392012499884004
+queue,enqueue + dequeue n,10000,1,own (heap / trie / linked list),0.0040206249977927655
+queue,enqueue + dequeue n,10000,1,baseline (scan / startswith / list.pop(0)),0.007564832994830795
+fefo,small request (~10 batches),10000,2,own (heap / trie / linked list),0.003003457997692749
+fefo,small request (~10 batches),10000,2,baseline (scan / startswith / list.pop(0)),0.011556792000192218
+fefo,large request (~n/20 batches),10000,2,own (heap / trie / linked list),0.004347207999671809
+fefo,large request (~n/20 batches),10000,2,baseline (scan / startswith / list.pop(0)),0.47875062499952037
+prefix,200 queries,10000,2,own (heap / trie / linked list),0.11553120899770875
+prefix,200 queries,10000,2,baseline (scan / startswith / list.pop(0)),0.19400533299631206
+queue,enqueue + dequeue n,10000,2,own (heap / trie / linked list),0.004019250001874752
+queue,enqueue + dequeue n,10000,2,baseline (scan / startswith / list.pop(0)),0.007532666997576598
+fefo,small request (~10 batches),10000,3,own (heap / trie / linked list),0.003013125002325978
+fefo,small request (~10 batches),10000,3,baseline (scan / startswith / list.pop(0)),0.012634708000405226
+fefo,large request (~n/20 batches),10000,3,own (heap / trie / linked list),0.004294334001315292
+fefo,large request (~n/20 batches),10000,3,baseline (scan / startswith / list.pop(0)),0.4797116250047111
+prefix,200 queries,10000,3,own (heap / trie / linked list),0.10165812500054017
+prefix,200 queries,10000,3,baseline (scan / startswith / list.pop(0)),0.1943996670015622
+queue,enqueue + dequeue n,10000,3,own (heap / trie / linked list),0.004020749998744577
+queue,enqueue + dequeue n,10000,3,baseline (scan / startswith / list.pop(0)),0.007482499997422565
+fefo,small request (~10 batches),10000,4,own (heap / trie / linked list),0.0029893749961047433
+fefo,small request (~10 batches),10000,4,baseline (scan / startswith / list.pop(0)),0.01056208299996797
+fefo,large request (~n/20 batches),10000,4,own (heap / trie / linked list),0.0043785410016425885
+fefo,large request (~n/20 batches),10000,4,baseline (scan / startswith / list.pop(0)),0.49573312499705935
+prefix,200 queries,10000,4,own (heap / trie / linked list),0.12858979199518217
+prefix,200 queries,10000,4,baseline (scan / startswith / list.pop(0)),0.20659612500458024
+queue,enqueue + dequeue n,10000,4,own (heap / trie / linked list),0.004026541995699517
+queue,enqueue + dequeue n,10000,4,baseline (scan / startswith / list.pop(0)),0.0075189999988651834
+fefo,small request (~10 batches),10000,5,own (heap / trie / linked list),0.00301062499784166
+fefo,small request (~10 batches),10000,5,baseline (scan / startswith / list.pop(0)),0.009624833000998478
+fefo,large request (~n/20 batches),10000,5,own (heap / trie / linked list),0.004240624999511056
+fefo,large request (~n/20 batches),10000,5,baseline (scan / startswith / list.pop(0)),0.4675998749953578
+prefix,200 queries,10000,5,own (heap / trie / linked list),0.11345712500042282
+prefix,200 queries,10000,5,baseline (scan / startswith / list.pop(0)),0.19390225000097416
+queue,enqueue + dequeue n,10000,5,own (heap / trie / linked list),0.003998708998551592
+queue,enqueue + dequeue n,10000,5,baseline (scan / startswith / list.pop(0)),0.007481749998987652

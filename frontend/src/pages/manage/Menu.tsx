@@ -1,0 +1,91 @@
+import { useEffect, useState } from 'react'
+import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
+import { Plus, Trash2 } from 'lucide-react'
+import { Admin } from '../../api'
+import type { AdminMenuItem, RecipeLine } from '../../api'
+import { Button, DataTable, DishPlaceholder, Drawer, Field, IconButton, Input, PageHeader, Pill, Select, Skeleton, Textarea, useToast } from '../../components/ui'
+import { money } from '../../lib/format'
+
+function Editor({ item, onClose }: { item: Partial<AdminMenuItem> | null; onClose: () => void }) {
+  const qc = useQueryClient(); const toast = useToast()
+  const cats = useQuery({ queryKey: ['admin-cats'], queryFn: Admin.categories })
+  const ings = useQuery({ queryKey: ['admin-ings'], queryFn: Admin.ingredients })
+  const [f, setF] = useState({ name: '', description: '', price: '', category_id: '', image_url: '', active: true })
+  const [recipe, setRecipe] = useState<RecipeLine[]>([])
+  const id = item?.id ?? null
+  const rq = useQuery({ queryKey: ['recipe', id], queryFn: () => Admin.recipe(id!), enabled: !!id && !item?.recipe })
+  useEffect(() => {
+    if (!item) return
+    setF({ name: item.name ?? '', description: item.description ?? '', price: item.price != null ? String(item.price) : '', category_id: item.category_id != null ? String(item.category_id) : '', image_url: item.image_url ?? '', active: item.active ?? true })
+    if (item.recipe) setRecipe(item.recipe)
+  }, [item])
+  useEffect(() => { if (rq.data) setRecipe(rq.data.map(r => ({ ingredient_id: r.ingredient_id, qty: Number(r.qty) }))) }, [rq.data])
+
+  const save = useMutation({
+    mutationFn: async () => {
+      const body = { name: f.name.trim(), description: f.description || null, price: Number(f.price), category_id: f.category_id ? Number(f.category_id) : null, image_url: f.image_url || null, active: f.active }
+      const saved = await Admin.saveMenu(id, body)
+      await Admin.saveRecipe(id ?? saved.id, recipe.filter(r => r.ingredient_id && r.qty > 0))
+    },
+    onSuccess: () => { toast('Dish saved'); void qc.invalidateQueries({ queryKey: ['admin-menu'] }); void qc.invalidateQueries({ queryKey: ['menu'] }); onClose() },
+    onError: (e: Error) => toast(e.message, 'error'),
+  })
+  const set = (k: string, v: string | boolean) => setF(x => ({ ...x, [k]: v }))
+  const upd = (i: number, p: Partial<RecipeLine>) => setRecipe(r => r.map((x, j) => j === i ? { ...x, ...p } : x))
+  const valid = f.name.trim() && Number(f.price) >= 0 && f.price !== ''
+  return (
+    <Drawer title={id ? `Edit ${item?.name}` : 'New dish'} onClose={onClose}
+      footer={<><Button onClick={onClose}>Cancel</Button><Button variant="primary" disabled={!valid || save.isPending} onClick={() => save.mutate()}>{save.isPending ? 'Saving' : 'Save'}</Button></>}>
+      {f.image_url && <img src={f.image_url} alt="" style={{ width: '100%', height: 160, objectFit: 'cover', borderRadius: 12 }} />}
+      <Field label="Name"><Input value={f.name} onChange={e => set('name', e.target.value)} /></Field>
+      <Field label="Description"><Textarea value={f.description} onChange={e => set('description', e.target.value)} /></Field>
+      <div className="form-grid">
+        <Field label="Price (so'm)"><Input type="number" min={0} step={500} value={f.price} onChange={e => set('price', e.target.value)} /></Field>
+        <Field label="Category"><Select value={f.category_id} onChange={e => set('category_id', e.target.value)}><option value="">None</option>{cats.data?.map(c => <option key={c.id} value={c.id}>{c.name}</option>)}</Select></Field>
+        <Field label="Image URL"><Input value={f.image_url} onChange={e => set('image_url', e.target.value)} placeholder="/img/dishes/..." /></Field>
+        <Field label="Visibility"><Select value={f.active ? '1' : '0'} onChange={e => set('active', e.target.value === '1')}><option value="1">Shown on menu</option><option value="0">Hidden</option></Select></Field>
+      </div>
+      <div>
+        <div className="row" style={{ marginBottom: 10 }}><b style={{ fontSize: 15 }}>Recipe, per portion</b><span className="spacer" /><Button size="sm" onClick={() => setRecipe(r => [...r, { ingredient_id: 0, qty: 0 }])}><Plus />Ingredient</Button></div>
+        {rq.isLoading && <Skeleton h={40} />}
+        {!recipe.length && !rq.isLoading && <p className="hint">No ingredients. Without a recipe this dish never uses stock.</p>}
+        <div className="stack" style={{ gap: 8 }}>
+          {recipe.map((r, i) => {
+            const u = ings.data?.find(x => x.id === r.ingredient_id)?.unit
+            return (
+              <div key={i} className="recipe-row">
+                <Select value={r.ingredient_id || ''} onChange={e => upd(i, { ingredient_id: Number(e.target.value) })} aria-label="Ingredient"><option value="">Choose ingredient</option>{ings.data?.map(x => <option key={x.id} value={x.id}>{x.name}</option>)}</Select>
+                <Input type="number" min={0} step="any" value={r.qty || ''} onChange={e => upd(i, { qty: Number(e.target.value) })} placeholder={u ?? 'qty'} aria-label="Quantity" />
+                <IconButton className="sm flat" onClick={() => setRecipe(x => x.filter((_, j) => j !== i))} aria-label="Remove"><Trash2 /></IconButton>
+              </div>
+            )
+          })}
+        </div>
+      </div>
+    </Drawer>
+  )
+}
+
+export default function MenuPage() {
+  const q = useQuery({ queryKey: ['admin-menu'], queryFn: Admin.menu })
+  const cats = useQuery({ queryKey: ['admin-cats'], queryFn: Admin.categories })
+  const [edit, setEdit] = useState<Partial<AdminMenuItem> | null>(null)
+  const catName = (i: AdminMenuItem) => cats.data?.find(c => c.id === i.category_id)?.name ?? ''
+  return (
+    <>
+      <PageHeader title="Menu"><Button variant="primary" onClick={() => setEdit({})}><Plus />New dish</Button></PageHeader>
+      <DataTable<AdminMenuItem> title="Dishes" rows={q.data} loading={q.isLoading} error={q.error} onRetry={() => void q.refetch()} rowKey={i => i.id} onRowClick={setEdit} empty="No dishes yet"
+        search={i => `${i.name} ${catName(i)}`} checkboxes
+        filters={[{ label: 'On menu', test: i => i.active && i.available_portions > 0 }, { label: 'Sold out', test: i => i.active && i.available_portions <= 0 }, { label: 'Hidden', test: i => !i.active }]}
+        kebab={i => [{ label: 'Edit dish & recipe', onClick: () => setEdit(i) }]}
+        columns={[
+          { key: 'n', header: 'Dish', sort: i => i.name, render: i => <div className="cell-dish">{i.image_url ? <img className="photo-thumb" src={i.image_url} alt="" loading="lazy" /> : <DishPlaceholder />}<b>{i.name}</b></div> },
+          { key: 'c', header: 'Category', sort: catName, render: i => catName(i) || <span className="faint">-</span> },
+          { key: 'p', header: 'Price', num: true, sort: i => Number(i.price), render: i => money(i.price) },
+          { key: 'a', header: 'Portions', num: true, sort: i => i.available_portions, render: i => i.available_portions ?? '-' },
+          { key: 's', header: 'Status', render: i => !i.active ? <Pill>Hidden</Pill> : i.available_portions <= 0 ? <Pill tone="red">Sold out</Pill> : <Pill tone="green">On menu</Pill> },
+        ]} />
+      {edit && <Editor item={edit} onClose={() => setEdit(null)} />}
+    </>
+  )
+}
