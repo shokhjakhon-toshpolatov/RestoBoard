@@ -6,7 +6,7 @@ import { Admin, Public, Reports } from '../../api'
 import type { Order } from '../../api'
 import KpiCard from '../../components/KpiCard'
 import SalesChart, { ChartLegend } from '../../components/charts/SalesChart'
-import { Card, DataTable, DishPlaceholder, EmptyState, IconButton, Pill, Select, Skeleton, statusTone } from '../../components/ui'
+import { Card, DataTable, DishPlaceholder, EmptyState, IconButton, Pill, SegmentedControl, Skeleton, statusTone } from '../../components/ui'
 import { dateTime, isoDay, money, orderCode, pctChange, STATUS_LABEL } from '../../lib/format'
 import { RANGES, useSalesSeries } from './series'
 import type { Range } from './series'
@@ -58,7 +58,7 @@ export default function Overview() {
           action={<button className="chip-btn" onClick={() => nav('/manage/ingredients')}>View</button>} />
       </div>
       <div className="dash-grid">
-        <Card title="Sales performance" right={<><ChartLegend /><Select style={{ width: 120 }} value={range} onChange={e => setRange(e.target.value as Range)} aria-label="Period">{(Object.keys(RANGES) as Range[]).map(r => <option key={r} value={r}>{RANGES[r].label}</option>)}</Select>
+        <Card title="Sales performance" right={<><ChartLegend /><SegmentedControl aria-label="Period" value={range} onChange={setRange} options={(Object.keys(RANGES) as Range[]).map(r => ({ value: r, label: RANGES[r].label }))} />
           <IconButton onClick={() => void series.q.refetch()} aria-label="Refresh"><RefreshCw /></IconButton></>}>
           <div className="chart-sum" style={{ paddingTop: 14 }}>
             {series.points ? <span className="big">{money(series.total)}</span> : <Skeleton w={160} h={30} />}

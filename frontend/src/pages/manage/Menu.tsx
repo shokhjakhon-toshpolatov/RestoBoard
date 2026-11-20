@@ -3,7 +3,7 @@ import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { Plus, Trash2 } from 'lucide-react'
 import { Admin } from '../../api'
 import type { AdminMenuItem, RecipeLine } from '../../api'
-import { Button, DataTable, DishPlaceholder, Drawer, Field, IconButton, Input, PageHeader, Pill, Select, Skeleton, Textarea, useToast } from '../../components/ui'
+import { Button, DataTable, DishPlaceholder, Drawer, Field, IconButton, Input, PageHeader, NumberInput, Pill, Select, Skeleton, Textarea, useToast } from '../../components/ui'
 import { money } from '../../lib/format'
 
 function Editor({ item, onClose }: { item: Partial<AdminMenuItem> | null; onClose: () => void }) {
@@ -40,10 +40,10 @@ function Editor({ item, onClose }: { item: Partial<AdminMenuItem> | null; onClos
       <Field label="Name"><Input value={f.name} onChange={e => set('name', e.target.value)} /></Field>
       <Field label="Description"><Textarea value={f.description} onChange={e => set('description', e.target.value)} /></Field>
       <div className="form-grid">
-        <Field label="Price (so'm)"><Input type="number" min={0} step={500} value={f.price} onChange={e => set('price', e.target.value)} /></Field>
-        <Field label="Category"><Select value={f.category_id} onChange={e => set('category_id', e.target.value)}><option value="">None</option>{cats.data?.map(c => <option key={c.id} value={c.id}>{c.name}</option>)}</Select></Field>
+        <Field label="Price (so'm)"><NumberInput min={0} step={500} value={f.price} onChange={v => set('price', v)} /></Field>
+        <Field label="Category"><Select searchable="auto" placeholder="None" value={f.category_id} onChange={v => set('category_id', v)} options={[{ value: '', label: 'None' }, ...(cats.data ?? []).map(c => ({ value: String(c.id), label: c.name }))]} /></Field>
         <Field label="Image URL"><Input value={f.image_url} onChange={e => set('image_url', e.target.value)} placeholder="/img/dishes/..." /></Field>
-        <Field label="Visibility"><Select value={f.active ? '1' : '0'} onChange={e => set('active', e.target.value === '1')}><option value="1">Shown on menu</option><option value="0">Hidden</option></Select></Field>
+        <Field label="Visibility"><Select value={f.active ? '1' : '0'} onChange={v => set('active', v === '1')} options={[{ value: '1', label: 'Shown on menu' }, { value: '0', label: 'Hidden' }]} /></Field>
       </div>
       <div>
         <div className="row" style={{ marginBottom: 10 }}><b style={{ fontSize: 15 }}>Recipe, per portion</b><span className="spacer" /><Button size="sm" onClick={() => setRecipe(r => [...r, { ingredient_id: 0, qty: 0 }])}><Plus />Ingredient</Button></div>
@@ -54,8 +54,8 @@ function Editor({ item, onClose }: { item: Partial<AdminMenuItem> | null; onClos
             const u = ings.data?.find(x => x.id === r.ingredient_id)?.unit
             return (
               <div key={i} className="recipe-row">
-                <Select value={r.ingredient_id || ''} onChange={e => upd(i, { ingredient_id: Number(e.target.value) })} aria-label="Ingredient"><option value="">Choose ingredient</option>{ings.data?.map(x => <option key={x.id} value={x.id}>{x.name}</option>)}</Select>
-                <Input type="number" min={0} step="any" value={r.qty || ''} onChange={e => upd(i, { qty: Number(e.target.value) })} placeholder={u ?? 'qty'} aria-label="Quantity" />
+                <Select searchable="auto" placeholder="Choose ingredient" value={r.ingredient_id ? String(r.ingredient_id) : ''} onChange={v => upd(i, { ingredient_id: Number(v) })} aria-label="Ingredient" options={(ings.data ?? []).map(x => ({ value: String(x.id), label: x.name }))} />
+                <NumberInput min={0} step={1} value={r.qty || ''} onChange={v => upd(i, { qty: Number(v) })} placeholder={u ?? 'qty'} aria-label="Quantity" />
                 <IconButton className="sm flat" onClick={() => setRecipe(x => x.filter((_, j) => j !== i))} aria-label="Remove"><Trash2 /></IconButton>
               </div>
             )

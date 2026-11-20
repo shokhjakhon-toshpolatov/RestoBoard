@@ -4,7 +4,7 @@ import { Plus, Printer } from 'lucide-react'
 import qrcode from 'qrcode-generator'
 import { Admin } from '../../api'
 import type { DiningTable } from '../../api'
-import { Button, DataTable, Drawer, Field, Input, PageHeader, useToast } from '../../components/ui'
+import { Button, DataTable, Drawer, Field, Input, NumberInput, PageHeader, useToast } from '../../components/ui'
 
 const urlFor = (t: DiningTable) => `${window.location.origin}/order/?t=${encodeURIComponent(t.qr_token)}`
 
@@ -49,7 +49,7 @@ export default function TablesPage() {
         ]} />
       {add && (
         <Drawer title="New table" onClose={() => setAdd(false)} footer={<><Button onClick={() => setAdd(false)}>Cancel</Button><Button variant="primary" disabled={!(Number(f.table_no) > 0) || create.isPending} onClick={() => create.mutate()}>Create</Button></>}>
-          <Field label="Table number"><Input type="number" min={1} value={f.table_no} onChange={e => setF({ ...f, table_no: e.target.value })} /></Field>
+          <Field label="Table number"><NumberInput min={1} value={f.table_no} onChange={v => setF({ ...f, table_no: v })} /></Field>
           <Field label="Label" hint="Optional. Defaults to Table N"><Input value={f.label} onChange={e => setF({ ...f, label: e.target.value })} /></Field>
         </Drawer>
       )}

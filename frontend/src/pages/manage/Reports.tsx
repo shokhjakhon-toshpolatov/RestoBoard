@@ -6,7 +6,7 @@ import type { DailySale } from '../../api'
 import KpiCard from '../../components/KpiCard'
 import SalesChart, { ChartLegend } from '../../components/charts/SalesChart'
 import type { Point } from '../../components/charts/SalesChart'
-import { Card, DataTable, Input, PageHeader, QueryState } from '../../components/ui'
+import { Card, DataTable, DateRangePicker, PageHeader, QueryState } from '../../components/ui'
 import { isoDay, money, pctChange } from '../../lib/format'
 
 const short = (iso: string) => new Date(iso + 'T00:00:00').toLocaleDateString('en-GB', { day: '2-digit', month: 'short' })
@@ -25,7 +25,7 @@ export default function ReportsPage() {
   return (
     <>
       <PageHeader title="Reports">
-        <div className="row"><span className="muted">From</span><Input style={{ width: 150 }} type="date" value={from} onChange={e => setFrom(e.target.value)} /><span className="muted">to</span><Input style={{ width: 150 }} type="date" value={to} onChange={e => setTo(e.target.value)} /></div>
+        <DateRangePicker style={{ width: 300 }} aria-label="Date range" max={isoDay(new Date())} from={from} to={to} onChange={(a, b) => { setFrom(a); setTo(b) }} />
       </PageHeader>
       <div className="kpis" style={{ gridTemplateColumns: 'repeat(4, 1fr)' }}>
         <KpiCard icon={<Banknote />} label="Revenue in range" value={daily.data ? money(total) : null} pct={prev.data ? pctChange(total, tot(prev.data)) : undefined} spark={daily.data?.slice(-10).map(d => Number(d.revenue))} />

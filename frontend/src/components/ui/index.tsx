@@ -1,5 +1,7 @@
 import { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState } from 'react'
-import type { ButtonHTMLAttributes, InputHTMLAttributes, ReactNode, SelectHTMLAttributes, TextareaHTMLAttributes } from 'react'
+import type { ButtonHTMLAttributes, InputHTMLAttributes, ReactNode, TextareaHTMLAttributes } from 'react'
+import { Checkbox } from './controls'
+export * from './controls'
 import { AlertCircle, ArrowUpDown, Filter, Inbox, MoreHorizontal, Search, UtensilsCrossed, X } from 'lucide-react'
 
 export function Button({ variant, size, block, className = '', ...p }: ButtonHTMLAttributes<HTMLButtonElement> & { variant?: 'primary' | 'danger' | 'ghost'; size?: 'sm' | 'lg'; block?: boolean }) {
@@ -20,7 +22,6 @@ export function Field({ label, hint, error, children }: { label: string; hint?: 
   )
 }
 export const Input = (p: InputHTMLAttributes<HTMLInputElement>) => <input {...p} className={`input ${p.className ?? ''}`} />
-export const Select = (p: SelectHTMLAttributes<HTMLSelectElement>) => <select {...p} className={`select ${p.className ?? ''}`} />
 export const Textarea = (p: TextareaHTMLAttributes<HTMLTextAreaElement>) => <textarea {...p} className={`textarea ${p.className ?? ''}`} />
 export const SearchInput = ({ value, onChange, placeholder = 'Search' }: { value: string; onChange: (v: string) => void; placeholder?: string }) => (
   <div className="search-box"><Search /><input className="input" value={value} placeholder={placeholder} aria-label={placeholder} onChange={e => onChange(e.target.value)} /></div>
@@ -131,7 +132,7 @@ export function DataTable<T>({ rows, columns, rowKey, loading, error, empty = 'N
     <div className="tbl-wrap">
       <table className={`tbl${compact ? ' compact' : ''}`}>
         <thead><tr>
-          {checkboxes && <th className="chk"><input type="checkbox" className="check" checked={allSel} aria-label="Select all" onChange={() => setSel(allSel ? new Set() : new Set(shown.map(rowKey)))} /></th>}
+          {checkboxes && <th className="chk"><Checkbox checked={allSel} aria-label="Select all" onChange={() => setSel(allSel ? new Set() : new Set(shown.map(rowKey)))} /></th>}
           {columns.map(c => <th key={c.key} className={`${c.num ? 'num' : ''} ${c.sort ? 'sortable' : ''}`} style={{ width: c.width }} onClick={c.sort ? () => { if (sk === c.key) setDir(d => (d === 1 ? -1 : 1)); else { setSk(c.key); setDir(1) } } : undefined}>{c.header}{sk === c.key ? (dir === 1 ? ' ↑' : ' ↓') : ''}</th>)}
           {kebab && <th className="act" />}
         </tr></thead>
@@ -140,7 +141,7 @@ export function DataTable<T>({ rows, columns, rowKey, loading, error, empty = 'N
             const k = rowKey(r)
             return (
               <tr key={k} className={`${onRowClick ? 'click' : ''} ${sel.has(k) ? 'sel' : ''}`} onClick={onRowClick ? () => onRowClick(r) : undefined}>
-                {checkboxes && <td className="chk" onClick={e => e.stopPropagation()}><input type="checkbox" className="check" aria-label="Select row" checked={sel.has(k)} onChange={() => setSel(s => { const n = new Set(s); if (n.has(k)) n.delete(k); else n.add(k); return n })} /></td>}
+                {checkboxes && <td className="chk" onClick={e => e.stopPropagation()}><Checkbox aria-label="Select row" checked={sel.has(k)} onChange={() => setSel(s => { const n = new Set(s); if (n.has(k)) n.delete(k); else n.add(k); return n })} /></td>}
                 {columns.map(c => <td key={c.key} className={c.num ? 'num' : ''}>{c.render(r)}</td>)}
                 {kebab && <td className="act"><Kebab items={kebab(r)} /></td>}
               </tr>

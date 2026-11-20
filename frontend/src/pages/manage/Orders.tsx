@@ -2,7 +2,7 @@ import { useState } from 'react'
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { Admin } from '../../api'
 import type { Order } from '../../api'
-import { Button, DataTable, Drawer, PageHeader, Pill, statusTone, useToast } from '../../components/ui'
+import { Button, DataTable, Drawer, PageHeader, Pill, SegmentedControl, statusTone, useToast } from '../../components/ui'
 import { dateTime, money, orderCode, STATUS_LABEL, time } from '../../lib/format'
 import { productOf } from './Overview'
 
@@ -20,7 +20,7 @@ export default function Orders() {
   return (
     <>
       <PageHeader title="Orders">
-        <div className="tabs">{[['', 'All'], ['dine_in', 'Dine-in'], ['pickup', 'Pickup'], ['delivery', 'Delivery']].map(([v, l]) => <button key={v} className={channel === v ? 'on' : ''} onClick={() => setChannel(v)}>{l}</button>)}</div>
+        <SegmentedControl aria-label="Channel" value={channel} onChange={setChannel} options={[{ value: '', label: 'All' }, { value: 'dine_in', label: 'Dine-in' }, { value: 'pickup', label: 'Pickup' }, { value: 'delivery', label: 'Delivery' }]} />
       </PageHeader>
       <DataTable<Order> title="All orders" rows={q.data} loading={q.isLoading} error={q.error} onRetry={() => void q.refetch()} empty="No orders match" rowKey={o => o.id} onRowClick={setOpen} checkboxes
         search={o => `${orderCode(o.id)} ${o.customer_name ?? ''} ${productOf(o)}`}

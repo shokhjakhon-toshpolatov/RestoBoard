@@ -3,7 +3,7 @@ import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { Plus } from 'lucide-react'
 import { Admin } from '../../api'
 import type { Batch, Ingredient, Movement } from '../../api'
-import { Button, DataTable, Drawer, Field, Input, PageHeader, Pill, Select, useToast } from '../../components/ui'
+import { Button, DataTable, Drawer, Field, Input, PageHeader, NumberInput, DatePicker, Pill, SegmentedControl, Select, useToast } from '../../components/ui'
 import { dateTime, isoDay, qty } from '../../lib/format'
 
 export function Ingredients() {
@@ -36,7 +36,7 @@ export function Ingredients() {
           footer={<><Button onClick={() => setEdit(null)}>Cancel</Button><Button variant="primary" disabled={!f.name.trim() || !f.unit.trim() || save.isPending} onClick={() => save.mutate()}>Save</Button></>}>
           <Field label="Name"><Input value={f.name} onChange={e => setF({ ...f, name: e.target.value })} /></Field>
           <Field label="Unit" hint="g, ml, piece"><Input value={f.unit} onChange={e => setF({ ...f, unit: e.target.value })} /></Field>
-          <Field label="Low stock level" hint="Flag as low when available falls to this"><Input type="number" min={0} step="any" value={f.low_level} onChange={e => setF({ ...f, low_level: e.target.value })} /></Field>
+          <Field label="Low stock level" hint="Flag as low when available falls to this"><NumberInput min={0} step={1} value={f.low_level} onChange={v => setF({ ...f, low_level: v })} /></Field>
         </Drawer>
       )}
     </>
@@ -70,7 +70,7 @@ export function Batches() {
   return (
     <>
       <PageHeader title="Batches & waste">
-        <div className="tabs"><button className={!exp ? 'on' : ''} onClick={() => setExp(false)}>All</button><button className={exp ? 'on' : ''} onClick={() => setExp(true)}>Expiring in 3 days</button></div>
+        <SegmentedControl aria-label="Filter" value={exp ? 'exp' : 'all'} onChange={v => setExp(v === 'exp')} options={[{ value: 'all', label: 'All' }, { value: 'exp', label: 'Expiring in 3 days' }]} />
         <Button variant="primary" onClick={() => setRecv(true)}><Plus />Receive stock</Button>
       </PageHeader>
       <DataTable<Batch> title="Batches" rows={q.data} loading={q.isLoading} error={q.error} onRetry={() => void q.refetch()} rowKey={b => b.id} empty={exp ? 'No batches expire soon' : 'No batches received yet'}
@@ -87,16 +87,16 @@ export function Batches() {
       {recv && (
         <Drawer title="Receive stock" onClose={() => setRecv(false)}
           footer={<><Button onClick={() => setRecv(false)}>Cancel</Button><Button variant="primary" disabled={!f.ingredient_id || !(Number(f.qty) > 0) || !f.expires_on || receive.isPending} onClick={() => receive.mutate()}>Receive</Button></>}>
-          <Field label="Ingredient"><Select value={f.ingredient_id} onChange={e => setF({ ...f, ingredient_id: e.target.value })}><option value="">Choose</option>{ings.data?.map(i => <option key={i.id} value={i.id}>{i.name} ({i.unit})</option>)}</Select></Field>
-          <Field label="Quantity"><Input type="number" min={0} step="any" value={f.qty} onChange={e => setF({ ...f, qty: e.target.value })} /></Field>
-          <Field label="Expires on"><Input type="date" value={f.expires_on} onChange={e => setF({ ...f, expires_on: e.target.value })} /></Field>
+          <Field label="Ingredient"><Select searchable="auto" placeholder="Choose" value={f.ingredient_id} onChange={v => setF({ ...f, ingredient_id: v })} options={(ings.data ?? []).map(i => ({ value: String(i.id), label: `${i.name} (${i.unit})` }))} /></Field>
+          <Field label="Quantity"><NumberInput min={0} step={1} value={f.qty} onChange={v => setF({ ...f, qty: v })} /></Field>
+          <Field label="Expires on"><DatePicker min={new Date().toISOString().slice(0, 10)} placeholder="Select date" value={f.expires_on} onChange={v => setF({ ...f, expires_on: v })} /></Field>
         </Drawer>
       )}
       {waste && (
         <Drawer title={`Waste from batch #${waste.id}`} onClose={() => setWaste(null)}
           footer={<><Button onClick={() => setWaste(null)}>Cancel</Button><Button variant="primary" disabled={!(Number(w.qty) > 0) || Number(w.qty) > remaining(waste) || wasteM.isPending} onClick={() => wasteM.mutate()}>Record waste</Button></>}>
           <p className="muted">{ingName(waste)} · remaining in batch: <b>{qty(remaining(waste))}</b></p>
-          <Field label="Quantity wasted"><Input type="number" min={0} step="any" value={w.qty} onChange={e => setW({ ...w, qty: e.target.value })} /></Field>
+          <Field label="Quantity wasted"><NumberInput min={0} step={1} value={w.qty} onChange={v => setW({ ...w, qty: v })} /></Field>
           <Field label="Reason"><Input value={w.note} onChange={e => setW({ ...w, note: e.target.value })} placeholder="Spoiled, dropped, expired" /></Field>
         </Drawer>
       )}
@@ -113,7 +113,7 @@ export function Movements() {
   return (
     <>
       <PageHeader title="Movements">
-        <Select style={{ width: 240 }} value={ing} onChange={e => setIng(e.target.value)} aria-label="Ingredient"><option value="">All ingredients</option>{ings.data?.map(i => <option key={i.id} value={i.id}>{i.name}</option>)}</Select>
+        <Select searchable="auto" style={{ width: 240 }} value={ing} onChange={setIng} aria-label="Ingredient" options={[{ value: '', label: 'All ingredients' }, ...(ings.data ?? []).map(i => ({ value: String(i.id), label: i.name }))]} />
       </PageHeader>
       <DataTable<Movement> title="Stock ledger" rows={q.data} loading={q.isLoading} error={q.error} onRetry={() => void q.refetch()} rowKey={m => m.id} empty="No movements recorded" search={m => `${name(m)} ${m.reason} ${m.note ?? ''}`}
         columns={[

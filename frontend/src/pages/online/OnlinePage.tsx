@@ -2,6 +2,7 @@ import { Link, useNavigate } from 'react-router-dom'
 import { useQuery } from '@tanstack/react-query'
 import { Clock, MapPin, Phone, Store, Bike, User } from 'lucide-react'
 import { Public } from '../../api'
+import { SegmentedControl } from '../../components/ui'
 import { MenuBrowser } from '../../components/menu/MenuBrowser'
 import { useCart } from '../../components/menu/useCart'
 import { todayLabel } from '../../lib/hours'
@@ -37,10 +38,7 @@ export default function OnlinePage() {
               </div>
             )}
             <div className="c-pad">
-              <div className="seg" role="group" aria-label="Order type">
-                <button className={mode === 'pickup' ? 'on' : ''} onClick={() => setMode('pickup')}><Store />Pickup</button>
-                <button className={mode === 'delivery' ? 'on' : ''} onClick={() => setMode('delivery')}><Bike />Delivery</button>
-              </div>
+              <SegmentedControl block aria-label="Order type" value={mode} onChange={setMode} options={[{ value: 'pickup', label: 'Pickup', icon: <Store /> }, { value: 'delivery', label: 'Delivery', icon: <Bike /> }]} />
             </div>
             {disabled && <div className="banner">Online ordering is paused right now. You can still browse the menu.</div>}
           </>

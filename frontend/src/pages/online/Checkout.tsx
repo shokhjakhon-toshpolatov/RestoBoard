@@ -8,7 +8,7 @@ import { money } from '../../lib/format'
 import { timeSlots, slotToIso } from '../../lib/hours'
 import { useAuth } from '../../auth'
 import { ArrowLeft } from 'lucide-react'
-import { Button, Field, Input, Select, Textarea } from '../../components/ui'
+import { Button, Field, Input, SegmentedControl, TimeSlotPicker, Textarea } from '../../components/ui'
 import CustomerTop from '../../components/menu/CustomerTop'
 import { useSettings } from './OnlinePage'
 import { useMode } from './mode'
@@ -66,19 +66,13 @@ export default function Checkout() {
       <CustomerTop name={cfg?.name} right={<Link to="/online" className="btn btn-sm"><ArrowLeft />Menu</Link>} />
       <h1 className="c-title">Checkout</h1>
       <form className="stack" style={{ gap: 14, padding: '14px 16px 0' }} onSubmit={submit}>
-        <div className="seg" role="group" aria-label="Order type">
-          <button type="button" className={mode === 'pickup' ? 'on' : ''} onClick={() => setMode('pickup')}>Pickup</button>
-          <button type="button" className={mode === 'delivery' ? 'on' : ''} onClick={() => setMode('delivery')}>Delivery</button>
-        </div>
+        <SegmentedControl block aria-label="Order type" value={mode} onChange={setMode} options={[{ value: 'pickup', label: 'Pickup' }, { value: 'delivery', label: 'Delivery' }]} />
         <div className="card c-card stack" style={{ margin: 0 }}>
           <Field label="Name"><Input value={name} onChange={e => setName(e.target.value)} autoComplete="name" required /></Field>
           <Field label="Phone"><Input value={phone} onChange={e => setPhone(e.target.value)} type="tel" inputMode="tel" autoComplete="tel" placeholder="+998 90 123 45 67" required /></Field>
           {mode === 'delivery' && <Field label="Delivery address"><Textarea rows={2} value={address} onChange={e => setAddress(e.target.value)} autoComplete="street-address" required /></Field>}
           <Field label={mode === 'delivery' ? 'Deliver at' : 'Pick up at'}>
-            <Select value={slot} onChange={e => setSlot(e.target.value)}>
-              <option value="asap">As soon as possible</option>
-              {slots.map(t => <option key={t} value={t}>Today, {t}</option>)}
-            </Select>
+            <TimeSlotPicker value={slot} onChange={setSlot} slots={slots} labelPrefix="Today, " leading={[{ value: 'asap', label: 'As soon as possible' }]} />
           </Field>
         </div>
         <div className="card c-card stack" style={{ margin: 0 }}>
@@ -88,10 +82,7 @@ export default function Checkout() {
             {mode === 'delivery' && <div><span>Delivery</span><span>{money(fee)}</span></div>}
             <div className="tot"><span>Total</span><span>{money(total + fee)}</span></div>
           </div>
-          <div className="seg" role="group" aria-label="Payment">
-            <button type="button" className={pay === 'later' ? 'on' : ''} onClick={() => setPay('later')}>{mode === 'delivery' ? 'Pay on delivery' : 'Pay at pickup'}</button>
-            <button type="button" className={pay === 'now' ? 'on' : ''} onClick={() => setPay('now')}>Pay now (demo)</button>
-          </div>
+          <SegmentedControl block aria-label="Payment" value={pay} onChange={setPay} options={[{ value: 'later', label: mode === 'delivery' ? 'Pay on delivery' : 'Pay at pickup' }, { value: 'now', label: 'Pay now (demo)' }]} />
         </div>
         {(error || problem) && <p className="err-text">{error || problem}</p>}
         <Button variant="primary" size="lg" block type="submit" disabled={busy || !!problem}>{busy ? 'Placing order' : `Place ${mode} order · ${money(total + fee)}`}</Button>

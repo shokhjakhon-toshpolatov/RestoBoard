@@ -2,7 +2,7 @@ import { useEffect, useState } from 'react'
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { Admin, Public } from '../../api'
 import type { CafeSettings } from '../../api'
-import { Button, Card, Field, Input, PageHeader, QueryState, useToast } from '../../components/ui'
+import { Button, Card, Checkbox, Field, Input, NumberInput, PageHeader, QueryState, Switch, TimeSlotPicker, useToast } from '../../components/ui'
 import { DAY_KEYS, DAY_NAMES } from '../../lib/hours'
 
 export default function SettingsPage() {
@@ -29,10 +29,10 @@ export default function SettingsPage() {
               <Field label="Phone"><Input value={s.phone} onChange={e => setS({ ...s, phone: e.target.value })} /></Field>
             </div></Card>
             <Card title="Online ordering"><div className="card-b stack">
-              <label className="row"><input className="check" type="checkbox" checked={s.online_ordering_enabled} onChange={e => setS({ ...s, online_ordering_enabled: e.target.checked })} />Accept pickup and delivery orders</label>
+              <Switch checked={s.online_ordering_enabled} onChange={v => setS({ ...s, online_ordering_enabled: v })}>Accept pickup and delivery orders</Switch>
               <div className="form-grid">
-                <Field label="Delivery fee (so'm)"><Input type="number" min={0} step={1000} value={s.delivery_fee} onChange={e => setS({ ...s, delivery_fee: Number(e.target.value) })} /></Field>
-                <Field label="Minimum delivery order (so'm)"><Input type="number" min={0} step={1000} value={s.min_delivery_order} onChange={e => setS({ ...s, min_delivery_order: Number(e.target.value) })} /></Field>
+                <Field label="Delivery fee (so'm)"><NumberInput min={0} step={1000} value={s.delivery_fee} onChange={v => setS({ ...s, delivery_fee: Number(v) })} /></Field>
+                <Field label="Minimum delivery order (so'm)"><NumberInput min={0} step={1000} value={s.min_delivery_order} onChange={v => setS({ ...s, min_delivery_order: Number(v) })} /></Field>
               </div>
             </div></Card>
             <Card title="Opening hours" className="span2"><div className="card-b stack" style={{ gap: 10 }}>
@@ -41,10 +41,10 @@ export default function SettingsPage() {
                 return (
                   <div key={d} className="row">
                     <span style={{ width: 110, fontWeight: 600 }}>{DAY_NAMES[d]}</span>
-                    <Input type="time" style={{ width: 120 }} value={h.open} disabled={h.closed} onChange={e => hour(d, { open: e.target.value })} aria-label={`${DAY_NAMES[d]} opens`} />
+                    <TimeSlotPicker style={{ width: 130 }} value={h.open} disabled={h.closed} onChange={v => hour(d, { open: v })} aria-label={`${DAY_NAMES[d]} opens`} />
                     <span className="muted">to</span>
-                    <Input type="time" style={{ width: 120 }} value={h.close} disabled={h.closed} onChange={e => hour(d, { close: e.target.value })} aria-label={`${DAY_NAMES[d]} closes`} />
-                    <label className="row"><input className="check" type="checkbox" checked={!!h.closed} onChange={e => hour(d, { closed: e.target.checked })} />Closed</label>
+                    <TimeSlotPicker style={{ width: 130 }} value={h.close} disabled={h.closed} onChange={v => hour(d, { close: v })} aria-label={`${DAY_NAMES[d]} closes`} />
+                    <Checkbox checked={!!h.closed} onChange={v => hour(d, { closed: v })}>Closed</Checkbox>
                   </div>
                 )
               })}
