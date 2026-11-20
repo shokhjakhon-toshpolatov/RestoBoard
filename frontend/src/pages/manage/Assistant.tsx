@@ -5,6 +5,7 @@ import remarkGfm from 'remark-gfm'
 import { BarChart3, Bot, CalendarClock, Paperclip, PackageSearch, Plus, Send, Trash2, UtensilsCrossed, X } from 'lucide-react'
 import { Ai } from '../../api'
 import type { AiMessage } from '../../api'
+import ConnectAiModal from '../../components/ConnectAiModal'
 import { Button, IconButton, Modal, SearchInput, Skeleton, useToast } from '../../components/ui'
 
 const PROMPTS = [
@@ -25,6 +26,8 @@ export default function Assistant() {
   const [text, setText] = useState('')
   const [hq, setHq] = useState('')
   const [confirmAll, setConfirmAll] = useState(false)
+  const [connect, setConnect] = useState(false)
+  const [pending, setPending] = useState<string | null>(null)
   const scroller = useRef<HTMLDivElement>(null)
   const status = useQuery({ queryKey: ['ai-status'], queryFn: Ai.status, retry: false })
   const convs = useQuery({ queryKey: ['ai-convs', hq], queryFn: () => Ai.list(hq || undefined), retry: false })
@@ -49,10 +52,11 @@ export default function Assistant() {
     onError: (e: Error) => toast(e.message, 'error'),
   })
 
-  const send = async (content: string) => {
+  const send = async (content: string, force = false) => {
     const c = content.trim()
-    if (!c || busy || !enabled || c.length > MAX) return
-    setText('')
+    if (!c || busy || c.length > MAX) return
+    if (!enabled && !force) { setPending(c); setConnect(true); return }
+    setText(''); setPending(null)
     let id = active
     try { if (id === null) { id = (await Ai.create()).id; setActive(id) } } catch (e) { toast((e as Error).message, 'error'); return }
     setMsgs(m => [...m, { id: -Date.now(), role: 'user', content: c }])
@@ -74,7 +78,7 @@ export default function Assistant() {
       <div className="ai-wrap">
         <section className="card chat-card">
           {status.data && !enabled && (
-            <div className="notice"><Bot size={20} /><div><b>The assistant is turned off.</b><br />Set <code>ANTHROPIC_API_KEY</code> in the backend environment and restart the server to enable it.</div></div>
+            <div className="notice quiet"><i /><span>Claude isn't connected yet. Add an API key to start chatting.</span><button type="button" onClick={() => setConnect(true)}>Connect</button></div>
           )}
           <div className="chat-scroll" ref={scroller}>
             {empty ? (
@@ -83,7 +87,7 @@ export default function Assistant() {
                 <p>Ask about sales, stock, expiring batches and orders.</p>
                 <div className="prompts">
                   {PROMPTS.map(p => (
-                    <button key={p.t} className="prompt" disabled={!enabled} onClick={() => void send(p.q)}>
+                    <button key={p.t} className="prompt" onClick={() => void send(p.q)}>
                       <span className="pt" style={{ background: p.bg, color: p.fg }}><p.icon /></span>{p.t}<Plus className="plus" />
                     </button>
                   ))}
@@ -106,12 +110,12 @@ export default function Assistant() {
               </>
             )}
           </div>
-          <div className="chips">{CHIPS.map(c => <button key={c} className="chip" disabled={!enabled || busy} onClick={() => void send(c)}>{c}</button>)}</div>
+          <div className="chips">{CHIPS.map(c => <button key={c} className="chip" disabled={busy} onClick={() => void send(c)}>{c}</button>)}</div>
           <div className="composer-wrap">
             <div className="composer"><div style={{ position: 'relative' }}>
-              <textarea value={text} rows={1} placeholder="Ask anything…" aria-label="Message" disabled={!enabled} maxLength={MAX}
+              <textarea value={text} rows={1} placeholder="Ask anything…" aria-label="Message" maxLength={MAX}
                 onChange={e => setText(e.target.value)} onKeyDown={e => { if (e.key === 'Enter' && !e.shiftKey) { e.preventDefault(); void send(text) } }} style={{ paddingRight: 44 }} />
-              <IconButton className="send sm flat" aria-label="Send" disabled={!enabled || busy || !text.trim()} onClick={() => void send(text)}><Send /></IconButton>
+              <IconButton className="send sm flat" aria-label="Send" disabled={busy || !text.trim()} onClick={() => void send(text)}><Send /></IconButton>
               <div className="composer-bar">
                 <button className="chip" style={{ padding: '3px 10px', fontSize: 13 }} disabled title="Coming soon"><Paperclip size={14} style={{ verticalAlign: -2 }} /> Attach</button>
                 <span className="spacer" /><span>{text.length}/3,000</span>
@@ -135,6 +139,7 @@ export default function Assistant() {
           </div>
         </aside>
       </div>
+      {connect && <ConnectAiModal onClose={() => setConnect(false)} onConnected={() => { const p = pending; setPending(null); if (p) void send(p, true) }} />}
       {confirmAll && <Modal title="Clear chat history?" onClose={() => setConfirmAll(false)} footer={<><Button onClick={() => setConfirmAll(false)}>Cancel</Button><Button variant="primary" disabled={clear.isPending} onClick={() => clear.mutate()}>Delete all</Button></>}>
         <p className="muted">This permanently deletes all of your Cafe Assistant conversations.</p></Modal>}
     </div>

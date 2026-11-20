@@ -32,6 +32,11 @@ Managers get a chat assistant (`/api/ai/*`) that answers questions about sales, 
 tools over the cafe database. It uses the Claude API; without a key `/api/ai/status` returns `enabled: false` and message
 endpoints return 503.
 
+Easiest: open **Assistant** and press *Connect* (or Settings > AI assistant) and paste a key from
+console.anthropic.com/settings/keys. It is verified with a free `models.list` call and stored server-side in
+`cafe_settings.anthropic_api_key` (never returned in full; the API shows only `sk-ant-…ab12`). The `ANTHROPIC_API_KEY`
+env var, if set, takes precedence. Existing DBs: `psql -d cafe -f backend/sql/migrations/003_ai_key.sql`.
+
 ```bash
 cd backend
 cp .env.example .env        # .env is git-ignored; paste your key after ANTHROPIC_API_KEY=

@@ -1,9 +1,38 @@
 import { useEffect, useState } from 'react'
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
-import { Admin, Public } from '../../api'
+import { Admin, Ai, Public } from '../../api'
 import type { CafeSettings } from '../../api'
+import ConnectAiModal from '../../components/ConnectAiModal'
 import { Button, Card, Checkbox, Field, Input, NumberInput, PageHeader, QueryState, Switch, TimeSlotPicker, useToast } from '../../components/ui'
 import { DAY_KEYS, DAY_NAMES } from '../../lib/hours'
+
+function AiCard() {
+  const qc = useQueryClient(); const toast = useToast()
+  const st = useQuery({ queryKey: ['ai-status'], queryFn: Ai.status, retry: false })
+  const [dlg, setDlg] = useState(false)
+  const off = useMutation({
+    mutationFn: () => Ai.removeKey(),
+    onSuccess: () => { toast('Assistant disconnected'); void qc.invalidateQueries({ queryKey: ['ai-status'] }) },
+    onError: (e: Error) => toast(e.message, 'error'),
+  })
+  const d = st.data
+  const label = !d?.enabled ? 'Not connected' : d.source === 'env' ? 'Connected via server environment' : 'Connected via app'
+  return (
+    <Card title="AI assistant" className="span2"><div className="card-b stack">
+      <div className="ai-status"><span className={`dot${d?.enabled ? ' on' : ''}`} /><b>{st.isLoading ? 'Checking…' : label}</b>
+        {d?.key_hint && <code className="muted">{d.key_hint}</code>}</div>
+      <p className="muted" style={{ margin: 0 }}>
+        {d?.source === 'env' ? 'The key comes from the ANTHROPIC_API_KEY environment variable on the server, so it can only be changed there.'
+          : 'Cafe Assistant answers questions about sales and stock using your Anthropic API key. It is stored on the server and never shown in full.'}
+      </p>
+      <div className="row">
+        <Button variant="primary" disabled={st.isLoading || d?.source === 'env'} onClick={() => setDlg(true)}>{d?.source === 'app' ? 'Replace key' : 'Connect Claude'}</Button>
+        <Button disabled={d?.source !== 'app' || off.isPending} title={d?.source === 'env' ? 'Set by the server environment; remove it there' : undefined} onClick={() => off.mutate()}>Disconnect</Button>
+      </div>
+      {dlg && <ConnectAiModal replace={d?.source === 'app'} onClose={() => setDlg(false)} />}
+    </div></Card>
+  )
+}
 
 export default function SettingsPage() {
   const q = useQuery({ queryKey: ['settings'], queryFn: Public.settings })
@@ -35,6 +64,7 @@ export default function SettingsPage() {
                 <Field label="Minimum delivery order (so'm)"><NumberInput min={0} step={1000} value={s.min_delivery_order} onChange={v => setS({ ...s, min_delivery_order: Number(v) })} /></Field>
               </div>
             </div></Card>
+            <AiCard />
             <Card title="Opening hours" className="span2"><div className="card-b stack" style={{ gap: 10 }}>
               {DAY_KEYS.map(d => {
                 const h = s.opening_hours[d] ?? { open: '09:00', close: '22:00' }

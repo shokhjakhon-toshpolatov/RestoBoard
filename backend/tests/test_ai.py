@@ -161,3 +161,50 @@ def test_conversation_isolation_and_delete(manager, ai_on):
     assert manager.get("/api/ai/conversations").json() == []
     with db.tx() as c:
         assert c.execute("SELECT count(*) AS n FROM ai_conversations").fetchone()["n"] == 1
+
+
+# ---- API key managed from the app --------------------------------------------------------------
+GOOD = "sk-ant-api03-abcdefghijklmnop-wxyz"
+
+
+def test_key_lifecycle(manager, monkeypatch):
+    monkeypatch.delenv("ANTHROPIC_API_KEY", raising=False)
+    seen = []
+    monkeypatch.setattr(ai_router, "verify_key", lambda k: seen.append(k))
+    st = manager.get("/api/ai/status").json()
+    assert st["enabled"] is False and st["source"] is None and st["key_hint"] is None
+    r = manager.put("/api/ai/key", json={"api_key": f"  {GOOD} "})
+    assert r.status_code == 200 and seen == [GOOD]
+    body = r.json()
+    assert body["enabled"] is True and body["source"] == "app" and body["key_hint"] == "sk-ant-…wxyz"
+    assert GOOD not in r.text and GOOD not in manager.get("/api/ai/status").text
+    assert ai_router.api_key() == GOOD
+    monkeypatch.setenv("ANTHROPIC_API_KEY", "sk-ant-envkey-0000000000")   # env wins
+    assert manager.get("/api/ai/status").json()["source"] == "env"
+    monkeypatch.delenv("ANTHROPIC_API_KEY")
+    d = manager.delete("/api/ai/key")
+    assert d.status_code == 200 and d.json()["enabled"] is False and d.json()["source"] is None
+
+
+def test_key_rejected(manager, monkeypatch):
+    monkeypatch.delenv("ANTHROPIC_API_KEY", raising=False)
+    r = manager.put("/api/ai/key", json={"api_key": "nope"})
+    assert r.status_code == 400 and "sk-ant-" in r.json()["detail"]
+
+    class Unauthorized(Exception):
+        status_code = 401
+
+    def bad(_k):
+        raise Unauthorized("invalid x-api-key")
+    monkeypatch.setattr(ai_router, "verify_key", bad)
+    r = manager.put("/api/ai/key", json={"api_key": GOOD})
+    assert r.status_code == 400 and "rejected" in r.json()["detail"]
+    monkeypatch.setattr(ai_router, "verify_key", lambda k: (_ for _ in ()).throw(ConnectionError("down")))
+    assert manager.put("/api/ai/key", json={"api_key": GOOD}).status_code == 400
+    assert manager.get("/api/ai/status").json()["enabled"] is False
+
+
+def test_key_manager_only(anon, kitchen):
+    assert anon.put("/api/ai/key", json={"api_key": GOOD}).status_code == 401
+    assert kitchen.put("/api/ai/key", json={"api_key": GOOD}).status_code == 403
+    assert kitchen.delete("/api/ai/key").status_code == 403

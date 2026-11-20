@@ -30,8 +30,34 @@ def model_name() -> str:
     return os.environ.get("AI_MODEL") or DEFAULT_MODEL
 
 
+def _db_key() -> str | None:
+    try:
+        with db.tx() as conn:
+            row = conn.execute("SELECT anthropic_api_key FROM cafe_settings WHERE id = 1").fetchone()
+    except Exception:  # noqa: BLE001  (column/table missing: treat as no key)
+        return None
+    return (row["anthropic_api_key"] or None) if row else None
+
+
 def api_key() -> str | None:
-    return os.environ.get("ANTHROPIC_API_KEY") or None
+    """Env ANTHROPIC_API_KEY wins; otherwise the key stored from the app (cafe_settings)."""
+    return os.environ.get("ANTHROPIC_API_KEY") or _db_key()
+
+
+def key_source() -> str | None:
+    if os.environ.get("ANTHROPIC_API_KEY"):
+        return "env"
+    return "app" if _db_key() else None
+
+
+def key_hint(key: str | None) -> str | None:
+    return f"sk-ant-…{key[-4:]}" if key and len(key) >= 12 else None
+
+
+def verify_key(key: str) -> None:
+    """Cheap, token-free check: list one model with this key. Tests monkeypatch this."""
+    import anthropic
+    anthropic.Anthropic(api_key=key, max_retries=0, timeout=15).models.list(limit=1)
 
 
 def get_client():
@@ -74,7 +100,36 @@ def _owned(conn, cid: int, user: dict) -> dict:
 
 @router.get("/status")
 def status():
-    return {"enabled": api_key() is not None, "model": model_name()}
+    key = api_key()
+    return {"enabled": key is not None, "model": model_name(), "source": key_source(), "key_hint": key_hint(key)}
+
+
+class KeyIn(BaseModel):
+    api_key: str = Field(max_length=500)
+
+
+@router.put("/key")
+def set_key(body: KeyIn):
+    key = body.api_key.strip()
+    if not key.startswith("sk-ant-") or len(key) < 20 or any(c.isspace() for c in key):
+        raise HTTPException(400, "That doesn't look like an Anthropic API key. Keys start with sk-ant-.")
+    try:
+        verify_key(key)
+    except Exception as e:  # noqa: BLE001
+        code = getattr(e, "status_code", None)
+        if code in (401, 403):
+            raise HTTPException(400, "Anthropic rejected this key. Check it was copied in full and is still active.")
+        raise HTTPException(400, "Couldn't reach Anthropic to verify the key. Check the connection and try again.")
+    with db.tx() as conn:
+        conn.execute("UPDATE cafe_settings SET anthropic_api_key = %s WHERE id = 1", (key,))
+    return status()
+
+
+@router.delete("/key")
+def delete_key():
+    with db.tx() as conn:
+        conn.execute("UPDATE cafe_settings SET anthropic_api_key = NULL WHERE id = 1")
+    return status()
 
 
 @router.get("/conversations")
@@ -177,7 +232,7 @@ def _run(cid: int, content: str, title_is_new: bool):
 @router.post("/conversations/{cid}/messages")
 def send_message(cid: int, body: MessageIn, user: dict = Depends(auth.current_user)):
     if api_key() is None:
-        raise HTTPException(503, "AI assistant is not configured (ANTHROPIC_API_KEY is missing)")
+        raise HTTPException(503, "AI assistant is not configured (add an API key first)")
     content = body.content.strip()
     if not content:
         raise HTTPException(422, "Message is empty")

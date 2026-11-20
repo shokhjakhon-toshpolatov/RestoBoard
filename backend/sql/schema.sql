@@ -78,7 +78,8 @@ CREATE TABLE cafe_settings (
     opening_hours           JSONB         NOT NULL,
     delivery_fee            NUMERIC(12,2) NOT NULL DEFAULT 0 CHECK (delivery_fee >= 0),
     min_delivery_order      NUMERIC(12,2) NOT NULL DEFAULT 0 CHECK (min_delivery_order >= 0),
-    online_ordering_enabled BOOLEAN       NOT NULL DEFAULT TRUE
+    online_ordering_enabled BOOLEAN       NOT NULL DEFAULT TRUE,
+    anthropic_api_key       TEXT                                        -- set from the app (Settings / Assistant); env var wins
 );
 
 CREATE TABLE table_sessions (

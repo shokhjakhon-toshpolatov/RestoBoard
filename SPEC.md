@@ -137,3 +137,10 @@ Staff (kitchen or manager):
 - Order objects (`POST /orders` result, `GET /orders/{id}`, `/me/orders`, kitchen queue) include `estimated_ready_at`: (accepted_at, or now if not yet accepted) + max `prep_minutes` of its items + (orders ahead × 3 min). Orders ahead = queue position when accepted; whole queue + older pending orders when pending; 0 when preparing. `null` once ready/served/cancelled.
 - `GET /me/orders` and `GET /orders/{id}` items include `menu_id` (enough for "order again").
 - `POST /orders/{id}/reorder?token=` (guest token or owner/staff login) → `{items:[{menu_id, qty}], unavailable:[{menu_id, name}]}`; `items` is a ready cart containing only currently active dishes with portions left (qty capped to portions available).
+
+## AI key management (migration `003_ai_key.sql`, column `cafe_settings.anthropic_api_key TEXT NULL`)
+Key resolution: env `ANTHROPIC_API_KEY`, else the DB value. All endpoints manager-only; the full key is never returned or logged.
+- `GET /ai/status` -> `{enabled, model, source: "env"|"app"|null, key_hint: "sk-ant-…ab12"|null}`.
+- `PUT /ai/key {api_key}` -> must start with `sk-ant-`; verified with a token-free `models.list(limit=1)` call. 400 `{detail}` if malformed, rejected (401/403) or Anthropic is unreachable. On success stores it and returns the status object.
+- `DELETE /ai/key` -> clears the DB key (an env key is unaffected) and returns the status object.
+- `POST /ai/conversations/{id}/messages` still returns 503 while no key is configured.

@@ -82,6 +82,8 @@ export const Reports = {
 
 export const Ai = {
   status: () => api.get<T.AiStatus>('/ai/status'),
+  setKey: (api_key: string) => api.put<T.AiStatus>('/ai/key', { api_key }),
+  removeKey: () => api.del<T.AiStatus>('/ai/key'),
   list: (q?: string) => api.get<T.AiConversation[]>('/ai/conversations', { q }),
   create: () => api.post<{ id: number; title: string }>('/ai/conversations'),
   get: (id: number) => api.get<T.AiConversationFull>(`/ai/conversations/${id}`),

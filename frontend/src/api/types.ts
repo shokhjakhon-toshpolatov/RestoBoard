@@ -82,7 +82,7 @@ export interface CafeSettings {
   delivery_fee: number; min_delivery_order: number; online_ordering_enabled: boolean
 }
 
-export interface AiStatus { enabled: boolean; model: string }
+export interface AiStatus { enabled: boolean; model: string; source: 'env' | 'app' | null; key_hint: string | null }
 export interface AiConversation { id: number; title: string; preview?: string | null; updated_at?: string }
 export interface AiMessage { id: number; role: 'user' | 'assistant'; content: string; created_at?: string }
 export interface AiConversationFull { id: number; title: string; messages: AiMessage[] }
