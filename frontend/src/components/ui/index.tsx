@@ -41,7 +41,7 @@ export function EmptyState({ icon, text, action, error }: { icon?: ReactNode; te
 }
 export const DishPlaceholder = () => <div className="ph-img"><UtensilsCrossed /></div>
 
-export function Drawer({ title, onClose, children, footer }: { title: string; onClose: () => void; children: ReactNode; footer?: ReactNode }) {
+export function Drawer({ title, onClose, children, footer, wide }: { title: string; onClose: () => void; children: ReactNode; footer?: ReactNode; wide?: boolean }) {
   useEffect(() => {
     const h = (e: KeyboardEvent) => { if (e.key === 'Escape') onClose() }
     window.addEventListener('keydown', h)
@@ -50,7 +50,7 @@ export function Drawer({ title, onClose, children, footer }: { title: string; on
   return (
     <>
       <div className="overlay" onClick={onClose} />
-      <aside className="drawer" role="dialog" aria-label={title}>
+      <aside className={`drawer${wide ? ' wide' : ''}`} role="dialog" aria-label={title}>
         <div className="drawer-h"><h2>{title}</h2><IconButton className="sm flat" onClick={onClose} aria-label="Close"><X /></IconButton></div>
         <div className="drawer-b">{children}</div>
         {footer && <div className="drawer-f">{footer}</div>}
@@ -58,7 +58,7 @@ export function Drawer({ title, onClose, children, footer }: { title: string; on
     </>
   )
 }
-export function Modal({ title, onClose, children, footer }: { title: string; onClose: () => void; children: ReactNode; footer?: ReactNode }) {
+export function Modal({ title, onClose, children, footer, wide }: { title: string; onClose: () => void; children: ReactNode; footer?: ReactNode; wide?: boolean }) {
   useEffect(() => {
     const h = (e: KeyboardEvent) => { if (e.key === 'Escape') onClose() }
     window.addEventListener('keydown', h)
@@ -67,7 +67,7 @@ export function Modal({ title, onClose, children, footer }: { title: string; onC
   return (
     <>
       <div className="overlay" onClick={onClose} />
-      <div className="modal" role="dialog" aria-label={title}>
+      <div className={`modal${wide ? ' wide' : ''}`} role="dialog" aria-label={title}>
         <div className="modal-h"><h2>{title}</h2><IconButton className="sm flat" onClick={onClose} aria-label="Close"><X /></IconButton></div>
         <div className="modal-b">{children}</div>
         {footer && <div className="modal-f">{footer}</div>}

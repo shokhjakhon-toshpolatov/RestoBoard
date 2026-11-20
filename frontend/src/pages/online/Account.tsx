@@ -1,13 +1,13 @@
 import { useState } from 'react'
-import { Link } from 'react-router-dom'
+import { Link, useNavigate } from 'react-router-dom'
 import { useQuery } from '@tanstack/react-query'
 import { Auth, Public } from '../../api'
 import type { Order } from '../../api'
 import { useAuth } from '../../auth'
 import { dateTime, money, STATUS_LABEL } from '../../lib/format'
 import { saveToken } from '../../lib/orderTokens'
-import { ArrowLeft } from 'lucide-react'
-import { Button, EmptyState, Field, Input, Pill, Skeleton, statusTone } from '../../components/ui'
+import { ArrowLeft, Repeat } from 'lucide-react'
+import { Button, EmptyState, useToast, Field, Input, Pill, Skeleton, statusTone } from '../../components/ui'
 import CustomerTop from '../../components/menu/CustomerTop'
 
 export default function Account() {
@@ -15,6 +15,20 @@ export default function Account() {
   const [reg, setReg] = useState(false)
   const [name, setName] = useState(''); const [email, setEmail] = useState(''); const [pw, setPw] = useState('')
   const [err, setErr] = useState(''); const [busy, setBusy] = useState(false)
+  const nav = useNavigate(); const toast = useToast()
+  const [again, setAgain] = useState<number | null>(null)
+  const orderAgain = async (o: Order) => {
+    setAgain(o.id)
+    try {
+      const r = await Auth.reorder(o.id, (o as Order & { guest_token?: string }).guest_token)
+      const lines: Record<number, number> = {}
+      for (const i of r.items) lines[i.menu_id] = i.qty
+      if (!r.items.length) { toast('None of these dishes are available right now', 'error'); return }
+      try { localStorage.setItem('cart:online', JSON.stringify({ lines, note: '' })) } catch { /* ignore */ }
+      if (r.unavailable.length) toast(`Unavailable: ${r.unavailable.map(u => u.name).join(', ')}`)
+      nav('/online')
+    } catch (e) { toast((e as Error).message, 'error') } finally { setAgain(null) }
+  }
   const orders = useQuery({ queryKey: ['my-orders', user?.id], queryFn: Auth.myOrders, enabled: user?.role === 'customer' })
   useQuery({ queryKey: ['settings'], queryFn: Public.settings, retry: false })
 
@@ -42,7 +56,10 @@ export default function Account() {
                   <p>{o.items.map(i => `${i.qty} × ${i.name}`).join(', ')}</p>
                   <div className="foot"><span className="price">{money(o.total)}</span><span className="faint">{dateTime(o.created_at)}</span></div>
                 </div>
+                <div className="stack" style={{ gap: 6 }}>
+                <Button size="sm" variant="primary" disabled={again === o.id} onClick={() => void orderAgain(o)}><Repeat />Order again</Button>
                 <Link className="btn btn-sm" to={`/online/track/${o.id}`} onClick={() => { const t = (o as Order & { guest_token?: string }).guest_token; if (t) saveToken(o.id, t) }}>Track</Link>
+                </div>
               </li>
             ))}
           </ul>

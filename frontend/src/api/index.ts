@@ -14,6 +14,7 @@ export const Auth = {
   logout: () => api.post<unknown>('/auth/logout').finally(() => setSessionHint(false)),
   me: () => api.get<{ user: T.User }>('/auth/me'),
   myOrders: () => api.get<T.Order[]>('/me/orders'),
+  reorder: (id: number, token?: string) => api.post<T.Reorder>(`/orders/${id}/reorder`, {}, { token }),
 }
 export const Public = {
   menu: (q?: string) => api.get<T.MenuResponse>('/menu', { q }),
@@ -21,6 +22,9 @@ export const Public = {
   settings: () => api.get<T.CafeSettings>('/settings'),
   placeOrder: (b: T.PlaceOrderBody) => api.post<T.PlaceOrderResult>('/orders', b),
   order: (id: number, token: string) => api.get<T.Order>(`/orders/${id}`, { token }),
+  tab: (token: string) => api.get<T.MyTab>(`/tables/${encodeURIComponent(token)}/session`),
+  requestBill: (token: string) => api.post<T.MyTab>(`/tables/${encodeURIComponent(token)}/request-bill`),
+  callWaiter: (token: string) => api.post<T.MyTab>(`/tables/${encodeURIComponent(token)}/call-waiter`),
   cancel: (id: number, token: string) => api.post<unknown>(`/orders/${id}/cancel`, {}, { token }),
   payMock: (id: number, token: string) => api.post<unknown>(`/orders/${id}/pay_mock`, {}, { token }),
 }
@@ -45,6 +49,25 @@ export const Admin = {
   waste: (b: { batch_id: number; qty: number; note: string }) => api.post<unknown>('/admin/waste', b),
   movements: (ingredientId?: number, limit = 200) => api.get<T.Movement[]>('/admin/movements', { ingredient_id: ingredientId, limit }),
   tables: () => api.get<T.DiningTable[]>('/admin/tables'),
+  sessions: (status = 'active') => api.get<T.TableSession[]>('/admin/table-sessions', { status }),
+  paySession: (id: number, method: 'cash' | 'card') => api.post<T.TableSession>(`/admin/table-sessions/${id}/pay`, { method }),
+  ackWaiter: (id: number) => api.post<T.TableSession>(`/admin/table-sessions/${id}/ack-waiter`),
+  suppliers: () => api.get<T.Supplier[]>('/admin/suppliers'),
+  saveSupplier: (id: number | null, b: Omit<T.Supplier, 'id'>) => id ? api.put<T.Supplier>(`/admin/suppliers/${id}`, b) : api.post<T.Supplier>('/admin/suppliers', b),
+  deleteSupplier: (id: number) => api.del<unknown>(`/admin/suppliers/${id}`),
+  pos: (status?: string) => api.get<T.PurchaseOrder[]>('/admin/purchase-orders', { status }),
+  po: (id: number) => api.get<T.PoDetail>(`/admin/purchase-orders/${id}`),
+  createPo: (b: { supplier_id: number; expected_on?: string | null; note?: string; lines: T.PoLineInput[] }) => api.post<T.PoDetail>('/admin/purchase-orders', b),
+  savePo: (id: number, b: { supplier_id?: number; expected_on?: string | null; note?: string; lines?: T.PoLineInput[] }) => api.put<T.PoDetail>(`/admin/purchase-orders/${id}`, b),
+  deletePo: (id: number) => api.del<unknown>(`/admin/purchase-orders/${id}`),
+  poAction: (id: number, a: 'send' | 'cancel') => api.post<T.PoDetail>(`/admin/purchase-orders/${id}/${a}`),
+  poFromSuggestions: () => api.post<T.FromSuggestions>('/admin/purchase-orders/from-suggestions'),
+  poReceive: (id: number, lines: { line_no: number; qty_received: number; expires_on: string }[]) => api.post<T.PoDetail>(`/admin/purchase-orders/${id}/receive`, { lines }),
+  counts: () => api.get<T.StockCountHead[]>('/admin/stock-counts'),
+  count: (id: number) => api.get<T.StockCount>(`/admin/stock-counts/${id}`),
+  startCount: () => api.post<T.StockCount>('/admin/stock-counts'),
+  saveCountLines: (id: number, lines: { ingredient_id: number; counted_qty: number | null }[]) => api.put<T.StockCount>(`/admin/stock-counts/${id}/lines`, { lines }),
+  applyCount: (id: number) => api.post<T.StockCount>(`/admin/stock-counts/${id}/apply`),
   createTable: (b: { table_no: number; label: string }) => api.post<T.DiningTable>('/admin/tables', b),
   saveSettings: (b: T.CafeSettings) => api.put<T.CafeSettings>('/admin/settings', b),
 }
@@ -52,6 +75,8 @@ export const Reports = {
   summary: (date?: string, until_now?: boolean) => api.get<T.Summary>('/reports/summary', { date, until_now }),
   daily: (from: string, to: string) => api.get<T.DailySale[]>('/reports/daily_sales', { from, to }),
   lowStock: () => api.get<T.Ingredient[]>('/reports/low_stock'),
+  margins: (days: number) => api.get<T.Margins>('/reports/margins', { days }),
+  waste: (days: number) => api.get<T.WasteReport>('/reports/waste', { days }),
   expiring: (days = 3) => api.get<T.Batch[]>('/reports/expiring', { days }),
 }
 

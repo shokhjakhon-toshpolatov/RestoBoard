@@ -7,7 +7,7 @@ import { AuthProvider } from './auth'
 import { ToastProvider } from './components/ui'
 import './styles/app.css'
 
-const qc = new QueryClient({ defaultOptions: { queries: { retry: 1, refetchOnWindowFocus: false } } })
+const qc = new QueryClient({ defaultOptions: { queries: { retry: 1, refetchOnWindowFocus: false, staleTime: 30_000, placeholderData: (prev: unknown) => prev } } })
 ReactDOM.createRoot(document.getElementById('root')!).render(
   <React.StrictMode>
     <QueryClientProvider client={qc}>

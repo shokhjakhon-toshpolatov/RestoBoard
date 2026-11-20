@@ -1,7 +1,7 @@
 import { useState } from 'react'
 import { Link, useParams } from 'react-router-dom'
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
-import { ArrowLeft, Check } from 'lucide-react'
+import { ArrowLeft, Check, Clock } from 'lucide-react'
 import { Button, EmptyState, Pill, Skeleton, statusTone } from '../../components/ui'
 import CustomerTop from '../../components/menu/CustomerTop'
 import { Public } from '../../api'
@@ -55,6 +55,9 @@ export function Tracker({ base }: { base: string }) {
             <Pill tone={statusTone(o.status)}>Order #{o.id}</Pill>
             <span className="muted">{o.channel === 'delivery' ? 'Delivery' : o.channel === 'pickup' ? `Pickup ${o.pickup_at ? time(o.pickup_at) : 'as soon as possible'}` : `Table ${o.table_no}`}</span>
           </div>
+          {o.estimated_ready_at && !['ready', 'served', 'cancelled', 'out_for_delivery'].includes(o.status) && (
+            <div className="eta-card"><Clock /><div><small>Estimated ready</small><b>about {time(o.estimated_ready_at)}</b></div><span>{Math.max(1, Math.round((new Date(o.estimated_ready_at).getTime() - Date.now()) / 60000))} min</span></div>
+          )}
           <div className="card c-card">
             {o.status === 'cancelled' ? <p className="muted">This order was cancelled.</p> : (
               <ol className="steps">

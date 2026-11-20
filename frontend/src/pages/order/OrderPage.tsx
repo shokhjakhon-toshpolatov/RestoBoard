@@ -1,4 +1,4 @@
-import { useState } from 'react'
+import { useEffect, useState } from 'react'
 import { useNavigate, useSearchParams } from 'react-router-dom'
 import { useQuery } from '@tanstack/react-query'
 import { Public } from '../../api'
@@ -7,6 +7,9 @@ import { MenuBrowser, useMenu, cartTotals } from '../../components/menu/MenuBrow
 import { useCart } from '../../components/menu/useCart'
 import { saveToken } from '../../lib/orderTokens'
 import CustomerTop from '../../components/menu/CustomerTop'
+import TabSheet, { useTab } from './TabSheet'
+import { ReceiptText } from 'lucide-react'
+import { money } from '../../lib/format'
 
 export default function OrderPage() {
   const [sp] = useSearchParams()
@@ -16,6 +19,10 @@ export default function OrderPage() {
   const tq = useQuery({ queryKey: ['table', token], queryFn: () => Public.table(token!), enabled: !!token, retry: false })
   const tableNo = token ? tq.data?.table_no : tableParam > 0 ? tableParam : undefined
   const tableLabel = token ? tq.data?.label : tableNo ? `Table ${tableNo}` : undefined
+  const [tabOpen, setTabOpen] = useState(false)
+  useEffect(() => { if (token && tableNo) { try { localStorage.setItem(`table-token:${tableNo}`, token) } catch { /* ignore */ } } }, [token, tableNo])
+  const tabToken = token ?? (tableNo ? (() => { try { return localStorage.getItem(`table-token:${tableNo}`) } catch { return null } })() : null)
+  const tab = useTab(tabToken)
   const cart = useCart('dine_in')
   const menu = useMenu()
   const [busy, setBusy] = useState(false)
@@ -46,9 +53,10 @@ export default function OrderPage() {
     <div className="customer"><div className="c-wrap">
       <MenuBrowser
         cart={cart}
-        header={<CustomerTop name={settings.data?.name} right={tableLabel ? <span className="table-pill">{tableLabel}</span> : undefined} />}
+        header={<CustomerTop name={settings.data?.name} right={tableLabel ? <button className="table-pill tab-btn" onClick={() => setTabOpen(true)} aria-label="Your table"><ReceiptText />{tableLabel}{tab.data?.session ? ` · ${money(tab.data.session.total)}` : ' · Your tab'}</button> : undefined} />}
         cartAction={{ label: tableNo ? `Place order for table ${tableNo}` : 'Place order', onClick: place, busy, error, disabledReason: noTable }}
       />
+      {tabOpen && <TabSheet token={tabToken} label={tableLabel ?? ''} onClose={() => setTabOpen(false)} />}
     </div></div>
   )
 }

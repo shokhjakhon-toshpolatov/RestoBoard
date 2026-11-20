@@ -269,7 +269,7 @@ export function NumberInput({ value, onChange, min, max, step = 1, placeholder, 
     onChange(String(n))
   }
   return (
-    <div className={`num ${className}`} style={style}>
+    <div className={`numin ${className}`} style={style}>
       <input id={id} className="num-in" type="text" inputMode="decimal" value={value} placeholder={placeholder} disabled={disabled} aria-label={ariaLabel}
         onChange={e => { const v = e.target.value.replace(',', '.'); if (/^\d*\.?\d*$/.test(v)) onChange(v) }}
         onKeyDown={e => { if (e.key === 'ArrowUp') { e.preventDefault(); bump(1) } else if (e.key === 'ArrowDown') { e.preventDefault(); bump(-1) } }} />

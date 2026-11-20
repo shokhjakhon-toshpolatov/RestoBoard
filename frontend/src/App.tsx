@@ -18,6 +18,10 @@ const MenuPage = lazy(() => import('./pages/manage/Menu'))
 const Ingredients = lazy(() => import('./pages/manage/Stock').then(m => ({ default: m.Ingredients })))
 const Batches = lazy(() => import('./pages/manage/Stock').then(m => ({ default: m.Batches })))
 const Movements = lazy(() => import('./pages/manage/Stock').then(m => ({ default: m.Movements })))
+const SessionsPage = lazy(() => import('./pages/manage/Sessions'))
+const Suppliers = lazy(() => import('./pages/manage/Procurement').then(m => ({ default: m.Suppliers })))
+const PurchaseOrders = lazy(() => import('./pages/manage/Procurement').then(m => ({ default: m.PurchaseOrders })))
+const StockCounts = lazy(() => import('./pages/manage/Procurement').then(m => ({ default: m.StockCounts })))
 const ReportsPage = lazy(() => import('./pages/manage/Reports'))
 const TablesPage = lazy(() => import('./pages/manage/Tables'))
 const Assistant = lazy(() => import('./pages/manage/Assistant'))
@@ -44,6 +48,10 @@ export default function App() {
           <Route path="ingredients" element={<Ingredients />} />
           <Route path="batches" element={<Batches />} />
           <Route path="movements" element={<Movements />} />
+          <Route path="sessions" element={<SessionsPage />} />
+          <Route path="suppliers" element={<Suppliers />} />
+          <Route path="purchase-orders" element={<PurchaseOrders />} />
+          <Route path="stock-counts" element={<StockCounts />} />
           <Route path="reports" element={<ReportsPage />} />
           <Route path="tables" element={<TablesPage />} />
           <Route path="assistant" element={<Assistant />} />

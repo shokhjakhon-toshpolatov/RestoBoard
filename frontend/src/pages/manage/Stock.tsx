@@ -4,16 +4,17 @@ import { Plus } from 'lucide-react'
 import { Admin } from '../../api'
 import type { Batch, Ingredient, Movement } from '../../api'
 import { Button, DataTable, Drawer, Field, Input, PageHeader, NumberInput, DatePicker, Pill, SegmentedControl, Select, useToast } from '../../components/ui'
-import { dateTime, isoDay, qty } from '../../lib/format'
+import { dateTime, isoDay, money, qty } from '../../lib/format'
 
 export function Ingredients() {
   const q = useQuery({ queryKey: ['admin-ings'], queryFn: Admin.ingredients, refetchInterval: 15000 })
   const [edit, setEdit] = useState<Partial<Ingredient> | null>(null)
-  const [f, setF] = useState({ name: '', unit: '', low_level: '' })
+  const [f, setF] = useState({ name: '', unit: '', low_level: '', purchase_unit: '', factor: '1', supplier: '' })
+  const sup = useQuery({ queryKey: ['suppliers'], queryFn: Admin.suppliers })
   const qc = useQueryClient(); const toast = useToast()
-  const open = (i: Partial<Ingredient>) => { setEdit(i); setF({ name: i.name ?? '', unit: i.unit ?? '', low_level: i.low_level != null ? String(i.low_level) : '' }) }
+  const open = (i: Partial<Ingredient>) => { setEdit(i); setF({ name: i.name ?? '', unit: i.unit ?? '', low_level: i.low_level != null ? String(i.low_level) : '', purchase_unit: i.purchase_unit ?? '', factor: String(i.purchase_unit_factor ?? 1), supplier: i.default_supplier_id ? String(i.default_supplier_id) : '' }) }
   const save = useMutation({
-    mutationFn: () => Admin.saveIngredient(edit?.id ?? null, { name: f.name.trim(), unit: f.unit.trim(), low_level: Number(f.low_level || 0) }),
+    mutationFn: () => Admin.saveIngredient(edit?.id ?? null, { name: f.name.trim(), unit: f.unit.trim(), low_level: Number(f.low_level || 0), purchase_unit: f.purchase_unit.trim() || null, purchase_unit_factor: Number(f.factor) > 0 ? Number(f.factor) : 1, default_supplier_id: f.supplier ? Number(f.supplier) : null }),
     onSuccess: () => { toast('Ingredient saved'); setEdit(null); void qc.invalidateQueries({ queryKey: ['admin-ings'] }) },
     onError: (e: Error) => toast(e.message, 'error'),
   })
@@ -29,6 +30,9 @@ export function Ingredients() {
           { key: 'r', header: 'Reserved', num: true, render: i => qty(i.reserved) },
           { key: 'a', header: 'Available', num: true, sort: i => Number(i.available), render: i => <b>{qty(i.available)}</b> },
           { key: 'l', header: 'Low level', num: true, render: i => qty(i.low_level) },
+          { key: 'pu', header: 'Purchase unit', render: i => i.purchase_unit ? <span>{i.purchase_unit} <span className="faint">({qty(i.purchase_unit_factor ?? 1)} {i.unit})</span></span> : <span className="faint">-</span> },
+          { key: 'sp', header: 'Default supplier', sort: i => i.default_supplier_name ?? '', render: i => i.default_supplier_name ?? <span className="faint">None</span> },
+          { key: 'uc', header: 'Cost / unit', num: true, sort: i => Number(i.unit_cost ?? 0), render: i => i.unit_cost != null ? money(Math.round(i.unit_cost * 100) / 100) : <span className="faint">-</span> },
           { key: 's', header: 'Status', sort: i => (i.is_low ? 0 : 1), render: i => i.is_low ? <Pill tone="amber">Low</Pill> : <Pill tone="green">In stock</Pill> },
         ]} />
       {edit && (
@@ -37,6 +41,11 @@ export function Ingredients() {
           <Field label="Name"><Input value={f.name} onChange={e => setF({ ...f, name: e.target.value })} /></Field>
           <Field label="Unit" hint="g, ml, piece"><Input value={f.unit} onChange={e => setF({ ...f, unit: e.target.value })} /></Field>
           <Field label="Low stock level" hint="Flag as low when available falls to this"><NumberInput min={0} step={1} value={f.low_level} onChange={v => setF({ ...f, low_level: v })} /></Field>
+          <div className="form-grid">
+            <Field label="Purchase unit" hint="How you buy it, e.g. kg, box"><Input value={f.purchase_unit} onChange={e => setF({ ...f, purchase_unit: e.target.value })} placeholder="kg" /></Field>
+            <Field label={`Base units per ${f.purchase_unit || 'purchase unit'}`} hint={`e.g. 1000 ${f.unit || 'g'} per kg`}><NumberInput min={0} step={1} value={f.factor} onChange={v => setF({ ...f, factor: v })} /></Field>
+          </div>
+          <Field label="Default supplier" hint="Used by 'Create from suggestions'"><Select searchable="auto" placeholder="None" value={f.supplier} onChange={v => setF({ ...f, supplier: v })} options={[{ value: '', label: 'None' }, ...(sup.data ?? []).map(s => ({ value: String(s.id), label: s.name }))]} /></Field>
         </Drawer>
       )}
     </>
@@ -82,6 +91,8 @@ export function Batches() {
           { key: 'i', header: 'Ingredient', sort: ingName, render: ingName },
           { key: 'rc', header: 'Received', num: true, render: b => qty(b.received_qty) },
           { key: 'rm', header: 'Remaining', num: true, sort: remaining, render: b => qty(remaining(b)) },
+          { key: 'uc', header: 'Unit cost', num: true, render: b => b.unit_cost != null ? money(Math.round(Number(b.unit_cost) * 100) / 100) : <span className="faint">-</span> },
+          { key: 'po', header: 'PO', render: b => b.po_id ? <Pill tone="blue" plain>PO #{b.po_id}</Pill> : <span className="faint">-</span> },
           { key: 'e', header: 'Expires', sort: b => b.expires_on, render: b => b.expires_on < today ? <Pill tone="red">{b.expires_on} expired</Pill> : <span>{b.expires_on}</span> },
         ]} />
       {recv && (

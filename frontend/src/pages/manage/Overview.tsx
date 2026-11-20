@@ -1,7 +1,7 @@
 import { useMemo, useState } from 'react'
 import { Link, useNavigate } from 'react-router-dom'
 import { useQuery } from '@tanstack/react-query'
-import { Boxes, LineChart, RefreshCw, ShoppingBag, Receipt } from 'lucide-react'
+import { Boxes, Coins, LineChart, RefreshCw, ShoppingBag, Receipt } from 'lucide-react'
 import { Admin, Public, Reports } from '../../api'
 import type { Order } from '../../api'
 import KpiCard from '../../components/KpiCard'
@@ -50,10 +50,11 @@ export default function Overview() {
           <div className="notice-inline"><i />{lowN} {lowN === 1 ? 'ingredient is' : 'ingredients are'} low in stock<button onClick={() => nav('/manage/ingredients')}>View inventory</button></div>
         )}
       </div>
-      <div className="kpis">
+      <div className="kpis kpis-5">
         <KpiCard icon={<LineChart />} label="Today's sales" value={s ? money(s.revenue) : null} pct={s && y ? pctChange(Number(s.revenue), Number(y.revenue)) : undefined} spark={sparkRev} />
         <KpiCard icon={<ShoppingBag />} label="Total orders" value={s ? String(s.orders) : null} pct={s && y ? pctChange(Number(s.orders), Number(y.orders)) : undefined} spark={sparkOrd} />
         <KpiCard icon={<Receipt />} label="Average ticket" value={s ? money(s.avg_ticket) : null} pct={s && y ? pctChange(Number(s.avg_ticket), Number(y.avg_ticket)) : undefined} />
+        <KpiCard icon={<Coins />} label="Gross profit" value={s?.gross_profit != null ? money(s.gross_profit) : s ? '-' : null} note={s?.food_cost_pct != null ? `Food cost ${s.food_cost_pct}%` : 'Food cost n/a'} />
         <KpiCard warn icon={<Boxes />} label="Low stock items" value={lowN === undefined ? null : String(lowN)} note="Needs restocking"
           action={<button className="chip-btn" onClick={() => nav('/manage/ingredients')}>View</button>} />
       </div>

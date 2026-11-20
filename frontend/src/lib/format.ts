@@ -46,3 +46,13 @@ export function compactMoney(n: number): string {
   const a = Math.abs(n)
   return a >= 1e6 ? `${(n / 1e6).toFixed(1).replace(/\.0$/, '')}M` : a >= 1e3 ? `${Math.round(n / 1e3)}K` : String(Math.round(n))
 }
+export const PO_LABEL: Record<string, string> = { draft: 'Draft', sent: 'Sent', partially_received: 'Partly received', received: 'Received', cancelled: 'Cancelled' }
+export const PO_TONE: Record<string, 'grey' | 'blue' | 'amber' | 'green' | 'red'> = { draft: 'grey', sent: 'blue', partially_received: 'amber', received: 'green', cancelled: 'red' }
+/** Signed quantity with explicit +. */
+export function signed(n: number): string { return `${n > 0 ? '+' : ''}${qty(n)}` }
+export function foodCostTone(p: number | null | undefined): 'green' | 'amber' | 'red' | 'grey' { return p == null ? 'grey' : p < 30 ? 'green' : p <= 40 ? 'amber' : 'red' }
+export function sinceMin(iso: string | null | undefined, now = Date.now()): string {
+  if (!iso) return ''
+  const m = Math.max(0, Math.floor((now - new Date(iso).getTime()) / 60000))
+  return m < 1 ? 'just now' : m < 60 ? `${m} min` : `${Math.floor(m / 60)} h ${m % 60} min`
+}

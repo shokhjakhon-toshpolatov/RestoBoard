@@ -1,12 +1,13 @@
 import { useEffect, useMemo, useRef, useState } from 'react'
 import type { ReactNode } from 'react'
 import { useQuery } from '@tanstack/react-query'
-import { ArrowRight, Minus, Plus, Search, ShoppingBag, X } from 'lucide-react'
+import { ArrowRight, Clock, Minus, Plus, Search, ShoppingBag, X } from 'lucide-react'
 import { Button, DishPlaceholder, EmptyState, Skeleton, Textarea } from '../ui'
 import { Public } from '../../api'
 import type { MenuItem } from '../../api'
 import { money } from '../../lib/format'
 import type { Cart } from './useCart'
+import { DishTags } from '../ops/tags'
 
 function useDebounced<T>(v: T, ms: number): T {
   const [d, setD] = useState(v)
@@ -49,8 +50,10 @@ export function DishRow({ item, qty, onChange }: { item: MenuItem; qty: number; 
       <div className="body">
         <h3>{item.name}</h3>
         {item.description && <p>{item.description}</p>}
+        <DishTags dietary={item.dietary} allergens={item.allergens} />
         <div className="foot">
           <span className="price">{money(item.price)}</span>
+          {!out && !!item.prep_minutes && <span className="eta"><Clock />~{item.prep_minutes} min</span>}
           {out ? <span className="pill grey plain" style={{ marginLeft: 'auto' }}>Sold out</span> : item.available_portions <= 3 ? <span className="few">{item.available_portions} left</span> : null}
           {!out && <Stepper qty={qty} max={item.available_portions} onChange={onChange} name={item.name} />}
         </div>
