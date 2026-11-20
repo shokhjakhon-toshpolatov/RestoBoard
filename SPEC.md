@@ -83,3 +83,57 @@ Concrete rules:
 - Customer menu (mobile-first): feels like a nice cafe's own menu, not a SaaS. Editorial serif for dish names (e.g. Fraunces / Newsreader / Instrument Serif via Google Fonts) + clean sans for UI, sticky category tabs, search with instant prefix results, bottom sticky cart bar, unavailable dishes greyed with "Sold out", order status tracker page with clear step progression.
 - Use a real icon set (Lucide via CDN) — no emoji.
 - Copy: plain and specific ("Table 7", "3 items · 84 000 so'm"). Currency UZS (so'm), formatted with spaces.
+
+
+## ADDENDUM 3 — Operations
+All paths are under `/api`. Money = UZS numbers, quantities = numbers in the ingredient's BASE unit (g / ml / piece) unless a field says "purchase units". Timestamps ISO-8601. Errors `{detail}` (404 missing, 409 business rule, 422 validation). Schema: `sql/schema.sql`; apply to an existing DB with `sql/migrations/002_ops.sql`.
+
+### 1. Kitchen flexibility + stations
+- The kitchen queue stays FIFO (LinkedQueue, `queue` array order = suggested priority) but ANY accepted order may be started.
+- `POST /kitchen/orders/{id}/start` → the usual kitchen order object plus `"skipped_ahead": 2` (number of older accepted orders still waiting; 0 = it was the head). UI: when `skipped_ahead > 0` show a confirm/warning before calling. 409 if the order is not `accepted`.
+- Categories get `station` (null or lowercase slug e.g. `"hot" | "cold" | "bar"`): `GET/POST/PUT /admin/categories` bodies/results `{id, name, sort_order, station}`; `GET /menu` categories `[{id, name, station}]`.
+- Every order item (kitchen, public order, admin order payloads) is now `{menu_id, name, qty, unit_price, station, prep_minutes}`.
+
+### 2. Table tabs (dine-in)
+A dine-in order is attached to the table's running session (auto-created by the first order). Session `status`: `open | bill_requested | closed`. A new order on a `bill_requested` tab puts it back to `open`.
+Session object: `{id, table_no, status, opened_at, closed_at, waiter_called_at, bill_requested_at}`; `waiter_called_at` null = nobody calling.
+Customer (QR token, no login):
+- `GET /tables/{qr_token}/session` → `{table_no, label, session: null | {…session, orders:[public order objects incl. cancelled], total, unpaid_total, all_served}}` (`total` excludes cancelled).
+- `POST /tables/{qr_token}/request-bill` → same shape (409 if no open tab). Idempotent.
+- `POST /tables/{qr_token}/call-waiter` → same shape (creates a tab if none). 404 for unknown token.
+Staff (kitchen or manager):
+- `GET /admin/table-sessions?status=active|open|bill_requested|closed` (default `active` = open + bill_requested) → `[{…session, label, orders:[…], total, unpaid_total, all_served}]`.
+- `POST /admin/table-sessions/{id}/pay {"method":"cash"|"card"}` → closed session with `paid_now`, `payment_method`, orders all `paid:true`. 409 listing order ids if any non-cancelled order is not `served`, or session already closed.
+- `POST /admin/table-sessions/{id}/ack-waiter` → session object with `waiter_called_at:null`.
+- Flags: `GET /kitchen/queue` and `GET /admin/orders` orders carry `session_id, bill_requested, waiter_called` (false/null for non-dine-in). `GET /kitchen/queue` also returns `"tables": [{table_no, session_id, bill_requested, waiter_called}]` for every running tab (use it to show waiter/bill alerts even with no active order).
+
+### 3. Suppliers, purchase orders, stock counts, units
+- Supplier `{id, name, phone, email, notes}`: `GET/POST /admin/suppliers`, `GET/PUT/DELETE /admin/suppliers/{id}` (name unique → 409; delete 409 if it has POs). Manager only.
+- Ingredients: body of `POST/PUT /admin/ingredients` gains `purchase_unit` (string|null, e.g. `"kg"`), `purchase_unit_factor` (>0, base units per purchase unit, e.g. 1000), `default_supplier_id` (int|null). Result gains `purchase_unit, purchase_unit_factor, default_supplier_id, default_supplier_name, unit_cost` (current cost per BASE unit or null).
+- Batches: `POST /admin/batches` accepts optional `unit_cost` (per base unit); batch objects gain `unit_cost, po_id`.
+- Purchase order: `{id, supplier_id, supplier_name, status: draft|sent|partially_received|received|cancelled, created_at, expected_on, note, total_cost, line_count}`; detail adds `lines:[{line_no, ingredient_id, ingredient_name, unit, purchase_unit, purchase_unit_factor, qty_purchase_units, unit_cost_per_purchase_unit, qty_received, line_total}]`.
+  - `GET /admin/purchase-orders?status=&supplier_id=` → list (head fields). `GET /admin/purchase-orders/{id}` → detail.
+  - `POST /admin/purchase-orders {supplier_id, expected_on?, note?, lines:[{ingredient_id, qty_purchase_units, unit_cost_per_purchase_unit}]}` → detail (draft).
+  - `PUT /admin/purchase-orders/{id}` draft only; any of `{supplier_id, expected_on, note, lines}` (lines replace all). `DELETE` draft/cancelled only.
+  - `POST …/{id}/send` (draft→sent, needs ≥1 line), `POST …/{id}/cancel` (draft|sent).
+  - `POST /admin/purchase-orders/from-suggestions {history_days?:14, lead_days?:3}` (body optional) → `{created:[detail…], skipped_no_supplier:[names], skipped_already_ordered:[names]}`. Suggestion for each LOW-stock ingredient = avg daily consumption over history_days × lead_days − available (base units); if ≤0, refill to 2×low_level; rounded up to whole purchase units; one draft per default supplier; ingredients already on an open PO are skipped.
+  - `POST /admin/purchase-orders/{id}/receive {lines:[{line_no, qty_received, expires_on, unit_cost_per_purchase_unit?}]}` → detail. `qty_received` is in PURCHASE units; creates one StockBatch per line: `received_qty = qty × factor`, `unit_cost = cost_per_purchase_unit / factor`, `po_id` set (receipts are batches — no separate ledger row). Allowed in `sent|partially_received`; cumulative > ordered → 409. Status becomes `partially_received` until all lines are complete, then `received`.
+- Stock counts: `{id, status: open|applied, created_at, applied_at, created_by_name, lines:[{ingredient_id, ingredient_name, unit, expected_qty, counted_qty, variance, value}], shrink_value, surplus_value, total_variance_value}`.
+  - `GET /admin/stock-counts` → `[{id,status,created_at,applied_at,created_by_name,line_count,counted_count}]`; `GET /admin/stock-counts/{id}` → full.
+  - `POST /admin/stock-counts {ingredient_ids?:[…]}` → snapshots usable on-hand as `expected_qty` (all ingredients when omitted); `counted_qty` null.
+  - `PUT /admin/stock-counts/{id}/lines {lines:[{ingredient_id, counted_qty|null}]}` (open only) → full.
+  - `POST /admin/stock-counts/{id}/apply` → full, `status:"applied"`. For each counted line, delta = counted − on-hand at that moment: decreases create `adjust` movements FEFO (earliest-expiring batch first, unreserved stock only → 409 if it would cut into reserved stock), increases go to the newest usable batch. `variance` (negative = shrinkage) and `value` (variance × weighted-avg unit cost) are reported per line; `shrink_value` is the sum of negative values, `surplus_value` of positive ones. Before apply, `variance = counted − expected`.
+
+### 4. Costing & margins
+- Ingredient cost = weighted average `unit_cost` of usable batches with stock (fallback: last known batch cost). Dish cost = Σ recipe qty × ingredient cost (unknown costs count 0).
+- `GET /admin/menu` items gain `cost`, `margin` (price − cost), `food_cost_pct` (cost/price×100, 1 decimal, null if price 0).
+- `GET /reports/margins?days=30` → `{days, since, revenue, cost, profit, food_cost_pct, items:[{id, name, sold, revenue, cost_per_portion, cost, profit, food_cost_pct}]}` (served+paid orders; ordered by profit desc; cost uses CURRENT plate cost).
+- `GET /reports/summary` gains `gross_profit` (items revenue − cost of sold portions; delivery fees excluded) and `food_cost_pct`.
+- `GET /reports/waste?days=30` → `{days, since, total_value, items:[{ingredient_id, name, unit, qty, value}]}` (value from the batch cost).
+- AI Cafe Assistant tools `get_margins {days?, limit?}` and `get_waste {days?}` added.
+
+### 5. Customer menu info
+- `menu_items` / `/menu` items / admin menu items gain `allergens` (subset of gluten, dairy, nuts, egg, soy, fish, shellfish, sesame), `dietary` (subset of vegetarian, vegan, spicy, halal), `prep_minutes` (1–240, default 10). `POST/PUT /admin/menu` accept the same three fields.
+- Order objects (`POST /orders` result, `GET /orders/{id}`, `/me/orders`, kitchen queue) include `estimated_ready_at`: (accepted_at, or now if not yet accepted) + max `prep_minutes` of its items + (orders ahead × 3 min). Orders ahead = queue position when accepted; whole queue + older pending orders when pending; 0 when preparing. `null` once ready/served/cancelled.
+- `GET /me/orders` and `GET /orders/{id}` items include `menu_id` (enough for "order again").
+- `POST /orders/{id}/reorder?token=` (guest token or owner/staff login) → `{items:[{menu_id, qty}], unavailable:[{menu_id, name}]}`; `items` is a ready cart containing only currently active dishes with portions left (qty capped to portions available).

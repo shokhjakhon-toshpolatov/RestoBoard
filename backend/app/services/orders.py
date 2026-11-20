@@ -13,12 +13,13 @@ from zoneinfo import ZoneInfo
 
 from fastapi import HTTPException
 
+from .. import state
 from . import stock
 
 TZ = ZoneInfo("Asia/Tashkent")
 
 ORDER_SQL = """
-SELECT o.order_id AS id, o.table_no, o.channel, o.status, o.created_at, o.accepted_at, o.ready_at, o.served_at,
+SELECT o.order_id AS id, o.table_no, o.session_id, o.channel, o.status, o.created_at, o.accepted_at, o.ready_at, o.served_at,
        o.note, o.customer_name, o.customer_phone, o.delivery_address, o.pickup_at, o.delivery_fee,
        o.paid, o.paid_at, o.payment_method, o.user_id,
        COALESCE((SELECT SUM(qty * unit_price) FROM order_items WHERE order_id = o.order_id), 0) + o.delivery_fee AS total
@@ -34,16 +35,49 @@ def fetch_orders(conn, where: str = "", params: tuple = (), order_by: str = "o.c
     rows = conn.execute(sql, params).fetchall()
     if rows:
         items = conn.execute(
-            "SELECT oi.order_id, m.name, oi.qty, oi.unit_price FROM order_items oi "
-            "JOIN menu_items m USING (menu_id) WHERE oi.order_id = ANY(%s) ORDER BY oi.order_id, oi.line_no",
+            "SELECT oi.order_id, oi.menu_id, m.name, oi.qty, oi.unit_price, m.prep_minutes, c.station "
+            "FROM order_items oi JOIN menu_items m USING (menu_id) JOIN categories c USING (category_id) "
+            "WHERE oi.order_id = ANY(%s) ORDER BY oi.order_id, oi.line_no",
             ([r["id"] for r in rows],)).fetchall()
         grouped: dict[int, list] = {}
         for it in items:
             grouped.setdefault(it["order_id"], []).append(
-                {"name": it["name"], "qty": it["qty"], "unit_price": it["unit_price"]})
+                {"menu_id": it["menu_id"], "name": it["name"], "qty": it["qty"], "unit_price": it["unit_price"],
+                 "station": it["station"], "prep_minutes": it["prep_minutes"]})
         for r in rows:
             r["items"] = grouped.get(r["id"], [])
+        _add_estimates(conn, rows)
     return rows
+
+
+MIN_PER_ORDER_AHEAD = 3
+
+
+def _add_estimates(conn, rows: list[dict]) -> None:
+    """estimated_ready_at = (accepted_at or now) + max prep_minutes of its items + orders ahead x 3 min.
+    Orders ahead: position in the kitchen queue for accepted orders; for pending ones the whole queue plus
+    older pending orders; 0 while preparing. Null once ready/served/cancelled."""
+    now = datetime.now(timezone.utc)
+    pending_ids = None
+    with state.lock:
+        queue = list(state.kitchen_queue)
+    for r in rows:
+        st = r["status"]
+        if st not in ("pending", "accepted", "preparing"):
+            r["estimated_ready_at"] = None
+            continue
+        if st == "accepted":
+            ahead = queue.index(r["id"]) if r["id"] in queue else len(queue)
+        elif st == "pending":
+            if pending_ids is None:
+                pending_ids = [x["order_id"] for x in conn.execute(
+                    "SELECT order_id FROM orders WHERE status = 'pending' ORDER BY created_at, order_id").fetchall()]
+            older = pending_ids.index(r["id"]) if r["id"] in pending_ids else 0
+            ahead = len(queue) + older
+        else:
+            ahead = 0
+        prep = max((i["prep_minutes"] for i in r["items"]), default=0)
+        r["estimated_ready_at"] = (r["accepted_at"] or now) + timedelta(minutes=prep + ahead * MIN_PER_ORDER_AHEAD)
 
 
 def get_order(conn, order_id: int) -> dict:
@@ -102,11 +136,18 @@ def create_order(conn, data: dict, user_id: int | None) -> dict:
         if items_total < st["min_delivery_order"]:
             raise HTTPException(422, f"Minimum delivery order is {st['min_delivery_order']:.0f} so'm")
 
+    session_id = None
+    if channel == "dine_in":
+        from . import sessions
+        sess = sessions.open_session(conn, table_no)
+        sessions.reopen_for_new_order(conn, sess)
+        session_id = sess["id"]
+
     token = secrets.token_urlsafe(24)
     row = conn.execute(
-        "INSERT INTO orders (user_id, guest_token, channel, table_no, note, customer_name, customer_phone, "
-        "delivery_address, pickup_at, delivery_fee) VALUES (%s,%s,%s,%s,%s,%s,%s,%s,%s,%s) RETURNING order_id",
-        (user_id, token, channel, table_no, (data.get("note") or "").strip(),
+        "INSERT INTO orders (user_id, session_id, guest_token, channel, table_no, note, customer_name, customer_phone, "
+        "delivery_address, pickup_at, delivery_fee) VALUES (%s,%s,%s,%s,%s,%s,%s,%s,%s,%s,%s) RETURNING order_id",
+        (user_id, session_id, token, channel, table_no, (data.get("note") or "").strip(),
          (data.get("customer_name") or "").strip() or None, (data.get("customer_phone") or "").strip() or None,
          (data.get("delivery_address") or "").strip() or None if channel == "delivery" else None,
          pickup_at, fee)).fetchone()
@@ -114,8 +155,9 @@ def create_order(conn, data: dict, user_id: int | None) -> dict:
     with conn.cursor() as cur:
         cur.executemany("INSERT INTO order_items (order_id, line_no, menu_id, qty, unit_price) VALUES (%s,%s,%s,%s,%s)",
                         [(oid, n, m, q, found[m]["price"]) for n, (m, q) in enumerate(qty_by_menu.items(), 1)])
+    est = fetch_orders(conn, "o.order_id = %s", (oid,))[0]["estimated_ready_at"]
     return {"order_id": oid, "guest_token": token, "status": "pending", "channel": channel,
-            "delivery_fee": fee, "total": items_total + fee}
+            "delivery_fee": fee, "total": items_total + fee, "estimated_ready_at": est}
 
 
 def _lock(conn, order_id: int) -> dict:

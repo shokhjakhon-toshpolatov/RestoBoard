@@ -11,33 +11,43 @@ from ..services import stock
 
 router = APIRouter(prefix="/admin", dependencies=[Depends(auth.require_manager)])
 
-ING_SQL = ("SELECT ingredient_id AS id, name, unit, low_level, on_hand, reserved, available, expired_qty, is_low "
-           "FROM stock_balance")
+ING_SQL = ("SELECT sb.ingredient_id AS id, sb.name, sb.unit, sb.low_level, sb.on_hand, sb.reserved, sb.available, "
+           "sb.expired_qty, sb.is_low, i.purchase_unit, i.purchase_unit_factor, i.default_supplier_id, "
+           "s.name AS default_supplier_name, ic.unit_cost "
+           "FROM stock_balance sb JOIN ingredients i USING (ingredient_id) "
+           "JOIN ingredient_cost ic USING (ingredient_id) LEFT JOIN suppliers s ON s.supplier_id = i.default_supplier_id")
 BATCH_SQL = ("SELECT bb.batch_id AS id, bb.batch_id, bb.ingredient_id, i.name AS ingredient_name, i.unit, bb.received_qty, "
              "bb.on_hand, bb.on_hand AS remaining_qty, bb.reserved, bb.available, bb.expires_on, bb.received_at, "
-             "bb.expired, (bb.expires_on - current_date) AS days_left "
-             "FROM batch_balance bb JOIN ingredients i USING (ingredient_id)")
+             "bb.expired, (bb.expires_on - current_date) AS days_left, sb2.unit_cost, sb2.po_id "
+             "FROM batch_balance bb JOIN ingredients i USING (ingredient_id) JOIN stock_batches sb2 USING (batch_id)")
 
 
 class IngredientIn(BaseModel):
     name: str = Field(min_length=1, max_length=80)
     unit: Literal["g", "ml", "piece"]
     low_level: float = Field(default=0, ge=0)
+    purchase_unit: str | None = Field(default=None, max_length=12)
+    purchase_unit_factor: float = Field(default=1, gt=0)
+    default_supplier_id: int | None = None
 
 
 @router.get("/ingredients")
 def list_ingredients():
     with db.tx() as conn:
-        return conn.execute(ING_SQL + " ORDER BY name").fetchall()
+        return conn.execute(ING_SQL + " ORDER BY sb.name").fetchall()
 
 
 @router.post("/ingredients", status_code=201)
 def create_ingredient(b: IngredientIn):
     try:
         with db.tx() as conn:
-            iid = conn.execute("INSERT INTO ingredients (name, unit, low_level) VALUES (%s,%s,%s) RETURNING ingredient_id",
-                               (b.name.strip(), b.unit, b.low_level)).fetchone()["ingredient_id"]
-            return conn.execute(ING_SQL + " WHERE ingredient_id=%s", (iid,)).fetchone()
+            iid = conn.execute("INSERT INTO ingredients (name, unit, low_level, purchase_unit, purchase_unit_factor, "
+                               "default_supplier_id) VALUES (%s,%s,%s,%s,%s,%s) RETURNING ingredient_id",
+                               (b.name.strip(), b.unit, b.low_level, b.purchase_unit, b.purchase_unit_factor,
+                                b.default_supplier_id)).fetchone()["ingredient_id"]
+            return conn.execute(ING_SQL + " WHERE sb.ingredient_id=%s", (iid,)).fetchone()
+    except pge.ForeignKeyViolation:
+        raise HTTPException(422, "Unknown supplier")
     except pge.UniqueViolation:
         raise HTTPException(409, "An ingredient with this name already exists")
 
@@ -46,10 +56,14 @@ def create_ingredient(b: IngredientIn):
 def update_ingredient(iid: int, b: IngredientIn):
     try:
         with db.tx() as conn:
-            if not conn.execute("UPDATE ingredients SET name=%s, unit=%s, low_level=%s WHERE ingredient_id=%s",
-                                (b.name.strip(), b.unit, b.low_level, iid)).rowcount:
+            if not conn.execute("UPDATE ingredients SET name=%s, unit=%s, low_level=%s, purchase_unit=%s, "
+                                "purchase_unit_factor=%s, default_supplier_id=%s WHERE ingredient_id=%s",
+                                (b.name.strip(), b.unit, b.low_level, b.purchase_unit, b.purchase_unit_factor,
+                                 b.default_supplier_id, iid)).rowcount:
                 raise HTTPException(404, "Ingredient not found")
-            return conn.execute(ING_SQL + " WHERE ingredient_id=%s", (iid,)).fetchone()
+            return conn.execute(ING_SQL + " WHERE sb.ingredient_id=%s", (iid,)).fetchone()
+    except pge.ForeignKeyViolation:
+        raise HTTPException(422, "Unknown supplier")
     except pge.UniqueViolation:
         raise HTTPException(409, "An ingredient with this name already exists")
 
@@ -70,6 +84,7 @@ class BatchIn(BaseModel):
     ingredient_id: int
     received_qty: float = Field(gt=0)
     expires_on: date
+    unit_cost: float | None = Field(default=None, ge=0)      # per base unit (g / ml / piece)
 
 
 @router.get("/batches")
@@ -92,8 +107,8 @@ def list_batches(expiring_days: int | None = None, ingredient_id: int | None = N
 def receive_batch(b: BatchIn):
     try:
         with db.tx() as conn:
-            bid = conn.execute("INSERT INTO stock_batches (ingredient_id, received_qty, expires_on) VALUES (%s,%s,%s) "
-                               "RETURNING batch_id", (b.ingredient_id, b.received_qty, b.expires_on)).fetchone()["batch_id"]
+            bid = conn.execute("INSERT INTO stock_batches (ingredient_id, received_qty, expires_on, unit_cost) VALUES (%s,%s,%s,%s) "
+                               "RETURNING batch_id", (b.ingredient_id, b.received_qty, b.expires_on, b.unit_cost)).fetchone()["batch_id"]
             return conn.execute(BATCH_SQL + " WHERE bb.batch_id=%s", (bid,)).fetchone()
     except pge.ForeignKeyViolation:
         raise HTTPException(422, "Unknown ingredient")

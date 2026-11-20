@@ -9,7 +9,9 @@ from fastapi import APIRouter, Depends, HTTPException, Query
 from pydantic import BaseModel
 
 from .. import auth, db, state
+from ..services import costing
 from ..services import orders as osvc
+from ..services import sessions as ssvc
 from .orders import public_view
 
 def today() -> date:
@@ -30,7 +32,9 @@ def admin_orders(channel: Literal["dine_in", "pickup", "delivery"] | None = None
     with db.tx() as conn:
         rows = osvc.fetch_orders(conn, " AND ".join(where), tuple(params), order_by="o.created_at DESC, o.order_id DESC",
                                  limit=max(1, min(limit, 500)))
-    return [{**public_view(o), "paid_at": o["paid_at"]} for o in rows]
+        ssvc.attach_flags(rows, ssvc.flags_by_table(conn))
+    return [{**public_view(o), "paid_at": o["paid_at"], "session_id": o["session_id"], "bill_requested": o["bill_requested"],
+             "waiter_called": o["waiter_called"]} for o in rows]
 
 
 class PayIn(BaseModel):
@@ -72,7 +76,8 @@ def summary(date: date_t | None = Query(default=None), until_now: bool = Query(d
             "JOIN (SELECT order_id, SUM(qty*unit_price) AS s FROM order_items GROUP BY order_id) t USING (order_id) "
             "WHERE o.status='served' AND o.paid AND (o.served_at AT TIME ZONE 'Asia/Tashkent')::date = %s "
             "GROUP BY o.channel ORDER BY o.channel", (day,)).fetchall()
-    return {"date": day, **tot, "top_dishes": top, "by_channel": chan}
+        prof = costing.day_profit(conn, day, until_now)
+    return {"date": day, **tot, **prof, "top_dishes": top, "by_channel": chan}
 
 
 @router.get("/reports/daily_sales")
@@ -111,3 +116,15 @@ def expiring(days: int = 3):
             "(bb.expires_on - current_date) AS days_left FROM batch_balance bb JOIN ingredients i USING (ingredient_id) "
             "WHERE bb.expires_on BETWEEN current_date AND current_date + %s AND bb.on_hand > 0 "
             "ORDER BY bb.expires_on, bb.batch_id", (days,)).fetchall()
+
+
+@router.get("/reports/margins")
+def margins(days: int = Query(default=30, ge=1, le=3650)):
+    with db.tx() as conn:
+        return costing.margins_report(conn, days)
+
+
+@router.get("/reports/waste")
+def waste(days: int = Query(default=30, ge=1, le=3650)):
+    with db.tx() as conn:
+        return costing.waste_report(conn, days)

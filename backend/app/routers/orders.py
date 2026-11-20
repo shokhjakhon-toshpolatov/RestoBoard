@@ -45,7 +45,7 @@ def _check_access(order: dict, token: str | None, user: dict | None) -> None:
 def public_view(o: dict) -> dict:
     return {k: o[k] for k in ("id", "table_no", "channel", "status", "created_at", "accepted_at", "ready_at",
                               "served_at", "pickup_at", "customer_name", "customer_phone", "delivery_address",
-                              "delivery_fee", "note", "items", "total", "paid", "payment_method")}
+                              "delivery_fee", "note", "items", "total", "paid", "payment_method", "estimated_ready_at")}
 
 
 @router.post("/orders", status_code=201)
@@ -90,3 +90,25 @@ def pay_online(order_id: int, body: PayIn | None = None, token: str | None = Non
         o = osvc.get_order(conn, order_id)
     state.bump()
     return public_view(o)
+
+
+@router.post("/orders/{order_id}/reorder")
+def reorder(order_id: int, token: str | None = None, user: dict | None = Depends(auth.current_user_optional)):
+    """Cart payload for 'order again': the order's dishes that are still on the menu and in stock."""
+    with db.tx() as conn:
+        o = osvc.get_order(conn, order_id)
+        _check_access(o, token, user)
+        qty = {}
+        for it in o["items"]:
+            qty[it["menu_id"]] = qty.get(it["menu_id"], 0) + it["qty"]
+        info = {r["menu_id"]: r for r in conn.execute(
+            "SELECT m.menu_id, m.name, m.active, ap.portions FROM menu_items m JOIN available_portions ap USING (menu_id) "
+            "WHERE m.menu_id = ANY(%s)", (list(qty),)).fetchall()}
+    items, unavailable = [], []
+    for mid, q in qty.items():
+        d = info.get(mid)
+        if d is None or not d["active"] or d["portions"] <= 0:
+            unavailable.append({"menu_id": mid, "name": d["name"] if d else None})
+        else:
+            items.append({"menu_id": mid, "qty": min(q, d["portions"], 50)})
+    return {"items": items, "unavailable": unavailable}

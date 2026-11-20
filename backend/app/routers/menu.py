@@ -8,19 +8,28 @@ from pydantic import BaseModel, Field
 from psycopg.types.json import Jsonb
 
 from .. import auth, db, state
+from ..services import costing
+from typing import Literal
 
 router = APIRouter()
 admin = Depends(auth.require_manager)
 
 MENU_SQL = """
 SELECT m.menu_id AS id, m.name, m.description, m.price, m.category_id, m.image_url, m.active,
-       ap.portions AS available_portions
+       m.allergens, m.dietary, m.prep_minutes, ap.portions AS available_portions
 FROM menu_items m JOIN available_portions ap USING (menu_id)
 """
+ADMIN_MENU_SQL = MENU_SQL.replace("USING (menu_id)\n", "USING (menu_id) JOIN dish_cost dc USING (menu_id)\n", 1).replace(
+    "ap.portions AS available_portions", "ap.portions AS available_portions, dc.cost, m.price AS _price")
+
+
+def _with_margin(row: dict) -> dict:
+    row.update(costing.margin_fields(row.pop("_price"), row["cost"]))
+    return row
 
 
 def _categories(conn) -> list[dict]:
-    return conn.execute("SELECT category_id AS id, name FROM categories ORDER BY sort_order, name").fetchall()
+    return conn.execute("SELECT category_id AS id, name, station FROM categories ORDER BY sort_order, name").fetchall()
 
 
 @router.get("/menu")
@@ -37,7 +46,7 @@ def menu(q: str | None = None):
     return {"categories": cats, "items": items}
 
 
-@router.get("/tables/{qr_token}")
+@router.get("/tables/{qr_token}", )
 def table_by_token(qr_token: str):
     with db.tx() as conn:
         row = conn.execute("SELECT table_no, label FROM dining_tables WHERE qr_token = %s", (qr_token,)).fetchone()
@@ -85,20 +94,21 @@ def put_settings(b: SettingsIn):
 class CategoryIn(BaseModel):
     name: str = Field(min_length=1, max_length=60)
     sort_order: int = 0
+    station: str | None = Field(default=None, pattern=r"^[a-z][a-z_]{1,19}$")
 
 
 @router.get("/admin/categories", dependencies=[admin])
 def list_categories():
     with db.tx() as conn:
-        return conn.execute("SELECT category_id AS id, name, sort_order FROM categories ORDER BY sort_order, name").fetchall()
+        return conn.execute("SELECT category_id AS id, name, sort_order, station FROM categories ORDER BY sort_order, name").fetchall()
 
 
 @router.post("/admin/categories", status_code=201, dependencies=[admin])
 def create_category(b: CategoryIn):
     try:
         with db.tx() as conn:
-            return conn.execute("INSERT INTO categories (name, sort_order) VALUES (%s,%s) "
-                                "RETURNING category_id AS id, name, sort_order", (b.name.strip(), b.sort_order)).fetchone()
+            return conn.execute("INSERT INTO categories (name, sort_order, station) VALUES (%s,%s,%s) "
+                                "RETURNING category_id AS id, name, sort_order, station", (b.name.strip(), b.sort_order, b.station)).fetchone()
     except pge.UniqueViolation:
         raise HTTPException(409, "A category with this name already exists")
 
@@ -107,8 +117,8 @@ def create_category(b: CategoryIn):
 def update_category(cid: int, b: CategoryIn):
     try:
         with db.tx() as conn:
-            row = conn.execute("UPDATE categories SET name=%s, sort_order=%s WHERE category_id=%s "
-                               "RETURNING category_id AS id, name, sort_order", (b.name.strip(), b.sort_order, cid)).fetchone()
+            row = conn.execute("UPDATE categories SET name=%s, sort_order=%s, station=%s WHERE category_id=%s "
+                               "RETURNING category_id AS id, name, sort_order, station", (b.name.strip(), b.sort_order, b.station, cid)).fetchone()
     except pge.UniqueViolation:
         raise HTTPException(409, "A category with this name already exists")
     if row is None:
@@ -141,6 +151,9 @@ class MenuIn(BaseModel):
     category_id: int
     image_url: str | None = None
     active: bool = True
+    allergens: list[Literal["gluten", "dairy", "nuts", "egg", "soy", "fish", "shellfish", "sesame"]] = []
+    dietary: list[Literal["vegetarian", "vegan", "spicy", "halal"]] = []
+    prep_minutes: int = Field(default=10, ge=1, le=240)
     recipe: list[RecipeLine] | None = None
 
 
@@ -150,9 +163,10 @@ def _recipe(conn, menu_id: int) -> list[dict]:
 
 
 def _admin_item(conn, menu_id: int) -> dict:
-    row = conn.execute(MENU_SQL + " WHERE m.menu_id=%s", (menu_id,)).fetchone()
+    row = conn.execute(ADMIN_MENU_SQL + " WHERE m.menu_id=%s", (menu_id,)).fetchone()
     if row is None:
         raise HTTPException(404, "Dish not found")
+    _with_margin(row)
     row["recipe"] = _recipe(conn, menu_id)
     return row
 
@@ -178,7 +192,7 @@ def _reindex() -> None:
 @router.get("/admin/menu", dependencies=[admin])
 def admin_menu():
     with db.tx() as conn:
-        items = conn.execute(MENU_SQL + " ORDER BY m.name").fetchall()
+        items = [_with_margin(r) for r in conn.execute(ADMIN_MENU_SQL + " ORDER BY m.name").fetchall()]
         recipes: dict[int, list] = {}
         for r in conn.execute("SELECT ri.menu_id, ri.ingredient_id, i.name AS ingredient_name, i.unit, ri.qty "
                               "FROM recipe_ingredients ri JOIN ingredients i USING (ingredient_id) ORDER BY i.name").fetchall():
@@ -192,9 +206,10 @@ def admin_menu():
 def create_menu(b: MenuIn):
     try:
         with db.tx() as conn:
-            mid = conn.execute("INSERT INTO menu_items (name, description, price, category_id, image_url, active) "
-                               "VALUES (%s,%s,%s,%s,%s,%s) RETURNING menu_id",
-                               (b.name.strip(), b.description, b.price, b.category_id, b.image_url, b.active)).fetchone()["menu_id"]
+            mid = conn.execute("INSERT INTO menu_items (name, description, price, category_id, image_url, active, allergens, dietary, "
+                               "prep_minutes) VALUES (%s,%s,%s,%s,%s,%s,%s,%s,%s) RETURNING menu_id",
+                               (b.name.strip(), b.description, b.price, b.category_id, b.image_url, b.active,
+                                list(b.allergens), list(b.dietary), b.prep_minutes)).fetchone()["menu_id"]
             if b.recipe:
                 _set_recipe(conn, mid, b.recipe)
             out = _admin_item(conn, mid)
@@ -211,8 +226,9 @@ def update_menu(mid: int, b: MenuIn):
     try:
         with db.tx() as conn:
             n = conn.execute("UPDATE menu_items SET name=%s, description=%s, price=%s, category_id=%s, image_url=%s, "
-                             "active=%s WHERE menu_id=%s",
-                             (b.name.strip(), b.description, b.price, b.category_id, b.image_url, b.active, mid)).rowcount
+                             "active=%s, allergens=%s, dietary=%s, prep_minutes=%s WHERE menu_id=%s",
+                             (b.name.strip(), b.description, b.price, b.category_id, b.image_url, b.active,
+                              list(b.allergens), list(b.dietary), b.prep_minutes, mid)).rowcount
             if not n:
                 raise HTTPException(404, "Dish not found")
             if b.recipe is not None:

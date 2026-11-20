@@ -162,19 +162,22 @@ def test_full_lifecycle_consumes_stock_and_reports_sales(anon, kitchen, manager)
     assert got["status"] == "served" and got["paid"] and got["items"][0]["qty"] == 2
 
 
-def test_kitchen_queue_is_fifo_and_start_must_be_head(anon, kitchen):
+def test_kitchen_queue_is_fifo_and_start_any_order(anon, kitchen):
     ing, burger = burger_setup(grams=5000)
     ids = [place(anon, burger, table_no=t)["order_id"] for t in (1, 2, 3)]
     for i in ids:
         kitchen.post(f"/api/kitchen/orders/{i}/accept")
     q = kitchen.get("/api/kitchen/queue").json()
     assert [o["id"] for o in q["queue"]] == ids and q["pending"] == []
-    r = kitchen.post(f"/api/kitchen/orders/{ids[1]}/start")
-    assert r.status_code == 409 and "head" in r.json()["detail"]
-    assert kitchen.post(f"/api/kitchen/orders/{ids[0]}/start").status_code == 200
-    kitchen.post(f"/api/kitchen/orders/{ids[1]}/cancel")                      # middle one leaves
+    r = kitchen.post(f"/api/kitchen/orders/{ids[1]}/start")                   # not the head: allowed, warns
+    assert r.status_code == 200 and r.json()["skipped_ahead"] == 1 and r.json()["status"] == "preparing"
+    r = kitchen.post(f"/api/kitchen/orders/{ids[0]}/start")                   # head: nobody ahead
+    assert r.status_code == 200 and r.json()["skipped_ahead"] == 0
     q = kitchen.get("/api/kitchen/queue").json()
-    assert [o["id"] for o in q["queue"]] == [ids[2]] and [o["id"] for o in q["preparing"]] == [ids[0]]
+    assert [o["id"] for o in q["queue"]] == [ids[2]]
+    assert sorted(o["id"] for o in q["preparing"]) == sorted(ids[:2])
+    kitchen.post(f"/api/kitchen/orders/{ids[2]}/cancel")
+    assert kitchen.get("/api/kitchen/queue").json()["queue"] == []
 
 
 def test_queue_rebuilt_from_db_in_acceptance_order(anon, kitchen):

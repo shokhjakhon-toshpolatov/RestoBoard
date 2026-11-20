@@ -8,6 +8,7 @@ from decimal import Decimal
 from zoneinfo import ZoneInfo
 
 from . import db
+from .services import costing
 
 TZ = ZoneInfo("Asia/Tashkent")
 LOCAL_DAY = "(o.served_at AT TIME ZONE 'Asia/Tashkent')::date"
@@ -148,6 +149,27 @@ def suggest_reorder(days: int = 14, cover_days: int = 7) -> list[dict]:
     return out[:50]
 
 
+def get_margins(days: int = 30, limit: int = 10) -> dict:
+    """Per-dish profitability for the last N days (cost = current plate cost x portions sold)."""
+    days, limit = _days(days, 30), _days(limit, 10, 1, 50)
+    with db.tx() as conn:
+        r = costing.margins_report(conn, days)
+    items = [{"name": i["name"], "sold": i["sold"], "revenue_uzs": i["revenue"], "cost_uzs": i["cost"],
+              "profit_uzs": i["profit"], "food_cost_pct": i["food_cost_pct"]} for i in r["items"]]
+    return {"days": days, "revenue_uzs": r["revenue"], "cost_uzs": r["cost"], "profit_uzs": r["profit"],
+            "food_cost_pct": r["food_cost_pct"], "most_profitable": items[:limit],
+            "least_profitable": list(reversed(items[-limit:])) if len(items) > limit else []}
+
+
+def get_waste(days: int = 30) -> dict:
+    """Wasted stock over the last N days with value in UZS."""
+    days = _days(days, 30)
+    with db.tx() as conn:
+        r = costing.waste_report(conn, days)
+    return {"days": days, "total_value_uzs": r["total_value"],
+            "by_ingredient": [{"name": i["name"], "unit": i["unit"], "qty": i["qty"], "value_uzs": i["value"]} for i in r["items"][:30]]}
+
+
 def _tool(name, label, description, props, fn, required=()):
     return {"name": name, "label": label, "fn": fn, "description": description,
             "input_schema": {"type": "object", "properties": props, "required": list(required)}}
@@ -176,6 +198,11 @@ TOOLS = [
           "Suggested reorder quantities for low or soon-to-run-out ingredients, from recent consumption rate. quantity = daily use * cover_days - available.",
           {"days": {**_D, "description": "history window, default 14"}, "cover_days": {**_D, "description": "days of stock to cover, default 7"}},
           suggest_reorder),
+    _tool("get_margins", "Checking margins",
+          "Profitability per dish over the last N days: portions sold, revenue, food cost, profit and food cost % (UZS). Also overall gross profit and food cost %.",
+          {"days": {**_D, "description": "default 30"}, "limit": {**_D, "description": "rows in each list, default 10"}}, get_margins),
+    _tool("get_waste", "Checking waste", "Stock written off as waste over the last N days, with its value in UZS per ingredient.",
+          {"days": {**_D, "description": "default 30"}}, get_waste),
 ]
 BY_NAME = {t["name"]: t for t in TOOLS}
 

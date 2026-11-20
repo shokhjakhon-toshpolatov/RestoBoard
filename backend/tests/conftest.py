@@ -26,7 +26,7 @@ from fastapi.testclient import TestClient  # noqa: E402
 from app import auth, db, state  # noqa: E402
 from app.main import app  # noqa: E402
 
-TABLES = ("ai_messages, ai_conversations, stock_movements, stock_batches, order_items, orders, recipe_ingredients, ingredients, menu_items, "
+TABLES = ("stock_count_lines, stock_counts, purchase_order_lines, purchase_orders, table_sessions, suppliers, ai_messages, ai_conversations, stock_movements, stock_batches, order_items, orders, recipe_ingredients, ingredients, menu_items, "
           "categories, dining_tables, cafe_settings, users")
 _HASH = {}
 

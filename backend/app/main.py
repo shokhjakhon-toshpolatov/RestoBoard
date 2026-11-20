@@ -12,7 +12,7 @@ from fastapi.responses import FileResponse
 from . import db, state
 from .routers import auth as auth_router
 from .routers import ai as ai_router
-from .routers import kitchen, menu, orders, reports, stock
+from .routers import kitchen, menu, orders, purchasing, reports, stock, tables
 
 FRONTEND_DIST = Path(__file__).resolve().parents[2] / "frontend" / "dist"
 
@@ -31,7 +31,8 @@ app = FastAPI(title="Cafe Order & Stock API", lifespan=lifespan)
 app.add_middleware(CORSMiddleware, allow_origins=["http://localhost:5173", "http://127.0.0.1:5173"],
                    allow_credentials=True, allow_methods=["*"], allow_headers=["*"])
 
-for r in (auth_router.router, menu.router, orders.router, kitchen.router, stock.router, reports.router, ai_router.router):
+for r in (auth_router.router, menu.router, orders.router, kitchen.router, stock.router, reports.router, ai_router.router,
+          tables.router, purchasing.router):
     app.include_router(r, prefix="/api")
 
 

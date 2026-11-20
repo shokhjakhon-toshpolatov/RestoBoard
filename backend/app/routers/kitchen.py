@@ -5,6 +5,7 @@ from fastapi.responses import StreamingResponse
 
 from .. import auth, db, state
 from ..services import orders as osvc
+from ..services import sessions as ssvc
 
 router = APIRouter(prefix="/kitchen", dependencies=[Depends(auth.require_staff)])
 
@@ -12,27 +13,33 @@ router = APIRouter(prefix="/kitchen", dependencies=[Depends(auth.require_staff)]
 def kitchen_view(o: dict) -> dict:
     return {k: o[k] for k in ("id", "table_no", "channel", "status", "created_at", "accepted_at", "ready_at",
                               "pickup_at", "customer_name", "customer_phone", "delivery_address", "note",
-                              "items", "total", "paid")}
+                              "items", "total", "paid", "session_id", "bill_requested", "waiter_called",
+                              "estimated_ready_at")}
 
 
 @router.get("/queue")
 def queue():
     with db.tx() as conn:
         by_status: dict[str, list] = {s: [] for s in ("pending", "accepted", "preparing", "ready", "out_for_delivery")}
-        for o in osvc.fetch_orders(conn, "o.status IN ('pending','accepted','preparing','ready','out_for_delivery')"):
+        flags = ssvc.flags_by_table(conn)
+        rows = osvc.fetch_orders(conn, "o.status IN ('pending','accepted','preparing','ready','out_for_delivery')")
+        ssvc.attach_flags(rows, flags)
+        for o in rows:
             by_status[o["status"]].append(kitchen_view(o))
+        tables = [{"table_no": t, **f} for t, f in sorted(flags.items())]
     accepted = {o["id"]: o for o in by_status["accepted"]}
     with state.lock:
         ids = list(state.kitchen_queue)
     ordered = [accepted.pop(i) for i in ids if i in accepted]
     ordered.extend(accepted.values())          # safety net: accepted but missing from memory queue
     return {"pending": by_status["pending"], "queue": ordered, "preparing": by_status["preparing"],
-            "ready": by_status["ready"] + by_status["out_for_delivery"]}
+            "ready": by_status["ready"] + by_status["out_for_delivery"], "tables": tables}
 
 
 def _result(order_id: int) -> dict:
     with db.tx() as conn:
         o = osvc.get_order(conn, order_id)
+        ssvc.attach_flags([o], ssvc.flags_by_table(conn))
     state.bump()
     return kitchen_view(o)
 
@@ -48,17 +55,17 @@ def accept(order_id: int):
 
 @router.post("/orders/{order_id}/start")
 def start(order_id: int):
-    from fastapi import HTTPException
-    with state.lock:                           # serialise: head check + dequeue must be atomic
-        if not state.kitchen_queue:
-            raise HTTPException(409, "Queue is empty")
-        head = state.kitchen_queue.peek()
-        if head != order_id:
-            raise HTTPException(409, f"Order #{order_id} is not at the head of the queue (next: #{head})")
+    """Start ANY accepted order. The FIFO queue is only the suggested priority: starting a non-head order
+    unlinks it from the middle of the LinkedQueue (O(n)); `skipped_ahead` = older orders still waiting."""
+    with state.lock:                           # serialise: position lookup + removal must be atomic
+        pos = state.kitchen_queue.index(order_id)
         with db.tx() as conn:
-            osvc.start(conn, order_id)
-        state.kitchen_queue.dequeue()
-    return _result(order_id)
+            osvc.start(conn, order_id)         # 404/409 unless the order is 'accepted'
+        if pos == 0:
+            state.kitchen_queue.dequeue()      # O(1) head
+        elif pos > 0:
+            state.kitchen_queue.remove(order_id)
+    return {**_result(order_id), "skipped_ahead": max(pos, 0)}
 
 
 @router.post("/orders/{order_id}/ready")

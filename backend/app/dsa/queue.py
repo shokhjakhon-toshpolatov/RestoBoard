@@ -2,11 +2,13 @@
 
 Complexity (n = length):
     enqueue  O(1)   (tail pointer)
-    dequeue  O(1)
+    dequeue  O(1)   (head only - the FIFO priority order)
     peek     O(1)
     len      O(1)   (maintained counter)
     iter     O(n)
-    remove   O(n)   (used when an accepted order is cancelled)
+    remove   O(n)   (unlink ANY node: used when the kitchen starts a non-head order or an accepted order is cancelled;
+                     singly linked, so we walk with a trailing `prev` pointer)
+    index    O(n)   (0-based position = how many entries are ahead)
     in       O(n)
 """
 from __future__ import annotations
@@ -70,8 +72,16 @@ class LinkedQueue:
             raise IndexError("peek from empty queue")
         return self._head.value
 
+    def index(self, value: Any) -> int:
+        """0-based position of the first occurrence (= number of entries ahead of it). O(n). -1 if absent."""
+        for n, v in enumerate(self):
+            if v == value:
+                return n
+        return -1
+
     def remove(self, value: Any) -> bool:
-        """Remove the first occurrence of value. O(n). Returns False if absent."""
+        """Unlink the first occurrence of value from anywhere in the queue. O(n) (head removal is O(1)).
+        Returns False if absent."""
         prev: _Node | None = None
         node = self._head
         while node is not None:

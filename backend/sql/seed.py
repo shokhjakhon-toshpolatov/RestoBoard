@@ -12,6 +12,7 @@ from __future__ import annotations
 import argparse
 import os
 import random
+import re
 import sys
 from datetime import date, datetime, timedelta, timezone
 from decimal import Decimal
@@ -25,6 +26,7 @@ from psycopg.types.json import Jsonb
 sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
 from app import auth  # noqa: E402
 from app.services import orders as osvc  # noqa: E402
+from app.services import purchasing as psvc  # noqa: E402
 
 TZ = ZoneInfo("Asia/Tashkent")
 SEED = 42
@@ -40,6 +42,47 @@ HOURS = {d: {"open": "08:00", "close": "22:00", "closed": False} for d in ("mon"
 HOURS.update({"fri": {"open": "08:00", "close": "23:00", "closed": False}, "sat": {"open": "09:00", "close": "23:00", "closed": False}})
 
 CATEGORIES = ["Breakfast", "Mains", "Soups", "Salads", "Desserts", "Coffee", "Tea", "Drinks"]
+STATIONS = {"Breakfast": "hot", "Mains": "hot", "Soups": "hot", "Salads": "cold", "Desserts": "cold",
+            "Coffee": "bar", "Tea": "bar", "Drinks": "bar"}
+PREP_BY_CAT = {"Breakfast": 12, "Mains": 20, "Soups": 12, "Salads": 8, "Desserts": 5, "Coffee": 4, "Tea": 4, "Drinks": 2}
+PREP_OVERRIDE = {"Samarkand Plov": 25, "Margherita Pizza": 18, "Beef Lagman": 22, "Lamb Shurpa": 25, "Mushroom Risotto": 25,
+                 "Still Water 0.5 L": 1, "Coca-Cola 0.33 L": 1, "Espresso": 3, "Tiramisu": 3, "New York Cheesecake": 3}
+SPICY = {"Shakshuka", "Beef Lagman", "Achichuk"}
+
+SUPPLIERS = [
+    ("Chorsu Fresh Produce", "+998 90 123 45 01", "orders@chorsu-fresh.example", "Vegetables and fruit. Delivers before 7:00."),
+    ("Tashkent Dairy Co.", "+998 71 255 10 20", "sales@tashdairy.example", "Milk, cheese, eggs. Cold chain, min. order 200 000 so'm."),
+    ("Samarkand Meat Traders", "+998 93 555 77 01", "info@samarkandmeat.example", "Halal beef, lamb and poultry. Order by 16:00 for next day."),
+    ("Bukhara Dry Goods", "+998 91 330 40 50", "bukhara.dry@example.com", "Flour, grains, sugar, spices, canned goods."),
+    ("Silk Road Beverages", "+998 97 700 12 12", "b2b@silkroad-bev.example", "Coffee, tea, syrups, soft drinks and water."),
+]
+# cost in UZS per kg / litre / piece (purchase unit); anything else gets a default by unit
+COST_PU = {
+    "Beef mince": 95000, "Beef cubes": 110000, "Lamb": 130000, "Chicken breast": 38000, "Mushrooms": 32000, "Coffee beans": 160000,
+    "Green tea": 90000, "Black tea": 70000, "Matcha powder": 600000, "Cocoa powder": 85000, "Dark chocolate": 120000, "Honey": 80000,
+    "Walnuts": 95000, "Parmesan": 140000, "Mozzarella": 70000, "Feta": 75000, "Cheddar": 80000, "Cream cheese": 65000,
+    "Mascarpone": 85000, "Butter": 90000, "Cream": 45000, "Milk": 11000, "Cottage cheese": 28000, "Sour cream": 30000,
+    "Flour": 8000, "Sugar": 12000, "Rice": 16000, "Pasta": 18000, "Lagman noodles": 15000, "Rolled oats": 14000, "Lentils": 16000,
+    "Sunflower oil": 16000, "Olive oil": 90000, "Tomatoes": 12000, "Cucumbers": 9000, "Potatoes": 6000, "Onions": 4500,
+    "Carrots": 5000, "Lettuce": 25000, "Avocado": 12000, "Lemons": 2500, "Oranges": 2500, "Eggs": 1200, "Burger buns": 2500,
+    "Sourdough bread": 4000, "Cola 0.33 L": 4500, "Still water 0.5 L": 2000, "Strawberries": 45000, "Vanilla syrup": 60000,
+    "Caramel syrup": 60000, "Ladyfingers": 70000, "Salt": 3000, "Black pepper": 120000,
+}
+PURCHASE_OVERRIDE = {"Eggs": ("tray", 30), "Cola 0.33 L": ("case", 24), "Still water 0.5 L": ("case", 24),
+                     "Burger buns": ("pack", 12), "Sourdough bread": ("pack", 10), "Avocado": ("box", 10),
+                     "Lemons": ("box", 20), "Oranges": ("box", 20)}
+MEAT_RE = re.compile(r"chicken|beef|lamb|veal|pork|duck|turkey|\bham\b|bacon|salami|sausage|kazy|liver|shrimp|salmon|trout|tuna|sea bass|ribs|gelatin", re.I)
+DAIRY_RE = re.compile(r"milk|cream|butter|cheese|mozzarella|parmesan|feta|cheddar|mascarpone|brie|gouda|ricotta|halloumi|kefir|ayran|suzma|ice cream", re.I)
+PLANT_MILK_RE = re.compile(r"(oat|almond|soy|coconut) milk|coconut", re.I)
+ALLERGEN_RES = {
+    "gluten": re.compile(r"flour|pasta|noodles|oats|bread|buns|ladyfingers|pastry|tortillas|baguette|pita|croissant|semolina|bulgur|couscous|wrappers|soy sauce", re.I),
+    "nuts": re.compile(r"walnut|almond|pistachio|hazelnut|peanut", re.I),
+    "egg": re.compile(r"^eggs$|egg yolks|ladyfingers|mayonnaise", re.I),
+    "soy": re.compile(r"soy|tofu", re.I),
+    "fish": re.compile(r"tuna|salmon|trout|sea bass", re.I),
+    "shellfish": re.compile(r"shrimp", re.I),
+    "sesame": re.compile(r"sesame|tahini|hummus", re.I),
+}
 
 # name, unit, low_level, shelf_days (typical), typical total stock
 INGREDIENTS = [
@@ -242,11 +285,68 @@ def at(day: date, hour: float) -> datetime:
     return datetime(day.year, day.month, day.day, h, int((hour - h) * 60), tzinfo=TZ)
 
 
+
+def cost_per_base_unit(name: str, unit: str, rng: random.Random) -> Decimal:
+    """UZS per g / ml / piece (+-8% jitter so batches of one ingredient differ slightly)."""
+    pu = COST_PU.get(name)
+    if pu is None:
+        pu = 1500 if unit == "piece" else (12000 if unit == "ml" else (90000 if MEAT_RE.search(name) else 18000))
+        pu = int(pu * rng.uniform(0.6, 1.8))
+    factor = PURCHASE_OVERRIDE.get(name, ("kg" if unit == "g" else "l" if unit == "ml" else "pack", 1000 if unit != "piece" else 12))[1]
+    return Decimal(str(round(pu / factor * rng.uniform(0.92, 1.08), 4)))
+
+
+def supplier_for(name: str, shelf: int) -> str:
+    if MEAT_RE.search(name) and "gelatin" not in name.lower():
+        return SUPPLIERS[2][0]
+    if (DAIRY_RE.search(name) and not PLANT_MILK_RE.search(name)) or name.lower().startswith("egg"):
+        return SUPPLIERS[1][0]
+    if re.search(r"cola|water|juice|coffee|tea\b|matcha|syrup|cocoa|chamomile|kefir", name, re.I):
+        return SUPPLIERS[4][0]
+    return SUPPLIERS[0][0] if shelf <= 30 else SUPPLIERS[3][0]
+
+
+def dish_info(cat: str, name: str, ingredient_names: list[str]) -> tuple[list[str], list[str], int]:
+    allergens = sorted({a for a, rx in ALLERGEN_RES.items() if any(rx.search(i) for i in ingredient_names)}
+                       | ({"dairy"} if any(DAIRY_RE.search(i) and not PLANT_MILK_RE.search(i) for i in ingredient_names) else set()))
+    meat = any(MEAT_RE.search(i) for i in ingredient_names)
+    dietary = []
+    if not meat:
+        dietary.append("vegetarian")
+        if not ({"dairy", "egg"} & set(allergens)) and not any("honey" in i.lower() for i in ingredient_names):
+            dietary.append("vegan")
+    if name in SPICY:
+        dietary.append("spicy")
+    if not any(re.search(r"pork|bacon|\bham\b", i, re.I) for i in ingredient_names):
+        dietary.append("halal")
+    return allergens, dietary, PREP_OVERRIDE.get(name, PREP_BY_CAT.get(cat, 10))
+
+
+# hourly demand profile (relative weights for orders created in that clock hour): lunch + evening peaks
+HOUR_W = {8: 2, 9: 4, 10: 5, 11: 6, 12: 12, 13: 14, 14: 9, 15: 5, 16: 4, 17: 6, 18: 10, 19: 13, 20: 11, 21: 6}
+
+
+def sample_hour(rng: random.Random, until: float | None = None) -> float:
+    """Clock hour (e.g. 13.4) from the demand profile; if `until` is given only times <= until are possible."""
+    hours = [h for h in HOUR_W if until is None or h <= until]
+    h = rng.choices(hours, [HOUR_W[x] for x in hours])[0]
+    t = h + rng.random()
+    return min(t, until) if until is not None else t
+
+
+def profile_fraction(until: float) -> float:
+    """Share of a day's orders created before clock hour `until`."""
+    tot = sum(HOUR_W.values())
+    got = sum(w * min(max(until - h, 0), 1) for h, w in HOUR_W.items())
+    return got / tot
+
+
 # =====================================================================================================
 def seed(conn, small: bool) -> dict:
     rng = random.Random(SEED)
     cur = conn.cursor()
-    cur.execute("TRUNCATE stock_movements, stock_batches, order_items, orders, recipe_ingredients, ingredients, "
+    cur.execute("TRUNCATE stock_count_lines, stock_counts, purchase_order_lines, purchase_orders, table_sessions, suppliers, "
+                "stock_movements, stock_batches, order_items, orders, recipe_ingredients, ingredients, "
                 "menu_items, categories, dining_tables, cafe_settings, users RESTART IDENTITY CASCADE")
 
     # users -------------------------------------------------------------------------------------
@@ -267,7 +367,13 @@ def seed(conn, small: bool) -> dict:
                     (n, f"Table {n}", "t%02d-%012x" % (n, rng.getrandbits(48))))
     cat_id = {}
     for i, c in enumerate(CATEGORIES):
-        cat_id[c] = cur.execute("INSERT INTO categories (name, sort_order) VALUES (%s,%s) RETURNING category_id", (c, i)).fetchone()["category_id"]
+        cat_id[c] = cur.execute("INSERT INTO categories (name, sort_order, station) VALUES (%s,%s,%s) RETURNING category_id",
+                                (c, i, STATIONS[c])).fetchone()["category_id"]
+    sup_id = {}
+    for n, ph, em, notes in SUPPLIERS:
+        sup_id[n] = cur.execute("INSERT INTO suppliers (name, phone, email, notes) VALUES (%s,%s,%s,%s) RETURNING supplier_id",
+                                (n, ph, em, notes)).fetchone()["supplier_id"]
+    cost_of: dict[int, Decimal] = {}
 
     # ingredients -------------------------------------------------------------------------------
     ing: dict[str, dict] = {}
@@ -275,6 +381,7 @@ def seed(conn, small: bool) -> dict:
         iid = cur.execute("INSERT INTO ingredients (name, unit, low_level) VALUES (%s,%s,%s) RETURNING ingredient_id",
                           (name, unit, low)).fetchone()["ingredient_id"]
         ing[name] = dict(id=iid, unit=unit, low=low, shelf=shelf, stock=stock)
+        cost_of[iid] = cost_per_base_unit(name, unit, rng)
 
     # dishes + recipes ----------------------------------------------------------------------------
     dish_ids: list[int] = []
@@ -289,8 +396,9 @@ def seed(conn, small: bool) -> dict:
     def add_batch(iid: int, qty, expires_in: int, received_ago: int) -> None:
         received_ago = max(received_ago, -expires_in + 1)     # cannot be received after it expired
         recv = NOW - timedelta(days=received_ago, hours=rng.randint(0, 6))
-        cur.execute("INSERT INTO stock_batches (ingredient_id, received_qty, received_at, expires_on) VALUES (%s,%s,%s,%s)",
-                    (iid, qty, recv, TODAY + timedelta(days=expires_in)))
+        cost = (cost_of[iid] * Decimal(str(round(rng.uniform(0.93, 1.07), 3)))).quantize(Decimal("0.0001"))
+        cur.execute("INSERT INTO stock_batches (ingredient_id, received_qty, received_at, expires_on, unit_cost) VALUES (%s,%s,%s,%s,%s)",
+                    (iid, qty, recv, TODAY + timedelta(days=expires_in), cost))
 
     n_batches = 0
     for name, d in ing.items():
@@ -326,6 +434,7 @@ def seed(conn, small: bool) -> dict:
             iid = cur.execute("INSERT INTO ingredients (name, unit, low_level) VALUES (%s,%s,%s) RETURNING ingredient_id",
                               (name, unit, low)).fetchone()["ingredient_id"]
             ing[name] = dict(id=iid, unit=unit, low=low, shelf=shelf, stock=stock)
+            cost_of[iid] = cost_per_base_unit(name, unit, rng)
         assert len(ing) == 200, f"need 200 ingredients, got {len(ing)}"
         pool_by_unit = {u: [n for n, d in ing.items() if d["unit"] == u] for u in ("g", "ml", "piece")}
         for cat, names in EXTRA_DISHES.items():
@@ -361,6 +470,18 @@ def seed(conn, small: bool) -> dict:
             d = ing[rng.choice(allnames)]
             exp = rng.choice([-4, -2, -1, 0, 1, 2, 3, 4, 7, 14, 30, 90, 200])
             add_batch(d["id"], max(1, d["stock"] // rng.randint(3, 8)), exp, rng.randint(1, 45)); n_batches += 1
+    # purchase units, default suppliers, dish allergens / dietary / prep time --------------------------------
+    for name, d in ing.items():
+        pu, factor = PURCHASE_OVERRIDE.get(name, ("kg" if d["unit"] == "g" else "l" if d["unit"] == "ml" else "pack",
+                                                   1000 if d["unit"] != "piece" else 12))
+        cur.execute("UPDATE ingredients SET purchase_unit=%s, purchase_unit_factor=%s, default_supplier_id=%s WHERE ingredient_id=%s",
+                    (pu, factor, sup_id[supplier_for(name, d["shelf"])], d["id"]))
+    recipes: dict[int, list[str]] = {}
+    for r in conn.execute("SELECT ri.menu_id, i.name FROM recipe_ingredients ri JOIN ingredients i USING (ingredient_id)").fetchall():
+        recipes.setdefault(r["menu_id"], []).append(r["name"])
+    for r in conn.execute("SELECT m.menu_id, m.name, c.name AS cat FROM menu_items m JOIN categories c USING (category_id)").fetchall():
+        al, di, prep = dish_info(r["cat"], r["name"], recipes.get(r["menu_id"], []))
+        cur.execute("UPDATE menu_items SET allergens=%s, dietary=%s, prep_minutes=%s WHERE menu_id=%s", (al, di, prep, r["menu_id"]))
     conn.commit()
 
     # historical orders ---------------------------------------------------------------------------
@@ -372,11 +493,15 @@ def seed(conn, small: bool) -> dict:
     cur.execute("SELECT setval(pg_get_serial_sequence('orders','order_id'), %s)", (next_id,))
     conn.commit()
 
+    seed_purchasing(conn, sup_id)
+    conn.commit()
     live = seed_live_orders(conn, rng)
     conn.commit()
     counts = {t: conn.execute(f"SELECT COUNT(*) AS n FROM {t}").fetchone()["n"]
               for t in ("menu_items", "ingredients", "stock_batches", "orders", "order_items", "stock_movements", "dining_tables")}
     counts["live_orders"] = live
+    for t in ("suppliers", "purchase_orders", "stock_counts", "table_sessions"):
+        counts[t] = conn.execute(f"SELECT COUNT(*) AS n FROM {t}").fetchone()["n"]
     return counts
 
 
@@ -395,10 +520,17 @@ def gen_history(conn, rng: random.Random, menu: list[tuple[int, int]], customer_
         wts = [1.4 if d.weekday() >= 4 else 1.0 for d in day_list]
         s = sum(wts)
         per_day = [round(total * w / s) for w in wts]
-        per_day[-1] += total - sum(per_day)
-    # today (before 'now'): a handful of already-finished orders so today's summary is not empty
+        rem = total - sum(per_day)           # spread the rounding remainder over many days (no spike on the last day)
+        for k in range(abs(rem)):
+            per_day[(k * 7) % len(per_day)] += 1 if rem > 0 else -1
+    # today: orders created from opening up to (now - 35 min) so that they are already served and paid. Volume = a normal
+    # day's average x the share of the demand profile elapsed, i.e. comparable to the same time on previous days.
+    cutoff = NOW.hour + NOW.minute / 60 - 35 / 60
+    avg_day = sum(per_day[-14:]) / max(1, len(per_day[-14:]))
+    if NOW.weekday() >= 4:
+        avg_day *= 1.15
     day_list.append(TODAY)
-    per_day.append(6 if NOW.hour >= 11 else 0)
+    per_day.append(round(avg_day * profile_fraction(cutoff)) if cutoff >= 8 else 0)
 
     oc = conn.cursor()
     order_rows, item_rows = [], []
@@ -406,9 +538,7 @@ def gen_history(conn, rng: random.Random, menu: list[tuple[int, int]], customer_
     for d, n in zip(day_list, per_day):
         for _ in range(n):
             oid += 1
-            hour = rng.choices([9, 10, 13, 14, 15, 19, 20, 21], [3, 2, 5, 4, 2, 4, 4, 1])[0] + rng.random()
-            if d == TODAY:
-                hour = rng.uniform(8.2, max(8.3, NOW.hour + NOW.minute / 60 - 1.2))
+            hour = sample_hour(rng, cutoff if d == TODAY else None)
             created = at(d, hour)
             channel = rng.choices(["dine_in", "pickup", "delivery"], [66, 18, 16])[0]
             lines: dict[int, int] = {}
@@ -458,6 +588,39 @@ def gen_history(conn, rng: random.Random, menu: list[tuple[int, int]], customer_
     return oid
 
 
+def seed_purchasing(conn, sup_id: dict[str, int]) -> None:
+    """Four purchase orders (draft / sent / partially_received / received) and one applied stock count."""
+    ing = {r["name"]: r for r in conn.execute(
+        "SELECT i.ingredient_id, i.name, i.purchase_unit_factor AS factor, ic.unit_cost FROM ingredients i "
+        "JOIN ingredient_cost ic USING (ingredient_id)").fetchall()}
+
+    def make(supplier: str, lines: list[tuple[str, float]], status: str, days_ago: int, receive: float = 0.0) -> None:
+        po = conn.execute("INSERT INTO purchase_orders (supplier_id, expected_on, note, created_at) VALUES (%s,%s,%s, now() - make_interval(days => %s)) "
+                          "RETURNING po_id", (sup_id[supplier], TODAY + timedelta(days=3 - days_ago), "", days_ago)).fetchone()["po_id"]
+        psvc.set_lines(conn, po, [{"ingredient_id": ing[n]["ingredient_id"], "qty_purchase_units": q,
+                                   "unit_cost_per_purchase_unit": round((ing[n]["unit_cost"] or 0) * ing[n]["factor"], 2)} for n, q in lines])
+        if status != "draft":
+            psvc.send(conn, po)
+        if receive:
+            psvc.receive(conn, po, [{"line_no": n, "qty_received": round(q * receive, 3), "expires_on": TODAY + timedelta(days=45)}
+                                    for n, (_, q) in enumerate(lines, 1)])
+
+    make("Tashkent Dairy Co.", [("Milk", 20), ("Cream", 5), ("Butter", 3)], "received", 5, 1.0)
+    make("Bukhara Dry Goods", [("Flour", 25), ("Sugar", 20), ("Rice", 30)], "partially_received", 2, 0.6)
+    make("Silk Road Beverages", [("Coffee beans", 10), ("Green tea", 1)], "sent", 1)
+    make("Samarkand Meat Traders", [("Lamb", 10), ("Beef cubes", 15)], "draft", 0)
+    mgr = conn.execute("SELECT user_id FROM users WHERE role = 'manager'").fetchone()["user_id"]
+    names = ["Flour", "Sugar", "Salt", "Rice", "Pasta", "Black pepper"]
+    cid = psvc.create_count(conn, mgr, [ing[n]["ingredient_id"] for n in names])
+    exp = {r["ingredient_id"]: r["expected_qty"] for r in conn.execute("SELECT * FROM stock_count_lines WHERE count_id=%s", (cid,)).fetchall()}
+    factors = dict(zip(names, (0.97, 1.0, 0.92, 1.02, 0.95, 1.0)))
+    psvc.set_count_lines(conn, cid, [{"ingredient_id": ing[n]["ingredient_id"],
+                                      "counted_qty": (exp[ing[n]["ingredient_id"]] * Decimal(str(factors[n]))).quantize(Decimal("1"))} for n in names])
+    psvc.apply_count(conn, cid)
+    conn.execute("UPDATE stock_counts SET created_at = now() - interval '1 day', applied_at = now() - interval '1 day' + interval '40 minutes' "
+                 "WHERE count_id = %s", (cid,))
+
+
 def seed_live_orders(conn, rng: random.Random) -> int:
     """Create current orders via the real service layer so stock reservations/consumption are genuine."""
     def mk(channel, items, minutes_ago, **kw):
@@ -489,6 +652,9 @@ def seed_live_orders(conn, rng: random.Random) -> int:
     step(o3, osvc.accept, osvc.start, osvc.ready, osvc.dispatch)
     step(o4, osvc.accept)
     step(o5, osvc.accept)
+    # table tabs: table 7 asked for the bill, table 2 is calling the waiter
+    conn.execute("UPDATE table_sessions SET status='bill_requested', bill_requested_at = now() - interval '2 minutes' WHERE table_no = 7 AND status <> 'closed'")
+    conn.execute("UPDATE table_sessions SET waiter_called_at = now() - interval '1 minute' WHERE table_no = 2 AND status <> 'closed'")
     return 7
 
 
