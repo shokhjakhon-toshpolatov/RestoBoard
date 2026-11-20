@@ -14,8 +14,12 @@ export default function LangSwitcher({ align }: { align?: 'left' }) {
   const pick = async (l: Lang) => {
     if (l === lang) return
     await setLang(l)
-    void qc.invalidateQueries()                      // refetch lists in the new language
-    if (user) void Auth.setLocale(l).catch(() => {})
+    if (user) {
+      // keep the cached account in step so nothing re-applies the old language
+      qc.setQueryData(['me'], (prev: typeof user | null | undefined) => prev ? { ...prev, locale: l } : prev)
+      await Auth.setLocale(l).catch(() => {})
+    }
+    void qc.invalidateQueries({ predicate: x => x.queryKey[0] !== 'me' })   // refetch lists in the new language
   }
   return (
     <Popover align={align} trigger={(open, tg) => (

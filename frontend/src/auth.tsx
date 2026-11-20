@@ -10,13 +10,18 @@ interface AuthState { user: User | null; loading: boolean; refresh: () => void; 
 const Ctx = createContext<AuthState>({ user: null, loading: true, refresh: () => {}, logout: async () => {} })
 export const useAuth = () => useContext(Ctx)
 
+let syncedUserId: number | null = null
+
 export function AuthProvider({ children }: { children: ReactNode }) {
   const qc = useQueryClient()
   const q = useQuery({ queryKey: ['me'], queryFn: () => hasSessionHint() ? Auth.me().then(r => r.user).catch(() => { setSessionHint(false); return null }) : Promise.resolve(null), staleTime: 60_000, retry: false })
   const u = q.data
   // a saved account language wins over the browser's; accounts without one adopt the current language
+  // Applied once per signed-in user per page load, so remounts or refetches of `me`
+  // (e.g. while navigating) can never pull the UI back to a stale saved language.
   useEffect(() => {
-    if (!u) return
+    if (!u || syncedUserId === u.id) return
+    syncedUserId = u.id
     if (u.locale && u.locale !== currentLang()) { void setLang(u.locale).then(() => qc.invalidateQueries()) }
     else if (!u.locale) void Auth.setLocale(currentLang()).catch(() => {})
   }, [u?.id]) // eslint-disable-line react-hooks/exhaustive-deps
