@@ -1,6 +1,20 @@
+import { currentLang, t } from '../i18n'
+
+/** Error from the API. `message` is already translated: by stable `code` when we know it, else the English `detail`. */
 export class ApiError extends Error {
   status: number
-  constructor(status: number, message: string) { super(message); this.status = status }
+  code?: string
+  params?: Record<string, unknown>
+  detail: string
+  constructor(status: number, detail: string, code?: string, params?: Record<string, unknown>) {
+    super(translateError(code, params, detail))
+    this.status = status; this.code = code; this.params = params; this.detail = detail
+  }
+}
+export function translateError(code: string | undefined, params: Record<string, unknown> | undefined, detail: string): string {
+  if (!code) return detail
+  const key = `errors:${code}`
+  return t(key, { ...params, defaultValue: '' }) || detail
 }
 
 type Query = Record<string, string | number | boolean | null | undefined>
@@ -19,21 +33,22 @@ async function request<T>(method: string, path: string, opts: { query?: Query; b
     res = await fetch(`/api${path}${qs(opts.query)}`, {
       method,
       credentials: 'same-origin',
-      headers: opts.body !== undefined ? { 'Content-Type': 'application/json' } : undefined,
+      headers: { 'Accept-Language': currentLang(), ...(opts.body !== undefined ? { 'Content-Type': 'application/json' } : {}) },
       body: opts.body !== undefined ? JSON.stringify(opts.body) : undefined,
     })
   } catch {
-    throw new ApiError(0, 'Cannot reach the server')
+    throw new ApiError(0, 'Cannot reach the server', 'network')
   }
   const text = await res.text()
   let data: unknown = null
   if (text) { try { data = JSON.parse(text) } catch { data = text } }
   if (!res.ok) {
     let msg = res.statusText || 'Request failed'
-    const d = (data as { detail?: unknown } | null)?.detail
+    const body = data as { detail?: unknown; code?: string; params?: Record<string, unknown> } | null
+    const d = body?.detail
     if (typeof d === 'string') msg = d
     else if (Array.isArray(d)) msg = d.map((x: { msg?: string }) => x.msg ?? '').filter(Boolean).join('; ') || msg
-    throw new ApiError(res.status, msg)
+    throw new ApiError(res.status, msg, body?.code, body?.params)
   }
   return data as T
 }

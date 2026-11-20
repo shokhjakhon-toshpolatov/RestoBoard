@@ -1,5 +1,6 @@
 import type { ReactNode } from 'react'
 import { Asterisk, Bean, Egg, Fish, Flame, Leaf, Milk, Moon, Nut, Shell, Sprout, Wheat } from 'lucide-react'
+import { t } from '../../i18n'
 
 export const ALLERGENS = ['gluten', 'dairy', 'nuts', 'egg', 'soy', 'fish', 'shellfish', 'sesame'] as const
 export const DIETARY = ['vegetarian', 'vegan', 'spicy', 'halal'] as const
@@ -7,7 +8,7 @@ const ICON: Record<string, ReactNode> = {
   gluten: <Wheat />, dairy: <Milk />, nuts: <Nut />, egg: <Egg />, soy: <Bean />, fish: <Fish />, shellfish: <Shell />, sesame: <Asterisk />,
   vegetarian: <Leaf />, vegan: <Sprout />, spicy: <Flame />, halal: <Moon />,
 }
-export const tagLabel = (t: string) => t.charAt(0).toUpperCase() + t.slice(1)
+export const tagLabel = (k: string) => t(`common:tags.${k}`, { defaultValue: k })
 export const tagIcon = (t: string) => ICON[t]
 
 /** Small pills with a Lucide icon. Dietary = green-ish, allergens = amber. */
@@ -17,8 +18,8 @@ export function DishTags({ allergens, dietary, max }: { allergens?: string[]; di
   const shown = max ? all.slice(0, max) : all
   const rest = all.length - shown.length
   return (
-    <div className="tags" aria-label="Dietary and allergen information">
-      {shown.map(x => <span key={x.k + x.t} className={`tag ${x.k}`} title={x.k === 'alg' ? `Contains ${x.t}` : x.t}>{ICON[x.t]}{tagLabel(x.t)}</span>)}
+    <div className="tags" aria-label={t('common:tags.info')}>
+      {shown.map(x => <span key={x.k + x.t} className={`tag ${x.k}`} title={x.k === 'alg' ? t('common:tags.contains', { tag: tagLabel(x.t) }) : tagLabel(x.t)}>{ICON[x.t]}{tagLabel(x.t)}</span>)}
       {rest > 0 && <span className="tag more">+{rest}</span>}
     </div>
   )

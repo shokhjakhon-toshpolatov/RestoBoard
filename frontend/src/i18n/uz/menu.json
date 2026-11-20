@@ -1,0 +1,60 @@
+{
+  "title": "Menyu",
+  "newDish": "Yangi taom",
+  "editDish": "Tahrirlash: {{name}}",
+  "dishes": "Taomlar",
+  "none": "Hali taomlar yo'q",
+  "editKebab": "Taom va retseptni tahrirlash",
+  "col": {
+    "dish": "Taom",
+    "category": "Toifa",
+    "price": "Narx",
+    "cost": "Tannarx",
+    "margin": "Marja",
+    "foodCost": "Tannarx ulushi",
+    "portions": "Porsiyalar",
+    "status": "Holat"
+  },
+  "filter": {
+    "onMenu": "Menyuda",
+    "soldOut": "Tugagan",
+    "hidden": "Yashirin"
+  },
+  "f": {
+    "name": "Nomi",
+    "description": "Tavsif",
+    "price": "Narx ({{cur}})",
+    "category": "Toifa",
+    "image": "Rasm havolasi",
+    "visibility": "Ko'rinishi",
+    "shown": "Menyuda ko'rinadi",
+    "hiddenOpt": "Yashirin",
+    "prep": "Tayyorlash vaqti (daqiqa)",
+    "prepHint": "Mehmonlarga ~N daq. ko'rinishida ko'rsatiladi va tayyor bo'lish vaqtini hisoblashda ishlatiladi"
+  },
+  "cost": {
+    "plate": "Porsiya tannarxi",
+    "margin": "Marja",
+    "foodCost": "Tannarx ulushi"
+  },
+  "recipe": {
+    "title": "Retsept, bir porsiya uchun",
+    "add": "Masalliq",
+    "none": "Masalliqlar yo'q. Retseptsiz taom ombor zaxirasini sarflamaydi.",
+    "choose": "Masalliqni tanlang",
+    "ingredient": "Masalliq",
+    "qty": "Miqdor",
+    "qtyPh": "miqdor",
+    "remove": "Olib tashlash"
+  },
+  "saved": "Taom saqlandi",
+  "statusHidden": "Yashirin",
+  "statusSold": "Tugagan",
+  "statusOn": "Menyuda",
+  "categories": {
+    "btn": "Toifalar",
+    "title": "Toifa nomlari",
+    "saved": "Toifalar saqlandi",
+    "hint": "Inglizcha nom asosiy hisoblanadi. O'zbek va rus tilidagi mehmonlar uchun tarjimalarni kiriting."
+  }
+}

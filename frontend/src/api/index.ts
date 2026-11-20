@@ -1,8 +1,9 @@
-import { api } from './client'
+import { api, translateError } from './client'
+import { currentLang, t as tr } from '../i18n'
 import type * as T from './types'
 
 export * from './types'
-export { ApiError } from './client'
+export { ApiError, translateError } from './client'
 
 /** Remember (per browser) that a login happened, so logged-out visitors never fire a failing /auth/me. */
 export const hasSessionHint = () => { try { return localStorage.getItem('has-session') === '1' } catch { return false } }
@@ -10,8 +11,9 @@ export const setSessionHint = (on: boolean) => { try { if (on) localStorage.setI
 
 export const Auth = {
   login: (email: string, password: string) => api.post<{ user: T.User }>('/auth/login', { email, password }).then(r => { setSessionHint(true); return r }),
-  register: (name: string, email: string, password: string) => api.post<{ user: T.User }>('/auth/register', { name, email, password }).then(r => { setSessionHint(true); return r }),
+  register: (name: string, email: string, password: string) => api.post<{ user: T.User }>('/auth/register', { name, email, password, locale: currentLang() }).then(r => { setSessionHint(true); return r }),
   logout: () => api.post<unknown>('/auth/logout').finally(() => setSessionHint(false)),
+  setLocale: (locale: string) => api.put<{ user: T.User }>('/auth/locale', { locale }),
   me: () => api.get<{ user: T.User }>('/auth/me'),
   myOrders: () => api.get<T.Order[]>('/me/orders'),
   reorder: (id: number, token?: string) => api.post<T.Reorder>(`/orders/${id}/reorder`, {}, { token }),
@@ -42,6 +44,7 @@ export const Admin = {
   recipe: (id: number) => api.get<T.RecipeLine[]>(`/admin/menu/${id}/recipe`),
   saveRecipe: (id: number, lines: T.RecipeLine[]) => api.put<unknown>(`/admin/menu/${id}/recipe`, lines),
   categories: () => api.get<T.Category[]>('/admin/categories'),
+  saveCategory: (id: number, b: { name: string; sort_order?: number; station?: string | null; translations?: T.Translations }) => api.put<T.Category>(`/admin/categories/${id}`, b),
   ingredients: () => api.get<T.Ingredient[]>('/admin/ingredients'),
   saveIngredient: (id: number | null, b: Partial<T.Ingredient>) => id ? api.put<T.Ingredient>(`/admin/ingredients/${id}`, b) : api.post<T.Ingredient>('/admin/ingredients', b),
   batches: (expiringDays?: number) => api.get<T.Batch[]>('/admin/batches', { expiring_days: expiringDays }),
@@ -95,12 +98,12 @@ export const Ai = {
     try {
       res = await fetch(`/api/ai/conversations/${id}/messages`, {
         method: 'POST', credentials: 'same-origin', signal,
-        headers: { 'Content-Type': 'application/json', Accept: 'text/event-stream' }, body: JSON.stringify({ content }),
+        headers: { 'Content-Type': 'application/json', Accept: 'text/event-stream', 'Accept-Language': currentLang() }, body: JSON.stringify({ content, locale: currentLang() }),
       })
-    } catch { h.onError?.('Cannot reach the server'); return }
+    } catch { h.onError?.(tr('errors:network')); return }
     if (!res.ok || !res.body) {
       let msg = res.statusText || 'Request failed'
-      try { const j = await res.json(); if (typeof j?.detail === 'string') msg = j.detail } catch { /* ignore */ }
+      try { const j = await res.json(); msg = translateError(j?.code, j?.params, typeof j?.detail === 'string' ? j.detail : msg) } catch { /* ignore */ }
       h.onError?.(msg); return
     }
     const reader = res.body.getReader(); const dec = new TextDecoder(); let buf = ''
@@ -116,7 +119,7 @@ export const Ai = {
       if (ev === 'tool') h.onTool?.(j as { name: string; label: string })
       else if (ev === 'delta') h.onDelta?.(String(j.text ?? ''))
       else if (ev === 'done') h.onDone?.(j as unknown as { message_id: number; title: string })
-      else if (ev === 'error') h.onError?.(String(j.detail ?? 'Something went wrong'))
+      else if (ev === 'error') h.onError?.(translateError(j.code as string | undefined, undefined, String(j.detail ?? tr('errors:generic'))))
     }
     try {
       for (;;) {
@@ -127,6 +130,6 @@ export const Ai = {
         while ((i = buf.indexOf('\n\n')) >= 0) { dispatch(buf.slice(0, i)); buf = buf.slice(i + 2) }
       }
       if (buf.trim()) dispatch(buf)
-    } catch (e) { if ((e as Error).name !== 'AbortError') h.onError?.('Connection interrupted') }
+    } catch (e) { if ((e as Error).name !== 'AbortError') h.onError?.(tr('errors:interrupted')) }
   },
 }

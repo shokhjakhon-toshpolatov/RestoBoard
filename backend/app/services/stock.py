@@ -18,7 +18,12 @@ from ..dsa.fefo import InsufficientStock, allocate_fefo
 
 
 class StockError(Exception):
-    """Business-rule failure (maps to HTTP 409)."""
+    """Business-rule failure (maps to HTTP 409). `code` + `params` are the stable machine-readable form."""
+
+    def __init__(self, message: str, code: str = "stock_error", **params):
+        super().__init__(message)
+        self.code = code
+        self.params = params
 
 
 def _lock_batches(conn, ingredient_ids: list[int], usable_only: bool = True) -> list[int]:
@@ -62,7 +67,8 @@ def reserve_order(conn, order_id: int) -> None:
             alloc = allocate_fefo(batches, r["need"])
         except InsufficientStock as e:
             raise StockError(f"Not enough {r['name']}: need {_fmt(e.need)} {r['unit']}, "
-                             f"available {_fmt(e.have)} {r['unit']}") from None
+                             f"available {_fmt(e.have)} {r['unit']}", "insufficient_stock", ingredient=r["name"],
+                             ingredient_id=r["ingredient_id"], need=_fmt(e.need), have=_fmt(e.have), unit=r["unit"]) from None
         moves.extend((bid, order_id, q) for bid, q in alloc)
     with conn.cursor() as cur:
         cur.executemany(
@@ -114,9 +120,9 @@ def waste_batch(conn, batch_id: int, qty, note: str = "") -> None:
     """Write off qty from a batch (works on expired batches too). Cannot waste reserved stock."""
     bal = _lock_one_batch(conn, batch_id)
     if qty <= 0:
-        raise StockError("Quantity must be positive")
+        raise StockError("Quantity must be positive", "quantity_positive")
     if qty > bal["available"]:
-        raise StockError(f"Only {_fmt(bal['available'])} unreserved in this batch")
+        raise StockError(f"Only {_fmt(bal['available'])} unreserved in this batch", "batch_unreserved_only", available=_fmt(bal["available"]))
     conn.execute("INSERT INTO stock_movements (batch_id, on_hand_delta, reserved_delta, reason, note) "
                  "VALUES (%s, %s, 0, 'waste', %s)", (batch_id, -qty, note))
 
@@ -125,8 +131,8 @@ def adjust_batch(conn, batch_id: int, delta, note: str = "") -> None:
     """Stock-take correction: signed change of on-hand. Keeps 0 <= reserved <= on_hand."""
     bal = _lock_one_batch(conn, batch_id)
     if delta == 0:
-        raise StockError("Adjustment must be non-zero")
+        raise StockError("Adjustment must be non-zero", "adjustment_no_change")
     if bal["on_hand"] + delta < bal["reserved"] or bal["on_hand"] + delta < 0:
-        raise StockError("Adjustment would drop on-hand below reserved stock")
+        raise StockError("Adjustment would drop on-hand below reserved stock", "adjustment_below_reserved")
     conn.execute("INSERT INTO stock_movements (batch_id, on_hand_delta, reserved_delta, reason, note) "
                  "VALUES (%s, %s, 0, 'adjust', %s)", (batch_id, delta, note))

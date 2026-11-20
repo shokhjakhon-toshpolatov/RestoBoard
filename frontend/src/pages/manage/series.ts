@@ -2,13 +2,15 @@ import { useQuery } from '@tanstack/react-query'
 import { Reports } from '../../api'
 import type { DailySale } from '../../api'
 import type { Point } from '../../components/charts/SalesChart'
-import { isoDay } from '../../lib/format'
+import { isoDay, shortDate } from '../../lib/format'
+import { t } from '../../i18n'
 
 export type Range = 'daily' | 'weekly' | 'monthly'
-export const RANGES: Record<Range, { n: number; k: number; label: string }> = {
-  daily: { n: 14, k: 1, label: 'Daily' }, weekly: { n: 8, k: 7, label: 'Weekly' }, monthly: { n: 6, k: 30, label: 'Monthly' },
+export const RANGES: Record<Range, { n: number; k: number }> = {
+  daily: { n: 14, k: 1 }, weekly: { n: 8, k: 7 }, monthly: { n: 6, k: 30 },
 }
-const short = (iso: string) => new Date(iso + 'T00:00:00').toLocaleDateString('en-GB', { day: '2-digit', month: 'short' })
+export const rangeLabel = (r: Range) => t(`dashboard:range.${r}`)
+const short = shortDate
 
 export function useSalesSeries(range: Range, metric: 'revenue' | 'orders' = 'revenue') {
   const { n, k } = RANGES[range]

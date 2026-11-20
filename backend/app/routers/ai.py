@@ -10,7 +10,9 @@ from zoneinfo import ZoneInfo
 from fastapi import APIRouter, Depends, HTTPException, Query
 from fastapi.responses import StreamingResponse
 from pydantic import BaseModel, Field
+from typing import Literal
 
+from ..errors import ApiError
 from .. import ai_tools, auth, db
 
 try:  # backend/.env is optional
@@ -66,7 +68,10 @@ def get_client():
     return anthropic.Anthropic(api_key=api_key())
 
 
-def system_prompt() -> str:
+LANG_NAMES = {"en": "English", "uz": "Uzbek (Latin script, modern standard Uzbek)", "ru": "Russian"}
+
+
+def system_prompt(locale: str | None = None) -> str:
     today = datetime.now(ZoneInfo("Asia/Tashkent")).strftime("%A, %Y-%m-%d")
     return (
         "You are Cafe Assistant, a concise operations analyst for a cafe manager. You answer questions about sales, "
@@ -78,6 +83,9 @@ def system_prompt() -> str:
         "- Be brief. Use markdown tables when comparing several items; add one line of insight or a recommendation.\n"
         "- Sales count served and paid orders only. Stock quantities are in each ingredient's own unit (g, ml, piece).\n"
         "- You are read-only: you cannot change orders or stock; suggest actions for the manager instead."
+        + (f"\n- The manager's interface language is {LANG_NAMES[locale]}. Always answer in that language, whatever language the "
+           "question is asked in, unless the manager explicitly asks for another one. Keep dish and ingredient names exactly as the "
+           "tools return them, and keep numbers, dates and currency formatted for that language." if locale in LANG_NAMES else "")
     )
 
 
@@ -94,7 +102,7 @@ def _owned(conn, cid: int, user: dict) -> dict:
     row = conn.execute("SELECT id, title FROM ai_conversations WHERE id = %s AND user_id = %s",
                        (cid, user["user_id"])).fetchone()
     if row is None:
-        raise HTTPException(404, "Conversation not found")
+        raise ApiError(404, "conversation_not_found", "Conversation not found")
     return row
 
 
@@ -112,14 +120,14 @@ class KeyIn(BaseModel):
 def set_key(body: KeyIn):
     key = body.api_key.strip()
     if not key.startswith("sk-ant-") or len(key) < 20 or any(c.isspace() for c in key):
-        raise HTTPException(400, "That doesn't look like an Anthropic API key. Keys start with sk-ant-.")
+        raise ApiError(400, "api_key_invalid_format", "That doesn't look like an Anthropic API key. Keys start with sk-ant-.")
     try:
         verify_key(key)
     except Exception as e:  # noqa: BLE001
         code = getattr(e, "status_code", None)
         if code in (401, 403):
-            raise HTTPException(400, "Anthropic rejected this key. Check it was copied in full and is still active.")
-        raise HTTPException(400, "Couldn't reach Anthropic to verify the key. Check the connection and try again.")
+            raise ApiError(400, "api_key_rejected", "Anthropic rejected this key. Check it was copied in full and is still active.")
+        raise ApiError(400, "api_key_unreachable", "Couldn't reach Anthropic to verify the key. Check the connection and try again.")
     with db.tx() as conn:
         conn.execute("UPDATE cafe_settings SET anthropic_api_key = %s WHERE id = 1", (key,))
     return status()
@@ -176,6 +184,7 @@ def delete_all(user: dict = Depends(auth.current_user)):
 
 class MessageIn(BaseModel):
     content: str = Field(min_length=1, max_length=8000)
+    locale: Literal["en", "uz", "ru"] | None = None      # UI language: the assistant answers in it
 
 
 def _history(conn, cid: int) -> list[dict]:
@@ -187,7 +196,7 @@ def _history(conn, cid: int) -> list[dict]:
     return msgs
 
 
-def _run(cid: int, content: str, title_is_new: bool):
+def _run(cid: int, content: str, title_is_new: bool, locale: str | None = None):
     """Generator of SSE strings: agentic loop (stream -> tools -> stream ...)."""
     try:
         with db.tx() as conn:
@@ -195,7 +204,7 @@ def _run(cid: int, content: str, title_is_new: bool):
         client = get_client()
         text_parts: list[str] = []
         for _ in range(MAX_TOOL_ROUNDS):
-            with client.messages.stream(model=model_name(), max_tokens=16000, system=system_prompt(),
+            with client.messages.stream(model=model_name(), max_tokens=16000, system=system_prompt(locale),
                                         tools=ai_tools.api_tools(), thinking={"type": "adaptive"},
                                         messages=messages) as stream:
                 round_text = []
@@ -225,22 +234,23 @@ def _run(cid: int, content: str, title_is_new: bool):
             title = conn.execute("SELECT title FROM ai_conversations WHERE id = %s", (cid,)).fetchone()["title"]
         yield _sse("done", {"message_id": mid, "title": title})
     except Exception as e:  # noqa: BLE001
-        detail = str(e) if isinstance(e, RuntimeError) else "The assistant is unavailable right now. Please try again."
-        yield _sse("error", {"detail": detail})
+        declined = isinstance(e, RuntimeError)
+        detail = str(e) if declined else "The assistant is unavailable right now. Please try again."
+        yield _sse("error", {"detail": detail, "code": "assistant_declined" if declined else "assistant_unavailable"})
 
 
 @router.post("/conversations/{cid}/messages")
 def send_message(cid: int, body: MessageIn, user: dict = Depends(auth.current_user)):
     if api_key() is None:
-        raise HTTPException(503, "AI assistant is not configured (add an API key first)")
+        raise ApiError(503, "ai_not_configured", "AI assistant is not configured (add an API key first)")
     content = body.content.strip()
     if not content:
-        raise HTTPException(422, "Message is empty")
+        raise ApiError(422, "message_empty", "Message is empty")
     with db.tx() as conn:
         conv = _owned(conn, cid, user)
         first = conn.execute("SELECT 1 FROM ai_messages WHERE conversation_id = %s LIMIT 1", (cid,)).fetchone() is None
         conn.execute("INSERT INTO ai_messages (conversation_id, role, content) VALUES (%s,'user',%s)", (cid, content))
         if first:
             conn.execute("UPDATE ai_conversations SET title = %s, updated_at = now() WHERE id = %s", (_title_from(content), cid))
-    return StreamingResponse(_run(cid, content, first), media_type="text/event-stream",
+    return StreamingResponse(_run(cid, content, first, body.locale), media_type="text/event-stream",
                              headers={"Cache-Control": "no-cache", "X-Accel-Buffering": "no"})

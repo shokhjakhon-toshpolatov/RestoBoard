@@ -1,0 +1,83 @@
+{
+  "nav": {
+    "main": "Asosiy menyu",
+    "collapse": "Yon panelni yig'ish",
+    "overview": "Umumiy ko'rinish",
+    "operations": "Operatsiyalar",
+    "stock": "Ombor",
+    "channels": "Kanallar",
+    "dashboard": "Boshqaruv paneli",
+    "reports": "Hisobotlar",
+    "assistant": "Kafe yordamchisi",
+    "orders": "Buyurtmalar",
+    "sessions": "Stollar va hisoblar",
+    "menu": "Menyu",
+    "kitchen": "Oshxona",
+    "inventory": "Ombor",
+    "batches": "Partiyalar va isrof",
+    "movements": "Harakatlar",
+    "suppliers": "Yetkazib beruvchilar",
+    "purchaseOrders": "Xarid buyurtmalari",
+    "stockCounts": "Inventarizatsiya",
+    "tables": "Zal / QR stollar",
+    "online": "Onlayn buyurtmalar",
+    "settings": "Sozlamalar"
+  },
+  "titles": {
+    "dashboard": "Boshqaruv paneli",
+    "movements": "Ombor harakatlari",
+    "kitchen": "Oshxona paneli",
+    "tables": "Zal / QR stollar"
+  },
+  "role": {
+    "manager": "Egasi",
+    "kitchen": "Oshxona"
+  },
+  "logout": "Chiqish",
+  "menuBtn": "Menyu",
+  "greet": "{{greeting}}, {{name}}",
+  "notifications": {
+    "title": "Bildirishnomalar",
+    "activeOrders_one": "Oshxonada {{count}} ta faol buyurtma",
+    "activeOrders_other": "Oshxonada {{count}} ta faol buyurtma",
+    "lowStock_one": "{{count}} ta masalliq kam qolgan",
+    "lowStock_other": "{{count}} ta masalliq kam qolgan",
+    "caughtUp": "Hammasi joyida."
+  },
+  "home": {
+    "choose": "Qayerga o'tmoqchisiz?",
+    "online": "Onlayn buyurtma",
+    "onlineD": "Mijozlar uchun olib ketish yoki yetkazib berish",
+    "table": "Demo: 1-stol",
+    "tableD": "Mehmon stoldagi QR-kodni skanerlagandan so'ng nimani ko'radi",
+    "kitchen": "Oshxona paneli",
+    "kitchenD": "Xodimlar uchun kirish talab qilinadi",
+    "manage": "Menejer paneli",
+    "manageD": "Buyurtmalar, menyu, ombor va hisobotlar. Xodimlar uchun kirish talab qilinadi",
+    "staffLogin": "Xodimlar kirishi"
+  },
+  "login": {
+    "title": "Xodimlar uchun kirish",
+    "welcome": "Xush kelibsiz. Kafeni boshqarish uchun tizimga kiring.",
+    "email": "Email",
+    "password": "Parol",
+    "submit": "Kirish",
+    "busy": "Kirilmoqda",
+    "back": "Bosh sahifaga qaytish"
+  },
+  "kpi": {
+    "na": "yo'q"
+  },
+  "ai": {
+    "connectTitle": "Claude ni ulash",
+    "replaceTitle": "Claude kalitini almashtirish",
+    "verifying": "Tekshirilmoqda…",
+    "saveConnect": "Saqlash va ulash",
+    "explain": "Kafe yordamchisi sizning Anthropic API kalitingizdan foydalanadi. Kalit bir marta tekshiriladi (bepul), serverda saqlanadi va qayta to'liq ko'rsatilmaydi.",
+    "getKey": "Kalitni console.anthropic.com saytidan oling",
+    "apiKey": "API kaliti",
+    "hideKey": "Kalitni yashirish",
+    "showKey": "Kalitni ko'rsatish",
+    "connected": "Yordamchi ulandi"
+  }
+}

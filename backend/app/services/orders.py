@@ -13,7 +13,10 @@ from zoneinfo import ZoneInfo
 
 from fastapi import HTTPException
 
+from ..errors import ApiError
+
 from .. import state
+from ..i18n import localize
 from . import stock
 
 TZ = ZoneInfo("Asia/Tashkent")
@@ -39,6 +42,7 @@ def fetch_orders(conn, where: str = "", params: tuple = (), order_by: str = "o.c
             "FROM order_items oi JOIN menu_items m USING (menu_id) JOIN categories c USING (category_id) "
             "WHERE oi.order_id = ANY(%s) ORDER BY oi.order_id, oi.line_no",
             ([r["id"] for r in rows],)).fetchall()
+        localize(conn, items, "menu_item", id_key="menu_id")
         grouped: dict[int, list] = {}
         for it in items:
             grouped.setdefault(it["order_id"], []).append(
@@ -83,7 +87,7 @@ def _add_estimates(conn, rows: list[dict]) -> None:
 def get_order(conn, order_id: int) -> dict:
     rows = fetch_orders(conn, "o.order_id = %s", (order_id,))
     if not rows:
-        raise HTTPException(404, "Order not found")
+        raise ApiError(404, "order_not_found", "Order not found")
     return rows[0]
 
 
@@ -91,26 +95,26 @@ def create_order(conn, data: dict, user_id: int | None) -> dict:
     channel = data["channel"]
     st = conn.execute("SELECT * FROM cafe_settings WHERE id = 1").fetchone()
     if channel != "dine_in" and not (st and st["online_ordering_enabled"]):
-        raise HTTPException(403, "Online ordering is currently disabled")
+        raise ApiError(403, "online_disabled", "Online ordering is currently disabled")
     table_no = None
     if channel == "dine_in":
         table_no = data.get("table_no")
         if table_no is None:
-            raise HTTPException(422, "table_no is required for dine-in orders")
+            raise ApiError(422, "table_required", "table_no is required for dine-in orders")
         if conn.execute("SELECT 1 FROM dining_tables WHERE table_no = %s", (table_no,)).fetchone() is None:
-            raise HTTPException(404, f"Table {table_no} does not exist")
+            raise ApiError(404, "table_not_found", f"Table {table_no} does not exist", table=table_no)
     else:
         if not (data.get("customer_name") or "").strip() or not (data.get("customer_phone") or "").strip():
-            raise HTTPException(422, "customer_name and customer_phone are required for online orders")
+            raise ApiError(422, "customer_details_required", "customer_name and customer_phone are required for online orders")
         if channel == "delivery" and not (data.get("delivery_address") or "").strip():
-            raise HTTPException(422, "delivery_address is required for delivery")
+            raise ApiError(422, "delivery_address_required", "delivery_address is required for delivery")
     pickup_at = data.get("pickup_at")
     if pickup_at is not None and channel != "dine_in":
         if pickup_at.tzinfo is None:
             pickup_at = pickup_at.replace(tzinfo=TZ)
         now = datetime.now(timezone.utc)
         if pickup_at < now - timedelta(minutes=5) or pickup_at > now + timedelta(days=7):
-            raise HTTPException(422, "pickup_at must be within the next 7 days")
+            raise ApiError(422, "pickup_time_invalid", "pickup_at must be within the next 7 days")
     else:
         pickup_at = None
 
@@ -125,16 +129,19 @@ def create_order(conn, data: dict, user_id: int | None) -> dict:
     for mid, q in qty_by_menu.items():
         d = found.get(mid)
         if d is None or not d["active"]:
-            raise HTTPException(422, f"Dish #{mid} is not on the menu")
+            raise ApiError(422, "dish_not_on_menu", f"Dish #{mid} is not on the menu", menu_id=mid)
         if d["portions"] < q:
-            raise HTTPException(409, f"{d['name']} is sold out" if d["portions"] <= 0
-                                else f"Only {d['portions']} x {d['name']} left")
+            if d["portions"] <= 0:
+                raise ApiError(409, "sold_out", f"{d['name']} is sold out", dish=d["name"], menu_id=mid)
+            raise ApiError(409, "insufficient_portions", f"Only {d['portions']} x {d['name']} left", dish=d["name"],
+                           menu_id=mid, left=d["portions"])
     items_total = sum((found[m]["price"] * q for m, q in qty_by_menu.items()), Decimal(0))
     fee = Decimal(0)
     if channel == "delivery":
         fee = st["delivery_fee"]
         if items_total < st["min_delivery_order"]:
-            raise HTTPException(422, f"Minimum delivery order is {st['min_delivery_order']:.0f} so'm")
+            raise ApiError(422, "min_order_not_met", f"Minimum delivery order is {st['min_delivery_order']:.0f} so'm",
+                           min=int(st["min_delivery_order"]))
 
     session_id = None
     if channel == "dine_in":
@@ -164,13 +171,14 @@ def _lock(conn, order_id: int) -> dict:
     row = conn.execute("SELECT order_id, status, channel FROM orders WHERE order_id = %s FOR UPDATE",
                        (order_id,)).fetchone()
     if row is None:
-        raise HTTPException(404, "Order not found")
+        raise ApiError(404, "order_not_found", "Order not found")
     return row
 
 
 def _need(row: dict, allowed: tuple[str, ...], verb: str) -> None:
     if row["status"] not in allowed:
-        raise HTTPException(409, f"Cannot {verb} an order that is {row['status']}")
+        raise ApiError(409, "invalid_transition", f"Cannot {verb} an order that is {row['status']}", verb=verb,
+                       status=row["status"])
 
 
 def accept(conn, order_id: int) -> None:
@@ -179,7 +187,7 @@ def accept(conn, order_id: int) -> None:
     try:
         stock.reserve_order(conn, order_id)
     except stock.StockError as e:
-        raise HTTPException(409, str(e)) from None
+        raise ApiError(409, e.code, str(e), **e.params) from None
     conn.execute("UPDATE orders SET status = 'accepted', accepted_at = now() WHERE order_id = %s", (order_id,))
 
 
@@ -200,7 +208,7 @@ def dispatch(conn, order_id: int) -> None:
     row = _lock(conn, order_id)
     _need(row, ("ready",), "dispatch")
     if row["channel"] != "delivery":
-        raise HTTPException(409, "Only delivery orders can be dispatched")
+        raise ApiError(409, "dispatch_delivery_only", "Only delivery orders can be dispatched")
     conn.execute("UPDATE orders SET status = 'out_for_delivery' WHERE order_id = %s", (order_id,))
 
 
@@ -224,10 +232,10 @@ def cancel(conn, order_id: int, customer: bool = False) -> bool:
 def pay(conn, order_id: int, method: str) -> None:
     row = conn.execute("SELECT status, paid FROM orders WHERE order_id = %s FOR UPDATE", (order_id,)).fetchone()
     if row is None:
-        raise HTTPException(404, "Order not found")
+        raise ApiError(404, "order_not_found", "Order not found")
     if row["status"] == "cancelled":
-        raise HTTPException(409, "Order is cancelled")
+        raise ApiError(409, "order_cancelled", "Order is cancelled")
     if row["paid"]:
-        raise HTTPException(409, "Order is already paid")
+        raise ApiError(409, "order_already_paid", "Order is already paid")
     conn.execute("UPDATE orders SET paid = TRUE, paid_at = now(), payment_method = %s WHERE order_id = %s",
                  (method, order_id))

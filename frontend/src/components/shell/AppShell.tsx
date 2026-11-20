@@ -6,9 +6,12 @@ import { Bell, Bot, ChefHat, ChevronsUpDown, Globe, LayoutDashboard, LogOut, Men
 import { Admin, Kitchen, Public, Reports } from '../../api'
 import { useAuth } from '../../auth'
 import { greeting } from '../../lib/format'
+import { t, usePageTitle } from '../../i18n'
+import LangSwitcher from '../../i18n/LangSwitcher'
 import { Avatar, Popover } from '../ui'
+import { ThemeMenu, ThemeOptions } from '../../theme/ThemeToggle'
 
-const TITLES: Record<string, string> = { '/manage': 'Manager Dashboard', '/manage/orders': 'Orders', '/manage/menu': 'Menu', '/manage/ingredients': 'Inventory', '/manage/batches': 'Batches & waste', '/manage/movements': 'Stock movements', '/manage/reports': 'Reports', '/manage/tables': 'Dine-in / QR tables', '/manage/assistant': 'Cafe Assistant', '/manage/settings': 'Settings', '/manage/sessions': 'Tables & bills', '/manage/suppliers': 'Suppliers', '/manage/purchase-orders': 'Purchase orders', '/manage/stock-counts': 'Stock counts', '/kitchen': 'Kitchen Dashboard' }
+const TITLES: Record<string, string> = { '/manage': 'titles.dashboard', '/manage/orders': 'nav.orders', '/manage/menu': 'nav.menu', '/manage/ingredients': 'nav.inventory', '/manage/batches': 'nav.batches', '/manage/movements': 'titles.movements', '/manage/reports': 'nav.reports', '/manage/tables': 'titles.tables', '/manage/assistant': 'nav.assistant', '/manage/settings': 'nav.settings', '/manage/sessions': 'nav.sessions', '/manage/suppliers': 'nav.suppliers', '/manage/purchase-orders': 'nav.purchaseOrders', '/manage/stock-counts': 'nav.stockCounts', '/kitchen': 'titles.kitchen' }
 
 interface Item { to: string; icon: typeof Menu; t: string; end?: boolean; badge?: number; manager?: boolean }
 
@@ -27,25 +30,26 @@ export default function AppShell({ children, defaultCollapsed = false, flush = f
   const lowN = low.data?.length ?? 0
   const sessN = sess.data?.length ?? 0
   const toggle = () => setCollapsed(c => { try { localStorage.setItem('side-collapsed', c ? '0' : '1') } catch { /* ignore */ } return !c })
-  const cafe = settings.data?.name ?? 'Cafe'
+  const cafe = settings.data?.name ?? t('common:app.name')
 
   const sections: { label: string; items: Item[] }[] = isManager ? [
-    { label: 'Overview', items: [{ to: '/manage', icon: LayoutDashboard, t: 'Dashboard', end: true }, { to: '/manage/reports', icon: BarChart3, t: 'Reports' }, { to: '/manage/assistant', icon: Bot, t: 'Cafe Assistant' }] },
-    { label: 'Operations', items: [{ to: '/manage/orders', icon: Receipt, t: 'Orders', badge: active }, { to: '/manage/sessions', icon: ConciergeBell, t: 'Tables & bills', badge: sessN },
-      { to: '/manage/menu', icon: BookOpen, t: 'Menu' }, { to: '/kitchen', icon: ChefHat, t: 'Kitchen' }] },
-    { label: 'Stock', items: [{ to: '/manage/ingredients', icon: Package, t: 'Inventory', badge: lowN }, { to: '/manage/batches', icon: Layers, t: 'Batches & waste' }, { to: '/manage/movements', icon: ScrollText, t: 'Movements' }, { to: '/manage/suppliers', icon: Truck, t: 'Suppliers' }, { to: '/manage/purchase-orders', icon: ClipboardList, t: 'Purchase orders' }, { to: '/manage/stock-counts', icon: ClipboardCheck, t: 'Stock counts' }] },
-    { label: 'Channels', items: [{ to: '/manage/tables', icon: QrCode, t: 'Dine-in / QR tables' }, { to: '/online', icon: Globe, t: 'Online orders' }, { to: '/manage/settings', icon: Settings, t: 'Settings' }] },
-  ] : [{ label: 'Operations', items: [{ to: '/kitchen', icon: ChefHat, t: 'Kitchen', badge: active }] }]
+    { label: t('shell:nav.overview'), items: [{ to: '/manage', icon: LayoutDashboard, t: t('shell:nav.dashboard'), end: true }, { to: '/manage/reports', icon: BarChart3, t: t('shell:nav.reports') }, { to: '/manage/assistant', icon: Bot, t: t('shell:nav.assistant') }] },
+    { label: t('shell:nav.operations'), items: [{ to: '/manage/orders', icon: Receipt, t: t('shell:nav.orders'), badge: active }, { to: '/manage/sessions', icon: ConciergeBell, t: t('shell:nav.sessions'), badge: sessN },
+      { to: '/manage/menu', icon: BookOpen, t: t('shell:nav.menu') }, { to: '/kitchen', icon: ChefHat, t: t('shell:nav.kitchen') }] },
+    { label: t('shell:nav.stock'), items: [{ to: '/manage/ingredients', icon: Package, t: t('shell:nav.inventory'), badge: lowN }, { to: '/manage/batches', icon: Layers, t: t('shell:nav.batches') }, { to: '/manage/movements', icon: ScrollText, t: t('shell:nav.movements') }, { to: '/manage/suppliers', icon: Truck, t: t('shell:nav.suppliers') }, { to: '/manage/purchase-orders', icon: ClipboardList, t: t('shell:nav.purchaseOrders') }, { to: '/manage/stock-counts', icon: ClipboardCheck, t: t('shell:nav.stockCounts') }] },
+    { label: t('shell:nav.channels'), items: [{ to: '/manage/tables', icon: QrCode, t: t('shell:nav.tables') }, { to: '/online', icon: Globe, t: t('shell:nav.online') }, { to: '/manage/settings', icon: Settings, t: t('shell:nav.settings') }] },
+  ] : [{ label: t('shell:nav.operations'), items: [{ to: '/kitchen', icon: ChefHat, t: t('shell:nav.kitchen'), badge: active }] }]
 
   const doLogout = () => void logout().then(() => nav('/login'))
-  const title = TITLES[loc.pathname] ?? 'Dashboard'
+  const title = t(`shell:${TITLES[loc.pathname] ?? 'nav.dashboard'}`)
+  usePageTitle(title, cafe)
   return (
     <div className={`app${collapsed ? ' collapsed' : ''}${open ? ' open' : ''}`}>
       {open && <div className="overlay" style={{ zIndex: 80 }} onClick={() => setOpen(false)} />}
-      <nav className="side" aria-label="Main" onClick={() => setOpen(false)}>
+      <nav className="side" aria-label={t('shell:nav.main')} onClick={() => setOpen(false)}>
         <div className="brand">
           <div className="logo"><Store /></div><b>{cafe}</b>
-          <button className="collapse-btn" onClick={e => { e.stopPropagation(); toggle() }} aria-label="Collapse sidebar"><PanelLeft /></button>
+          <button className="collapse-btn" onClick={e => { e.stopPropagation(); toggle() }} aria-label={t('shell:nav.collapse')}><PanelLeft /></button>
         </div>
         <div className="nav-groups">
           {sections.map(sec => (
@@ -59,26 +63,28 @@ export default function AppShell({ children, defaultCollapsed = false, flush = f
             </div>
           ))}
         </div>
-        <Popover up trigger={(_, t) => (
-          <button className="user-card" onClick={e => { e.stopPropagation(); t() }}>
+        <Popover up trigger={(_, tg) => (
+          <button className="user-card" onClick={e => { e.stopPropagation(); tg() }}>
             <Avatar name={user?.name} />
-            <div className="txt"><b>{user?.name}</b><small>{user?.role === 'manager' ? 'Owner' : 'Kitchen'}</small></div><ChevronsUpDown />
+            <div className="txt"><b>{user?.name}</b><small>{user?.role === 'manager' ? t('shell:role.manager') : t('shell:role.kitchen')}</small></div><ChevronsUpDown />
           </button>
         )}>
-          {close => <button className="red" onClick={() => { close(); doLogout() }}><LogOut />Logout</button>}
+          {close => <><ThemeOptions onDone={close} /><button className="red" onClick={() => { close(); doLogout() }}><LogOut />{t('shell:logout')}</button></>}
         </Popover>
       </nav>
       <div className="main">
         <header className="top">
-          <button className="icon-btn menu-btn" onClick={() => setOpen(true)} aria-label="Menu"><Menu /></button>
+          <button className="icon-btn menu-btn" onClick={() => setOpen(true)} aria-label={t('shell:menuBtn')}><Menu /></button>
           <h2>{title}</h2><div className="spacer" />
-          <span className="greet">{greeting()}, {user?.name}</span>
-          <Popover trigger={(_, t) => <button className="icon-btn" onClick={t} aria-label="Notifications"><Bell />{(lowN > 0 || active > 0) && <span className="dot-red" />}</button>}>
+          <span className="greet">{t('shell:greet', { greeting: greeting(), name: user?.name })}</span>
+          <LangSwitcher />
+          <ThemeMenu />
+          <Popover trigger={(_, tg) => <button className="icon-btn" onClick={tg} aria-label={t('shell:notifications.title')}><Bell />{(lowN > 0 || active > 0) && <span className="dot-red" />}</button>}>
             {close => <>
-              <div className="ph">Notifications</div>
-              {active > 0 && <button onClick={() => { close(); nav('/kitchen') }}><ChefHat />{active} active order{active > 1 ? 's' : ''} in the kitchen</button>}
-              {lowN > 0 && <button onClick={() => { close(); nav('/manage/ingredients') }}><Package />{lowN} ingredients low in stock</button>}
-              {!active && !lowN && <div style={{ padding: '8px 12px', color: 'var(--text-2)' }}>You are all caught up.</div>}
+              <div className="ph">{t('shell:notifications.title')}</div>
+              {active > 0 && <button onClick={() => { close(); nav('/kitchen') }}><ChefHat />{t('shell:notifications.activeOrders', { count: active })}</button>}
+              {lowN > 0 && <button onClick={() => { close(); nav('/manage/ingredients') }}><Package />{t('shell:notifications.lowStock', { count: lowN })}</button>}
+              {!active && !lowN && <div style={{ padding: '8px 12px', color: 'var(--text-2)' }}>{t('shell:notifications.caughtUp')}</div>}
             </>}
           </Popover>
         </header>

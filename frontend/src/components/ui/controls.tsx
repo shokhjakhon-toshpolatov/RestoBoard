@@ -2,6 +2,8 @@ import { useEffect, useId, useMemo, useRef, useState } from 'react'
 import type { CSSProperties, ReactNode } from 'react'
 import { autoUpdate, flip, FloatingPortal, offset, shift, size, useDismiss, useFloating, useInteractions } from '@floating-ui/react'
 import { Calendar as CalIcon, Check, ChevronDown, ChevronLeft, ChevronRight, Clock, Minus, Plus, Search } from 'lucide-react'
+import { t } from '../../i18n'
+import { longDate, monthName, weekdayShort } from '../../lib/format'
 
 /* ---------- shared dropdown positioning ---------- */
 function useDropdown(open: boolean, setOpen: (o: boolean) => void, minWidth?: number) {
@@ -21,7 +23,7 @@ const stopEsc = (e: React.KeyboardEvent, close: () => void) => { if (e.key === '
 
 /* ---------- Select / combobox ---------- */
 export interface SelectOption { value: string; label: string; hint?: string; disabled?: boolean }
-export function Select({ value, onChange, options, placeholder = 'Select', searchable, disabled, className = '', style, icon, 'aria-label': ariaLabel, id }: {
+export function Select({ value, onChange, options, placeholder = t('common:ui.select'), searchable, disabled, className = '', style, icon, 'aria-label': ariaLabel, id }: {
   value: string; onChange: (v: string) => void; options: SelectOption[]; placeholder?: string; searchable?: boolean | 'auto'
   disabled?: boolean; className?: string; style?: CSSProperties; icon?: ReactNode; 'aria-label'?: string; id?: string
 }) {
@@ -70,9 +72,9 @@ export function Select({ value, onChange, options, placeholder = 'Select', searc
       {open && (
         <FloatingPortal>
           <div ref={d.refs.setFloating} style={d.floatingStyles} className="ui-pop" {...d.ix.getFloatingProps({ onKeyDown: onKey })}>
-            {isSearch && <div className="ui-pop-search"><Search /><input value={q} onChange={e => { setQ(e.target.value); setActive(0) }} placeholder="Search" aria-label="Search options" /></div>}
+            {isSearch && <div className="ui-pop-search"><Search /><input value={q} onChange={e => { setQ(e.target.value); setActive(0) }} placeholder={t('common:ui.search')} aria-label={t('common:ui.searchOptions')} /></div>}
             <div ref={listRef} id={listId} role="listbox" tabIndex={-1} className="ui-list" aria-activedescendant={`${listId}-${active}`}>
-              {shown.length === 0 && <div className="ui-none">No matches</div>}
+              {shown.length === 0 && <div className="ui-none">{t('common:ui.noMatches')}</div>}
               {shown.map((o, i) => (
                 <div key={o.value} id={`${listId}-${i}`} data-i={i} role="option" aria-selected={o.value === value} aria-disabled={o.disabled}
                   className={`ui-opt${i === active ? ' act' : ''}${o.value === value ? ' sel' : ''}${o.disabled ? ' dis' : ''}`}
@@ -112,8 +114,7 @@ export function SegmentedControl<T extends string>({ value, onChange, options, b
 const pad = (n: number) => String(n).padStart(2, '0')
 export const toISO = (d: Date) => `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}`
 const parse = (s?: string) => { if (!s) return null; const [y, m, d] = s.split('-').map(Number); return y ? new Date(y, m - 1, d) : null }
-const MONTHS = ['January', 'February', 'March', 'April', 'May', 'June', 'July', 'August', 'September', 'October', 'November', 'December']
-const fmt = (s?: string) => { const d = parse(s); return d ? `${d.getDate()} ${MONTHS[d.getMonth()].slice(0, 3)} ${d.getFullYear()}` : '' }
+const fmt = (s?: string) => { const d = parse(s); return d ? longDate(s!) : '' }
 
 function Month({ month, onMonth, nav, value, from, to, hover, onHover, min, max, onPick, focusIso, onFocusIso }: {
   month: Date; onMonth: (d: Date) => void; nav: 'both' | 'prev' | 'next' | 'none'; value?: string; from?: string; to?: string; hover?: string
@@ -132,12 +133,12 @@ function Month({ month, onMonth, nav, value, from, to, hover, onHover, min, max,
   return (
     <div className="cal-m">
       <div className="cal-h">
-        {nav === 'both' || nav === 'prev' ? <button type="button" className="cal-nav" aria-label="Previous month" onClick={() => onMonth(new Date(y, m - 1, 1))}><ChevronLeft /></button> : <span className="cal-nav" />}
-        <b>{MONTHS[m]} {y}</b>
-        {nav === 'both' || nav === 'next' ? <button type="button" className="cal-nav" aria-label="Next month" onClick={() => onMonth(new Date(y, m + 1, 1))}><ChevronRight /></button> : <span className="cal-nav" />}
+        {nav === 'both' || nav === 'prev' ? <button type="button" className="cal-nav" aria-label={t('common:ui.prevMonth')} onClick={() => onMonth(new Date(y, m - 1, 1))}><ChevronLeft /></button> : <span className="cal-nav" />}
+        <b>{monthName(m, y)} {y}</b>
+        {nav === 'both' || nav === 'next' ? <button type="button" className="cal-nav" aria-label={t('common:ui.nextMonth')} onClick={() => onMonth(new Date(y, m + 1, 1))}><ChevronRight /></button> : <span className="cal-nav" />}
       </div>
       <div className="cal-g" role="grid">
-        {['Mo', 'Tu', 'We', 'Th', 'Fr', 'Sa', 'Su'].map(w => <span key={w} className="cal-w">{w}</span>)}
+        {[0, 1, 2, 3, 4, 5, 6].map(w => <span key={w} className="cal-w">{weekdayShort(w).slice(0, 2)}</span>)}
         {cells.map((n, i) => {
           if (n < 1 || n > days) return <span key={i} />
           const iso = `${y}-${pad(m + 1)}-${pad(n)}`
@@ -159,7 +160,7 @@ function useCalFocus(open: boolean, ref: React.RefObject<HTMLElement>, focusIso:
 }
 function clamp(iso: string, min?: string, max?: string) { return min && iso < min ? min : max && iso > max ? max : iso }
 
-export function DatePicker({ value, onChange, min, max, placeholder = 'Select date', disabled, className = '', style, 'aria-label': ariaLabel, clearable }: {
+export function DatePicker({ value, onChange, min, max, placeholder = t('common:ui.selectDate'), disabled, className = '', style, 'aria-label': ariaLabel, clearable }: {
   value: string; onChange: (v: string) => void; min?: string; max?: string; placeholder?: string; disabled?: boolean; className?: string; style?: CSSProperties; 'aria-label'?: string; clearable?: boolean
 }) {
   const [open, setOpen] = useState(false)
@@ -179,13 +180,13 @@ export function DatePicker({ value, onChange, min, max, placeholder = 'Select da
       </button>
       {open && (
         <FloatingPortal>
-          <div ref={d.refs.setFloating} style={d.floatingStyles} className="ui-pop cal" role="dialog" aria-label="Choose date" {...d.ix.getFloatingProps({ onKeyDown: e => stopEsc(e, () => setOpen(false)) })}>
+          <div ref={d.refs.setFloating} style={d.floatingStyles} className="ui-pop cal" role="dialog" aria-label={t('common:ui.chooseDate')} {...d.ix.getFloatingProps({ onKeyDown: e => stopEsc(e, () => setOpen(false)) })}>
             <div ref={ref}>
               <Month month={month} onMonth={setMonth} nav="both" value={value} min={min} max={max} focusIso={focusIso} onFocusIso={onFocusIso} onPick={s => { onChange(s); setOpen(false) }} />
             </div>
             <div className="cal-f">
-              <button type="button" onClick={() => { const t = clamp(toISO(new Date()), min, max); onChange(t); setOpen(false) }}>Today</button>
-              {clearable && value && <button type="button" onClick={() => { onChange(''); setOpen(false) }}>Clear</button>}
+              <button type="button" onClick={() => { const t = clamp(toISO(new Date()), min, max); onChange(t); setOpen(false) }}>{t('common:ui.today')}</button>
+              {clearable && value && <button type="button" onClick={() => { onChange(''); setOpen(false) }}>{t('common:ui.clear')}</button>}
             </div>
           </div>
         </FloatingPortal>
@@ -213,7 +214,7 @@ export function DateRangePicker({ from, to, onChange, min, max, className = '', 
   }
   const preset = (days: number) => { const t = new Date(); const f = new Date(); f.setDate(t.getDate() - days + 1); onChange(toISO(f), toISO(t)); setOpen(false) }
   const onFocusIso = (s: string) => { const c = clamp(s, min, max); setFocusIso(c); const p = parse(c)!; const l = month.getFullYear() * 12 + month.getMonth(); const v = p.getFullYear() * 12 + p.getMonth(); if (v > l) setMonth(new Date(p.getFullYear(), p.getMonth(), 1)); else if (v < l - 1) setMonth(new Date(p.getFullYear(), p.getMonth() + 1, 1)) }
-  const label = from && to ? `${fmt(from)} – ${fmt(to)}` : 'Select range'
+  const label = from && to ? `${fmt(from)} – ${fmt(to)}` : t('common:ui.selectRange')
   return (
     <>
       <button type="button" ref={d.refs.setReference} aria-haspopup="dialog" aria-expanded={open} aria-label={ariaLabel}
@@ -222,16 +223,16 @@ export function DateRangePicker({ from, to, onChange, min, max, className = '', 
       </button>
       {open && (
         <FloatingPortal>
-          <div ref={d.refs.setFloating} style={d.floatingStyles} className="ui-pop cal range" role="dialog" aria-label="Choose date range" {...d.ix.getFloatingProps({ onKeyDown: e => stopEsc(e, () => setOpen(false)) })}>
+          <div ref={d.refs.setFloating} style={d.floatingStyles} className="ui-pop cal range" role="dialog" aria-label={t('common:ui.chooseRange')} {...d.ix.getFloatingProps({ onKeyDown: e => stopEsc(e, () => setOpen(false)) })}>
             <div className="cal-2" ref={ref} onMouseLeave={() => setHover(undefined)}>
               <Month month={left} onMonth={m => setMonth(new Date(m.getFullYear(), m.getMonth() + 1, 1))} nav="prev" from={pending || from} to={pending ? undefined : to} hover={pending ? hover : undefined} onHover={setHover} min={min} max={max} onPick={pick} focusIso={focusIso} onFocusIso={onFocusIso} />
               <Month month={month} onMonth={setMonth} nav="next" from={pending || from} to={pending ? undefined : to} hover={pending ? hover : undefined} onHover={setHover} min={min} max={max} onPick={pick} focusIso={focusIso} onFocusIso={onFocusIso} />
             </div>
             <div className="cal-f">
-              <button type="button" onClick={() => preset(7)}>Last 7 days</button>
-              <button type="button" onClick={() => preset(30)}>Last 30 days</button>
-              <button type="button" onClick={() => preset(90)}>Last 90 days</button>
-              {pending && <span className="cal-hint">Pick the end date</span>}
+              <button type="button" onClick={() => preset(7)}>{t('common:ui.last7')}</button>
+              <button type="button" onClick={() => preset(30)}>{t('common:ui.last30')}</button>
+              <button type="button" onClick={() => preset(90)}>{t('common:ui.last90')}</button>
+              {pending && <span className="cal-hint">{t('common:ui.pickEnd')}</span>}
             </div>
           </div>
         </FloatingPortal>
@@ -253,7 +254,7 @@ export function TimeSlotPicker({ value, onChange, slots, from, to, step = 15, le
   const base = slots ?? slotRange(from, to, step)
   const list = base.includes(value) || !value || (leading ?? []).some(l => l.value === value) ? base : [value, ...base]
   const options = [...(leading ?? []), ...list.map(t => ({ value: t, label: labelPrefix + t }))]
-  return <Select value={value} onChange={onChange} options={options} icon={<Clock className="ctl-lead" />} placeholder="Select time" disabled={disabled} className={className} style={style} aria-label={ariaLabel} />
+  return <Select value={value} onChange={onChange} options={options} icon={<Clock className="ctl-lead" />} placeholder={t('common:ui.selectTime')} disabled={disabled} className={className} style={style} aria-label={ariaLabel} />
 }
 
 /* ---------- NumberInput ---------- */
@@ -273,8 +274,8 @@ export function NumberInput({ value, onChange, min, max, step = 1, placeholder, 
       <input id={id} className="num-in" type="text" inputMode="decimal" value={value} placeholder={placeholder} disabled={disabled} aria-label={ariaLabel}
         onChange={e => { const v = e.target.value.replace(',', '.'); if (/^\d*\.?\d*$/.test(v)) onChange(v) }}
         onKeyDown={e => { if (e.key === 'ArrowUp') { e.preventDefault(); bump(1) } else if (e.key === 'ArrowDown') { e.preventDefault(); bump(-1) } }} />
-      <button type="button" tabIndex={-1} aria-label="Decrease" disabled={disabled || (min !== undefined && cur <= min)} onClick={() => bump(-1)}><Minus /></button>
-      <button type="button" tabIndex={-1} aria-label="Increase" disabled={disabled || (max !== undefined && cur >= max)} onClick={() => bump(1)}><Plus /></button>
+      <button type="button" tabIndex={-1} aria-label={t('common:ui.decrease')} disabled={disabled || (min !== undefined && cur <= min)} onClick={() => bump(-1)}><Minus /></button>
+      <button type="button" tabIndex={-1} aria-label={t('common:ui.increase')} disabled={disabled || (max !== undefined && cur >= max)} onClick={() => bump(1)}><Plus /></button>
     </div>
   )
 }

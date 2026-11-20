@@ -12,6 +12,7 @@ import { Button, Field, Input, SegmentedControl, TimeSlotPicker, Textarea } from
 import CustomerTop from '../../components/menu/CustomerTop'
 import { useSettings } from './OnlinePage'
 import { useMode } from './mode'
+import { t, usePageTitle } from '../../i18n'
 
 export default function Checkout() {
   const nav = useNavigate()
@@ -28,18 +29,19 @@ export default function Checkout() {
   const [busy, setBusy] = useState(false)
   const [error, setError] = useState('')
 
+  usePageTitle(t('customer:checkout.title'), s.data?.name)
   const { total, lines, count } = cartTotals(cart, menu.data?.items)
   const cfg = s.data
   const fee = mode === 'delivery' ? Number(cfg?.delivery_fee ?? 0) : 0
   const min = mode === 'delivery' ? Number(cfg?.min_delivery_order ?? 0) : 0
   const slots = timeSlots(cfg?.opening_hours, mode === 'delivery' ? 45 : 20)
   const paused = cfg && !cfg.online_ordering_enabled
-  const problem = paused ? 'Online ordering is paused right now.'
-    : count === 0 ? 'Your order is empty.'
-    : min && total < min ? `Delivery needs an order of at least ${money(min)}.`
-    : !name.trim() ? 'Enter your name.'
-    : phone.replace(/\D/g, '').length < 9 ? 'Enter a phone number we can call.'
-    : mode === 'delivery' && !address.trim() ? 'Enter a delivery address.' : ''
+  const problem = paused ? t('customer:checkout.paused')
+    : count === 0 ? t('customer:checkout.empty')
+    : min && total < min ? t('customer:checkout.min', { min: money(min) })
+    : !name.trim() ? t('customer:checkout.enterName')
+    : phone.replace(/\D/g, '').length < 9 ? t('customer:checkout.enterPhone')
+    : mode === 'delivery' && !address.trim() ? t('customer:checkout.enterAddress') : ''
 
   const submit = async (e: React.FormEvent) => {
     e.preventDefault()
@@ -57,35 +59,35 @@ export default function Checkout() {
       try { localStorage.setItem('online-phone', phone.trim()) } catch { /* ignore */ }
       cart.clear()
       nav(pay === 'now' ? `/online/pay/${r.order_id}` : `/online/track/${r.order_id}`)
-    } catch (err) { setError(err instanceof ApiError || err instanceof Error ? err.message : 'Could not place the order') }
+    } catch (err) { setError(err instanceof ApiError || err instanceof Error ? err.message : t('customer:checkout.couldNot')) }
     finally { setBusy(false) }
   }
 
   return (
     <div className="customer"><div className="c-wrap" style={{ paddingBottom: 40 }}>
-      <CustomerTop name={cfg?.name} right={<Link to="/online" className="btn btn-sm"><ArrowLeft />Menu</Link>} />
-      <h1 className="c-title">Checkout</h1>
+      <CustomerTop name={cfg?.name} right={<Link to="/online" className="btn btn-sm"><ArrowLeft />{t('common:actions.menu')}</Link>} />
+      <h1 className="c-title">{t('customer:checkout.title')}</h1>
       <form className="stack" style={{ gap: 14, padding: '14px 16px 0' }} onSubmit={submit}>
-        <SegmentedControl block aria-label="Order type" value={mode} onChange={setMode} options={[{ value: 'pickup', label: 'Pickup' }, { value: 'delivery', label: 'Delivery' }]} />
+        <SegmentedControl block aria-label={t('customer:online.orderType')} value={mode} onChange={setMode} options={[{ value: 'pickup', label: t('common:channel.pickup') }, { value: 'delivery', label: t('common:channel.delivery') }]} />
         <div className="card c-card stack" style={{ margin: 0 }}>
-          <Field label="Name"><Input value={name} onChange={e => setName(e.target.value)} autoComplete="name" required /></Field>
-          <Field label="Phone"><Input value={phone} onChange={e => setPhone(e.target.value)} type="tel" inputMode="tel" autoComplete="tel" placeholder="+998 90 123 45 67" required /></Field>
-          {mode === 'delivery' && <Field label="Delivery address"><Textarea rows={2} value={address} onChange={e => setAddress(e.target.value)} autoComplete="street-address" required /></Field>}
-          <Field label={mode === 'delivery' ? 'Deliver at' : 'Pick up at'}>
-            <TimeSlotPicker value={slot} onChange={setSlot} slots={slots} labelPrefix="Today, " leading={[{ value: 'asap', label: 'As soon as possible' }]} />
+          <Field label={t('customer:checkout.name')}><Input value={name} onChange={e => setName(e.target.value)} autoComplete="name" required /></Field>
+          <Field label={t('customer:checkout.phone')}><Input value={phone} onChange={e => setPhone(e.target.value)} type="tel" inputMode="tel" autoComplete="tel" placeholder="+998 90 123 45 67" required /></Field>
+          {mode === 'delivery' && <Field label={t('customer:checkout.address')}><Textarea rows={2} value={address} onChange={e => setAddress(e.target.value)} autoComplete="street-address" required /></Field>}
+          <Field label={mode === 'delivery' ? t('customer:checkout.deliverAt') : t('customer:checkout.pickupAt')}>
+            <TimeSlotPicker value={slot} onChange={setSlot} slots={slots} labelPrefix={t('customer:checkout.today')} leading={[{ value: 'asap', label: t('customer:checkout.asap') }]} />
           </Field>
         </div>
         <div className="card c-card stack" style={{ margin: 0 }}>
-          <b style={{ fontSize: 16 }}>Your order</b>
+          <b style={{ fontSize: 16 }}>{t('customer:checkout.yourOrder')}</b>
           <div className="receipt">
             {lines.map(({ item, qty }) => <div key={item.id}><span>{qty} × {item.name}</span><span>{money(qty * Number(item.price))}</span></div>)}
-            {mode === 'delivery' && <div><span>Delivery</span><span>{money(fee)}</span></div>}
-            <div className="tot"><span>Total</span><span>{money(total + fee)}</span></div>
+            {mode === 'delivery' && <div><span>{t('customer:checkout.delivery')}</span><span>{money(fee)}</span></div>}
+            <div className="tot"><span>{t('customer:checkout.total')}</span><span>{money(total + fee)}</span></div>
           </div>
-          <SegmentedControl block aria-label="Payment" value={pay} onChange={setPay} options={[{ value: 'later', label: mode === 'delivery' ? 'Pay on delivery' : 'Pay at pickup' }, { value: 'now', label: 'Pay now (demo)' }]} />
+          <SegmentedControl block aria-label={t('customer:checkout.payment')} value={pay} onChange={setPay} options={[{ value: 'later', label: mode === 'delivery' ? t('customer:checkout.payDelivery') : t('customer:checkout.payPickup') }, { value: 'now', label: t('customer:checkout.payNow') }]} />
         </div>
         {(error || problem) && <p className="err-text">{error || problem}</p>}
-        <Button variant="primary" size="lg" block type="submit" disabled={busy || !!problem}>{busy ? 'Placing order' : `Place ${mode} order · ${money(total + fee)}`}</Button>
+        <Button variant="primary" size="lg" block type="submit" disabled={busy || !!problem}>{busy ? t('customer:checkout.placing') : t(mode === 'delivery' ? 'customer:checkout.placeDelivery' : 'customer:checkout.placePickup', { total: money(total + fee) })}</Button>
       </form>
     </div></div>
   )

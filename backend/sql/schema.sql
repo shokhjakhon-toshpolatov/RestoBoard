@@ -2,7 +2,7 @@
 -- Re-runnable: drops our objects first.  psql -d cafe -f sql/schema.sql
 
 DROP VIEW  IF EXISTS dish_cost, ingredient_cost, available_portions, daily_sales, stock_balance, batch_balance CASCADE;
-DROP TABLE IF EXISTS stock_count_lines, stock_counts, purchase_order_lines, purchase_orders, table_sessions, suppliers,
+DROP TABLE IF EXISTS translations, stock_count_lines, stock_counts, purchase_order_lines, purchase_orders, table_sessions, suppliers,
                      ai_messages, ai_conversations, stock_movements, stock_batches, order_items, orders, recipe_ingredients,
                      ingredients, menu_items, categories, dining_tables, cafe_settings, users CASCADE;
 
@@ -11,7 +11,8 @@ CREATE TABLE users (
     name          VARCHAR(80)  NOT NULL,
     email         VARCHAR(120) NOT NULL UNIQUE,
     password_hash TEXT         NOT NULL,
-    role          VARCHAR(12)  NOT NULL CHECK (role IN ('customer', 'kitchen', 'manager'))
+    role          VARCHAR(12)  NOT NULL CHECK (role IN ('customer', 'kitchen', 'manager')),
+    locale        VARCHAR(2)   CHECK (locale IN ('en', 'uz', 'ru'))          -- preferred UI language (nullable)
 );
 
 CREATE TABLE categories (
@@ -297,3 +298,13 @@ CREATE TABLE IF NOT EXISTS ai_messages (
     created_at      TIMESTAMPTZ NOT NULL DEFAULT now()
 );
 CREATE INDEX IF NOT EXISTS ai_messages_conv_idx ON ai_messages (conversation_id, id);
+
+-- Translated data: English is stored in the base tables; uz / ru overrides live here (fallback = English).
+CREATE TABLE translations (
+    entity    TEXT NOT NULL,                                    -- 'menu_item' | 'category' | 'ingredient'
+    entity_id INT  NOT NULL,
+    lang      TEXT NOT NULL CHECK (lang IN ('uz', 'ru')),
+    field     TEXT NOT NULL,                                    -- 'name' | 'description'
+    value     TEXT NOT NULL,
+    PRIMARY KEY (entity, entity_id, lang, field)
+);

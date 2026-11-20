@@ -7,6 +7,9 @@ from decimal import ROUND_CEILING, Decimal
 
 from fastapi import HTTPException
 
+from ..errors import ApiError
+from ..i18n import localize
+
 from ..dsa.fefo import InsufficientStock, allocate_fefo
 from . import stock
 
@@ -27,27 +30,28 @@ PO_HEAD = ("SELECT po.po_id AS id, po.supplier_id, s.name AS supplier_name, po.s
 def po_detail(conn, po_id: int) -> dict:
     po = conn.execute(PO_HEAD + " WHERE po.po_id = %s", (po_id,)).fetchone()
     if po is None:
-        raise HTTPException(404, "Purchase order not found")
+        raise ApiError(404, "po_not_found", "Purchase order not found")
     po["lines"] = conn.execute(
         "SELECT l.line_no, l.ingredient_id, i.name AS ingredient_name, i.unit, i.purchase_unit, i.purchase_unit_factor, "
         "l.qty_purchase_units, l.unit_cost_per_purchase_unit, l.qty_received, "
         "l.qty_purchase_units * l.unit_cost_per_purchase_unit AS line_total "
         "FROM purchase_order_lines l JOIN ingredients i USING (ingredient_id) WHERE l.po_id = %s ORDER BY l.line_no",
         (po_id,)).fetchall()
+    localize(conn, po["lines"], "ingredient", id_key="ingredient_id", out_key={"name": "ingredient_name"})
     return po
 
 
 def _lock_po(conn, po_id: int) -> dict:
     po = conn.execute("SELECT po_id, status, supplier_id FROM purchase_orders WHERE po_id = %s FOR UPDATE", (po_id,)).fetchone()
     if po is None:
-        raise HTTPException(404, "Purchase order not found")
+        raise ApiError(404, "po_not_found", "Purchase order not found")
     return po
 
 
 def set_lines(conn, po_id: int, lines: list[dict]) -> None:
     ids = [l["ingredient_id"] for l in lines]
     if len(set(ids)) != len(ids):
-        raise HTTPException(422, "Duplicate ingredient in purchase order")
+        raise ApiError(422, "po_duplicate_ingredient", "Duplicate ingredient in purchase order")
     conn.execute("DELETE FROM purchase_order_lines WHERE po_id = %s", (po_id,))
     try:
         with conn.cursor() as cur:
@@ -59,23 +63,23 @@ def set_lines(conn, po_id: int, lines: list[dict]) -> None:
     except Exception as e:  # FK
         import psycopg.errors as pge
         if isinstance(e, pge.ForeignKeyViolation):
-            raise HTTPException(422, "Unknown ingredient") from None
+            raise ApiError(422, "unknown_ingredient", "Unknown ingredient") from None
         raise
 
 
 def send(conn, po_id: int) -> None:
     po = _lock_po(conn, po_id)
     if po["status"] != "draft":
-        raise HTTPException(409, f"Only a draft can be sent (this one is {po['status']})")
+        raise ApiError(409, "po_send_not_draft", f"Only a draft can be sent (this one is {po['status']})", status=po["status"])
     if not conn.execute("SELECT 1 FROM purchase_order_lines WHERE po_id = %s", (po_id,)).fetchone():
-        raise HTTPException(409, "Add at least one line before sending")
+        raise ApiError(409, "po_no_lines", "Add at least one line before sending")
     conn.execute("UPDATE purchase_orders SET status = 'sent' WHERE po_id = %s", (po_id,))
 
 
 def cancel(conn, po_id: int) -> None:
     po = _lock_po(conn, po_id)
     if po["status"] not in ("draft", "sent"):
-        raise HTTPException(409, f"Cannot cancel a purchase order that is {po['status']}")
+        raise ApiError(409, "po_cannot_cancel", f"Cannot cancel a purchase order that is {po['status']}", status=po["status"])
     conn.execute("UPDATE purchase_orders SET status = 'cancelled' WHERE po_id = %s", (po_id,))
 
 
@@ -85,23 +89,24 @@ def receive(conn, po_id: int, lines: list[dict]) -> None:
     status -> partially_received until every line is fully received, then received."""
     po = _lock_po(conn, po_id)
     if po["status"] not in ("sent", "partially_received"):
-        raise HTTPException(409, f"Cannot receive goods on a purchase order that is {po['status']}")
+        raise ApiError(409, "po_cannot_receive", f"Cannot receive goods on a purchase order that is {po['status']}", status=po["status"])
     if not lines:
-        raise HTTPException(422, "No lines to receive")
+        raise ApiError(422, "po_no_receive_lines", "No lines to receive")
     if len({l["line_no"] for l in lines}) != len(lines):
-        raise HTTPException(422, "Duplicate line_no")
+        raise ApiError(422, "po_duplicate_line", "Duplicate line_no")
     for l in lines:
         row = conn.execute(
             "SELECT l.*, i.purchase_unit_factor AS factor FROM purchase_order_lines l JOIN ingredients i USING (ingredient_id) "
             "WHERE l.po_id = %s AND l.line_no = %s FOR UPDATE OF l", (po_id, l["line_no"])).fetchone()
         if row is None:
-            raise HTTPException(404, f"Line {l['line_no']} not found")
+            raise ApiError(404, "po_line_not_found", f"Line {l['line_no']} not found", line=l["line_no"])
         qty = dec(l["qty_received"])
         if qty <= 0:
-            raise HTTPException(422, "qty_received must be positive")
+            raise ApiError(422, "quantity_positive", "qty_received must be positive")
         if row["qty_received"] + qty > row["qty_purchase_units"]:
-            raise HTTPException(409, f"Line {l['line_no']}: only {row['qty_purchase_units'] - row['qty_received']} "
-                                     f"purchase units still outstanding")
+            left = row["qty_purchase_units"] - row["qty_received"]
+            raise ApiError(409, "po_line_over_receipt", f"Line {l['line_no']}: only {left} purchase units still outstanding",
+                           line=l["line_no"], left=str(left))
         cost_pu = dec(l["unit_cost_per_purchase_unit"]) if l.get("unit_cost_per_purchase_unit") is not None \
             else row["unit_cost_per_purchase_unit"]
         base_qty = qty * row["factor"]
@@ -113,7 +118,7 @@ def receive(conn, po_id: int, lines: list[dict]) -> None:
         except Exception as e:
             import psycopg.errors as pge
             if isinstance(e, pge.CheckViolation):
-                raise HTTPException(422, "Expiry date is before the receipt date") from None
+                raise ApiError(422, "expiry_before_receipt", "Expiry date is before the receipt date") from None
             raise
         conn.execute("UPDATE purchase_order_lines SET qty_received = qty_received + %s WHERE po_id = %s AND line_no = %s",
                      (qty, po_id, l["line_no"]))
@@ -178,12 +183,13 @@ def count_detail(conn, count_id: int) -> dict:
     c = conn.execute("SELECT c.count_id AS id, c.status, c.created_at, c.applied_at, c.created_by, u.name AS created_by_name "
                      "FROM stock_counts c LEFT JOIN users u ON u.user_id = c.created_by WHERE c.count_id = %s", (count_id,)).fetchone()
     if c is None:
-        raise HTTPException(404, "Stock count not found")
+        raise ApiError(404, "count_not_found", "Stock count not found")
     lines = conn.execute(
         "SELECT l.ingredient_id, i.name AS ingredient_name, i.unit, l.expected_qty, l.counted_qty, l.applied_delta, "
         "l.unit_cost AS applied_unit_cost, ic.unit_cost AS current_unit_cost "
         "FROM stock_count_lines l JOIN ingredients i USING (ingredient_id) JOIN ingredient_cost ic USING (ingredient_id) "
         "WHERE l.count_id = %s ORDER BY i.name", (count_id,)).fetchall()
+    localize(conn, lines, "ingredient", id_key="ingredient_id", out_key={"name": "ingredient_name"})
     shrink = surplus = D(0)
     for l in lines:
         if c["status"] == "applied":
@@ -210,9 +216,9 @@ def create_count(conn, user_id: int | None, ingredient_ids: list[int] | None) ->
         where, params = "WHERE ingredient_id = ANY(%s)", (ingredient_ids,)
     rows = conn.execute(f"SELECT ingredient_id, on_hand FROM stock_balance {where} ORDER BY ingredient_id", params).fetchall()
     if not rows:
-        raise HTTPException(422, "No matching ingredients")
+        raise ApiError(422, "count_no_ingredients", "No matching ingredients")
     if ingredient_ids and len(rows) != len(set(ingredient_ids)):
-        raise HTTPException(422, "Unknown ingredient in selection")
+        raise ApiError(422, "unknown_ingredient", "Unknown ingredient in selection")
     cid = conn.execute("INSERT INTO stock_counts (created_by) VALUES (%s) RETURNING count_id", (user_id,)).fetchone()["count_id"]
     with conn.cursor() as cur:
         cur.executemany("INSERT INTO stock_count_lines (count_id, ingredient_id, expected_qty) VALUES (%s,%s,%s)",
@@ -223,14 +229,15 @@ def create_count(conn, user_id: int | None, ingredient_ids: list[int] | None) ->
 def set_count_lines(conn, count_id: int, lines: list[dict]) -> None:
     c = conn.execute("SELECT status FROM stock_counts WHERE count_id = %s FOR UPDATE", (count_id,)).fetchone()
     if c is None:
-        raise HTTPException(404, "Stock count not found")
+        raise ApiError(404, "count_not_found", "Stock count not found")
     if c["status"] != "open":
-        raise HTTPException(409, "This stock count is already applied")
+        raise ApiError(409, "count_already_applied", "This stock count is already applied")
     for l in lines:
         n = conn.execute("UPDATE stock_count_lines SET counted_qty = %s WHERE count_id = %s AND ingredient_id = %s",
                          (None if l["counted_qty"] is None else dec(l["counted_qty"]), count_id, l["ingredient_id"])).rowcount
         if not n:
-            raise HTTPException(422, f"Ingredient #{l['ingredient_id']} is not part of this count")
+            raise ApiError(422, "count_ingredient_not_in_count", f"Ingredient #{l['ingredient_id']} is not part of this count",
+                           ingredient_id=l["ingredient_id"])
 
 
 def apply_count(conn, count_id: int) -> None:
@@ -239,14 +246,14 @@ def apply_count(conn, count_id: int) -> None:
     One 'adjust' movement per touched batch. All-or-nothing."""
     c = conn.execute("SELECT status FROM stock_counts WHERE count_id = %s FOR UPDATE", (count_id,)).fetchone()
     if c is None:
-        raise HTTPException(404, "Stock count not found")
+        raise ApiError(404, "count_not_found", "Stock count not found")
     if c["status"] != "open":
-        raise HTTPException(409, "This stock count is already applied")
+        raise ApiError(409, "count_already_applied", "This stock count is already applied")
     lines = conn.execute("SELECT l.ingredient_id, l.counted_qty, i.name, i.unit, ic.unit_cost FROM stock_count_lines l "
                          "JOIN ingredients i USING (ingredient_id) JOIN ingredient_cost ic USING (ingredient_id) "
                          "WHERE l.count_id = %s AND l.counted_qty IS NOT NULL ORDER BY l.ingredient_id", (count_id,)).fetchall()
     if not lines:
-        raise HTTPException(409, "Nothing has been counted yet")
+        raise ApiError(409, "count_nothing_counted", "Nothing has been counted yet")
     note = f"stock count #{count_id}"
     for l in lines:
         ing = l["ingredient_id"]
@@ -259,8 +266,9 @@ def apply_count(conn, count_id: int) -> None:
             try:
                 alloc = allocate_fefo([(b["expires_on"], b["batch_id"], b["available"]) for b in bal], -delta)
             except InsufficientStock as e:
-                raise HTTPException(409, f"{l['name']}: cannot remove {-delta} {l['unit']}; only {e.have} is unreserved "
-                                         f"(the rest is reserved for accepted orders)") from None
+                raise ApiError(409, "count_reserved_stock", f"{l['name']}: cannot remove {-delta} {l['unit']}; only {e.have} is unreserved "
+                                         f"(the rest is reserved for accepted orders)", ingredient=l["name"], remove=str(-delta),
+                               unit=l["unit"], have=str(e.have)) from None
             for bid, q in alloc:
                 conn.execute("INSERT INTO stock_movements (batch_id, on_hand_delta, reserved_delta, reason, note) "
                              "VALUES (%s,%s,0,'adjust',%s)", (bid, -q, note))

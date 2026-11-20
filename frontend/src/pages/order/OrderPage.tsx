@@ -9,7 +9,8 @@ import { saveToken } from '../../lib/orderTokens'
 import CustomerTop from '../../components/menu/CustomerTop'
 import TabSheet, { useTab } from './TabSheet'
 import { ReceiptText } from 'lucide-react'
-import { money } from '../../lib/format'
+import { money, tableName } from '../../lib/format'
+import { t, usePageTitle } from '../../i18n'
 
 export default function OrderPage() {
   const [sp] = useSearchParams()
@@ -18,7 +19,7 @@ export default function OrderPage() {
   const tableParam = Number(sp.get('table'))
   const tq = useQuery({ queryKey: ['table', token], queryFn: () => Public.table(token!), enabled: !!token, retry: false })
   const tableNo = token ? tq.data?.table_no : tableParam > 0 ? tableParam : undefined
-  const tableLabel = token ? tq.data?.label : tableNo ? `Table ${tableNo}` : undefined
+  const tableLabel = token ? (tq.data ? tableName(tq.data.table_no, tq.data.label) : undefined) : tableNo ? t('customer:order.table', { n: tableNo }) : undefined
   const [tabOpen, setTabOpen] = useState(false)
   useEffect(() => { if (token && tableNo) { try { localStorage.setItem(`table-token:${tableNo}`, token) } catch { /* ignore */ } } }, [token, tableNo])
   const tabToken = token ?? (tableNo ? (() => { try { return localStorage.getItem(`table-token:${tableNo}`) } catch { return null } })() : null)
@@ -29,12 +30,13 @@ export default function OrderPage() {
   const [error, setError] = useState<string | null>(null)
   const settings = useQuery({ queryKey: ['settings'], queryFn: Public.settings, retry: false })
 
+  usePageTitle(tableLabel ? `${t('customer:order.title')} · ${tableLabel}` : t('customer:order.title'), settings.data?.name)
   const place = async () => {
     if (!tableNo) return
     setBusy(true); setError(null)
     try {
       const { count } = cartTotals(cart, menu.data?.items)
-      if (!count) throw new Error('Your order is empty')
+      if (!count) throw new Error(t('customer:order.empty'))
       const r = await Public.placeOrder({
         channel: 'dine_in', table_no: tableNo, note: cart.note,
         items: Object.entries(cart.lines).map(([id, qty]) => ({ menu_id: Number(id), qty })),
@@ -43,18 +45,18 @@ export default function OrderPage() {
       cart.clear()
       nav(`/order/track/${r.order_id}`)
     } catch (e) {
-      setError(e instanceof ApiError || e instanceof Error ? e.message : 'Could not place the order')
+      setError(e instanceof ApiError || e instanceof Error ? e.message : t('customer:order.couldNot'))
     } finally { setBusy(false) }
   }
 
-  const noTable = !tableNo ? (token && tq.isLoading ? 'Finding your table' : token ? 'This QR code is not recognised. Ask staff.' : 'Open this page from the QR code on your table.') : null
+  const noTable = !tableNo ? (token && tq.isLoading ? t('customer:order.finding') : token ? t('customer:order.unknown') : t('customer:order.openFromQr')) : null
 
   return (
     <div className="customer"><div className="c-wrap">
       <MenuBrowser
         cart={cart}
-        header={<CustomerTop name={settings.data?.name} right={tableLabel ? <button className="table-pill tab-btn" onClick={() => setTabOpen(true)} aria-label="Your table"><ReceiptText />{tableLabel}{tab.data?.session ? ` · ${money(tab.data.session.total)}` : ' · Your tab'}</button> : undefined} />}
-        cartAction={{ label: tableNo ? `Place order for table ${tableNo}` : 'Place order', onClick: place, busy, error, disabledReason: noTable }}
+        header={<CustomerTop name={settings.data?.name} right={tableLabel ? <button className="table-pill tab-btn" onClick={() => setTabOpen(true)} aria-label={t('customer:order.tabAria')}><ReceiptText />{tableLabel}{tab.data?.session ? ` · ${money(tab.data.session.total)}` : ` · ${t('customer:order.tab')}`}</button> : undefined} />}
+        cartAction={{ label: tableNo ? t('customer:order.placeFor', { n: tableNo }) : t('customer:order.place'), onClick: place, busy, error, disabledReason: noTable }}
       />
       {tabOpen && <TabSheet token={tabToken} label={tableLabel ?? ''} onClose={() => setTabOpen(false)} />}
     </div></div>

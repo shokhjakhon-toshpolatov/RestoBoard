@@ -1,0 +1,32 @@
+{
+  "title": "Sozlamalar",
+  "save": "O'zgarishlarni saqlash",
+  "saved": "Sozlamalar saqlandi",
+  "cafe": "Kafe",
+  "name": "Nomi",
+  "address": "Manzil",
+  "phone": "Telefon",
+  "online": "Onlayn buyurtma",
+  "accept": "Olib ketish va yetkazib berish buyurtmalarini qabul qilish",
+  "fee": "Yetkazib berish narxi ({{cur}})",
+  "min": "Yetkazib berish uchun minimal buyurtma ({{cur}})",
+  "hours": "Ish vaqti",
+  "to": "dan",
+  "closed": "Yopiq",
+  "opens": "{{day}}: ochilish vaqti",
+  "closes": "{{day}}: yopilish vaqti",
+  "ai": {
+    "title": "Sun'iy intellekt yordamchisi",
+    "checking": "Tekshirilmoqda…",
+    "off": "Ulanmagan",
+    "env": "Server muhiti orqali ulangan",
+    "app": "Ilova orqali ulangan",
+    "envNote": "Kalit serverdagi ANTHROPIC_API_KEY muhit o'zgaruvchisidan olinadi, shuning uchun uni faqat o'sha yerda o'zgartirish mumkin.",
+    "note": "Kafe yordamchisi sotuvlar va ombor haqidagi savollarga sizning Anthropic API kalitingiz orqali javob beradi. Kalit serverda saqlanadi va to'liq ko'rsatilmaydi.",
+    "replace": "Kalitni almashtirish",
+    "connect": "Claude ni ulash",
+    "disconnect": "Uzish",
+    "disconnectTip": "Server muhitida o'rnatilgan; uni o'sha yerdan olib tashlang",
+    "disconnected": "Yordamchi uzildi"
+  }
+}

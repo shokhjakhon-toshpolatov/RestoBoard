@@ -7,19 +7,21 @@ import { Ai } from '../../api'
 import type { AiMessage } from '../../api'
 import ConnectAiModal from '../../components/ConnectAiModal'
 import { Button, IconButton, Modal, SearchInput, Skeleton, useToast } from '../../components/ui'
+import { t, usePageTitle } from '../../i18n'
 
-const PROMPTS = [
-  { t: 'Sales report', q: 'Give me a sales report for the last 7 days, with a short comparison to the previous week.', icon: BarChart3, bg: '#DCE8FF', fg: '#2563EB' },
-  { t: 'Low stock check', q: 'Which ingredients are low in stock and what should I reorder?', icon: PackageSearch, bg: '#FDE2E2', fg: '#EF4444' },
-  { t: 'Expiring this week', q: 'Which batches expire in the next 7 days?', icon: CalendarClock, bg: '#FCE1F3', fg: '#DB2777' },
-  { t: 'Top dishes analysis', q: 'Analyse my top selling dishes this month.', icon: UtensilsCrossed, bg: '#DDF6E6', fg: '#16A34A' },
+const PROMPTS = () => [
+  { t: t('assistant:prompts.sales'), q: t('assistant:prompts.salesQ'), icon: BarChart3, bg: 'var(--ic-blue-bg)', fg: 'var(--ic-blue-fg)' },
+  { t: t('assistant:prompts.low'), q: t('assistant:prompts.lowQ'), icon: PackageSearch, bg: 'var(--ic-red-bg)', fg: 'var(--ic-red-fg)' },
+  { t: t('assistant:prompts.exp'), q: t('assistant:prompts.expQ'), icon: CalendarClock, bg: 'var(--ic-pink-bg)', fg: 'var(--ic-pink-fg)' },
+  { t: t('assistant:prompts.top'), q: t('assistant:prompts.topQ'), icon: UtensilsCrossed, bg: 'var(--ic-green-bg)', fg: 'var(--ic-green-fg)' },
 ]
-const CHIPS = ["Show me today's sales", 'What should I reorder?', 'Which dishes are sold out?']
+const CHIPS = () => [t('assistant:chips.today'), t('assistant:chips.reorder'), t('assistant:chips.soldOut')]
 const MAX = 3000
 interface Live { text: string; tool: string | null }
 
 export default function Assistant() {
   const qc = useQueryClient(); const toast = useToast()
+  usePageTitle(t('shell:nav.assistant'))
   const [active, setActive] = useState<number | null>(null)
   const [msgs, setMsgs] = useState<AiMessage[]>([])
   const [live, setLive] = useState<Live | null>(null)
@@ -48,7 +50,7 @@ export default function Assistant() {
   })
   const clear = useMutation({
     mutationFn: () => Ai.clear(),
-    onSuccess: () => { fresh(); setConfirmAll(false); void qc.invalidateQueries({ queryKey: ['ai-convs'] }); toast('Chat history cleared') },
+    onSuccess: () => { fresh(); setConfirmAll(false); void qc.invalidateQueries({ queryKey: ['ai-convs'] }); toast(t('assistant:cleared')) },
     onError: (e: Error) => toast(e.message, 'error'),
   })
 
@@ -78,15 +80,15 @@ export default function Assistant() {
       <div className="ai-wrap">
         <section className="card chat-card">
           {status.data && !enabled && (
-            <div className="notice quiet"><i /><span>Claude isn't connected yet. Add an API key to start chatting.</span><button type="button" onClick={() => setConnect(true)}>Connect</button></div>
+            <div className="notice quiet"><i /><span>{t('assistant:notConnected')}</span><button type="button" onClick={() => setConnect(true)}>{t('assistant:connect')}</button></div>
           )}
           <div className="chat-scroll" ref={scroller}>
             {empty ? (
               <div className="welcome">
-                <h2>Welcome to Cafe Assistant</h2>
-                <p>Ask about sales, stock, expiring batches and orders.</p>
+                <h2>{t('assistant:welcome')}</h2>
+                <p>{t('assistant:welcomeSub')}</p>
                 <div className="prompts">
-                  {PROMPTS.map(p => (
+                  {PROMPTS().map(p => (
                     <button key={p.t} className="prompt" onClick={() => void send(p.q)}>
                       <span className="pt" style={{ background: p.bg, color: p.fg }}><p.icon /></span>{p.t}<Plus className="plus" />
                     </button>
@@ -102,7 +104,7 @@ export default function Assistant() {
                   <div className="msg-a"><div className="bot"><Bot /></div>
                     <div className="md">
                       {live.tool && <div className="tool-line"><span className="spin" />{live.tool}…</div>}
-                      {!live.text && !live.tool && <div className="tool-line"><span className="spin" />Thinking…</div>}
+                      {!live.text && !live.tool && <div className="tool-line"><span className="spin" />{t('assistant:thinking')}</div>}
                       {live.text && <><ReactMarkdown remarkPlugins={[remarkGfm]}>{live.text}</ReactMarkdown><span className="caret" /></>}
                     </div>
                   </div>
@@ -110,38 +112,38 @@ export default function Assistant() {
               </>
             )}
           </div>
-          <div className="chips">{CHIPS.map(c => <button key={c} className="chip" disabled={busy} onClick={() => void send(c)}>{c}</button>)}</div>
+          <div className="chips">{CHIPS().map(c => <button key={c} className="chip" disabled={busy} onClick={() => void send(c)}>{c}</button>)}</div>
           <div className="composer-wrap">
             <div className="composer"><div style={{ position: 'relative' }}>
-              <textarea value={text} rows={1} placeholder="Ask anything…" aria-label="Message" maxLength={MAX}
+              <textarea value={text} rows={1} placeholder={t('assistant:ask')} aria-label={t('assistant:message')} maxLength={MAX}
                 onChange={e => setText(e.target.value)} onKeyDown={e => { if (e.key === 'Enter' && !e.shiftKey) { e.preventDefault(); void send(text) } }} style={{ paddingRight: 44 }} />
-              <IconButton className="send sm flat" aria-label="Send" disabled={busy || !text.trim()} onClick={() => void send(text)}><Send /></IconButton>
+              <IconButton className="send sm flat" aria-label={t('assistant:send')} disabled={busy || !text.trim()} onClick={() => void send(text)}><Send /></IconButton>
               <div className="composer-bar">
-                <button className="chip" style={{ padding: '3px 10px', fontSize: 13 }} disabled title="Coming soon"><Paperclip size={14} style={{ verticalAlign: -2 }} /> Attach</button>
-                <span className="spacer" /><span>{text.length}/3,000</span>
+                <button className="chip" style={{ padding: '3px 10px', fontSize: 13 }} disabled title={t('assistant:soon')}><Paperclip size={14} style={{ verticalAlign: -2 }} /> {t('assistant:attach')}</button>
+                <span className="spacer" /><span>{t('assistant:counter', { n: text.length })}</span>
               </div>
             </div></div>
           </div>
         </section>
         <aside className="card hist">
-          <div className="hist-h"><h2>Chat history <small>({convs.data?.length ?? 0})</small></h2>
-            <IconButton className="sm flat" aria-label="Clear all" disabled={!convs.data?.length} onClick={() => setConfirmAll(true)}><Trash2 /></IconButton></div>
+          <div className="hist-h"><h2>{t('assistant:history')} <small>({convs.data?.length ?? 0})</small></h2>
+            <IconButton className="sm flat" aria-label={t('assistant:clearAll')} disabled={!convs.data?.length} onClick={() => setConfirmAll(true)}><Trash2 /></IconButton></div>
           <div className="hist-list" style={{ paddingTop: 14 }}>
             <SearchInput value={hq} onChange={setHq} />
-            <button className="conv" onClick={fresh} style={{ display: 'flex', alignItems: 'center' }}><div style={{ flex: 1, minWidth: 0 }}><b>New chat</b><span>Ask anything…</span></div><Plus size={18} /></button>
+            <button className="conv" onClick={fresh} style={{ display: 'flex', alignItems: 'center' }}><div style={{ flex: 1, minWidth: 0 }}><b>{t('assistant:newChat')}</b><span>{t('assistant:ask')}</span></div><Plus size={18} /></button>
             {convs.isLoading && [0, 1, 2].map(i => <Skeleton key={i} h={52} />)}
             {convs.data?.map(c => (
               <div key={c.id} style={{ position: 'relative' }}>
-                <button className={`conv${c.id === active ? ' on' : ''}`} onClick={() => void open(c.id)}><b>{c.title || 'New chat'}</b><span>{c.preview || ' '}</span></button>
-                <button className="del" style={{ position: 'absolute', right: 8, top: 8, border: 0, background: 'none', color: 'var(--text-3)', cursor: 'pointer' }} aria-label="Delete conversation" onClick={() => del.mutate(c.id)}><X size={15} /></button>
+                <button className={`conv${c.id === active ? ' on' : ''}`} onClick={() => void open(c.id)}><b>{c.title || t('assistant:newChat')}</b><span>{c.preview || ' '}</span></button>
+                <button className="del" style={{ position: 'absolute', right: 8, top: 8, border: 0, background: 'none', color: 'var(--text-3)', cursor: 'pointer' }} aria-label={t('assistant:deleteConv')} onClick={() => del.mutate(c.id)}><X size={15} /></button>
               </div>
             ))}
           </div>
         </aside>
       </div>
       {connect && <ConnectAiModal onClose={() => setConnect(false)} onConnected={() => { const p = pending; setPending(null); if (p) void send(p, true) }} />}
-      {confirmAll && <Modal title="Clear chat history?" onClose={() => setConfirmAll(false)} footer={<><Button onClick={() => setConfirmAll(false)}>Cancel</Button><Button variant="primary" disabled={clear.isPending} onClick={() => clear.mutate()}>Delete all</Button></>}>
-        <p className="muted">This permanently deletes all of your Cafe Assistant conversations.</p></Modal>}
+      {confirmAll && <Modal title={t('assistant:clearTitle')} onClose={() => setConfirmAll(false)} footer={<><Button onClick={() => setConfirmAll(false)}>{t('common:actions.cancel')}</Button><Button variant="primary" disabled={clear.isPending} onClick={() => clear.mutate()}>{t('assistant:deleteAll')}</Button></>}>
+        <p className="muted">{t('assistant:clearBody')}</p></Modal>}
     </div>
   )
 }

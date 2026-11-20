@@ -1,0 +1,36 @@
+{
+  "prompts": {
+    "sales": "Sales report",
+    "salesQ": "Give me a sales report for the last 7 days, with a short comparison to the previous week.",
+    "low": "Low stock check",
+    "lowQ": "Which ingredients are low in stock and what should I reorder?",
+    "exp": "Expiring this week",
+    "expQ": "Which batches expire in the next 7 days?",
+    "top": "Top dishes analysis",
+    "topQ": "Analyse my top selling dishes this month."
+  },
+  "chips": {
+    "today": "Show me today's sales",
+    "reorder": "What should I reorder?",
+    "soldOut": "Which dishes are sold out?"
+  },
+  "notConnected": "Claude isn't connected yet. Add an API key to start chatting.",
+  "connect": "Connect",
+  "welcome": "Welcome to Cafe Assistant",
+  "welcomeSub": "Ask about sales, stock, expiring batches and orders.",
+  "thinking": "Thinking…",
+  "ask": "Ask anything…",
+  "message": "Message",
+  "send": "Send",
+  "attach": "Attach",
+  "soon": "Coming soon",
+  "counter": "{{n}}/3,000",
+  "history": "Chat history",
+  "clearAll": "Clear all",
+  "newChat": "New chat",
+  "deleteConv": "Delete conversation",
+  "cleared": "Chat history cleared",
+  "clearTitle": "Clear chat history?",
+  "deleteAll": "Delete all",
+  "clearBody": "This permanently deletes all of your Cafe Assistant conversations."
+}

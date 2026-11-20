@@ -4,12 +4,16 @@ import { Store } from 'lucide-react'
 import { Auth } from '../api'
 import { homeFor, useAuth } from '../auth'
 import { Button, Field, Input } from '../components/ui'
+import { t, usePageTitle } from '../i18n'
+import LangSwitcher from '../i18n/LangSwitcher'
+import { ThemeIconToggle } from '../theme/ThemeToggle'
 
 export default function Login() {
   const nav = useNavigate()
   const { user, refresh } = useAuth()
   const [email, setEmail] = useState(''); const [pw, setPw] = useState('')
   const [err, setErr] = useState(''); const [busy, setBusy] = useState(false)
+  usePageTitle(t('shell:login.title'))
   if (user && user.role !== 'customer') return <Navigate to={homeFor(user.role)} replace />
   const submit = async (e: React.FormEvent) => {
     e.preventDefault(); setBusy(true); setErr('')
@@ -18,14 +22,15 @@ export default function Login() {
   }
   return (
     <div className="center-page">
+      <div className="theme-float" style={{ display: 'flex', gap: 8 }}><LangSwitcher /><ThemeIconToggle /></div>
       <form className="card auth-card" onSubmit={submit}>
         <div className="logo"><Store /></div>
-        <div><h1>Staff sign in</h1><p className="muted">Welcome back. Sign in to manage the cafe.</p></div>
-        <Field label="Email"><Input type="email" value={email} onChange={e => setEmail(e.target.value)} autoFocus required /></Field>
-        <Field label="Password"><Input type="password" value={pw} onChange={e => setPw(e.target.value)} required /></Field>
+        <div><h1>{t('shell:login.title')}</h1><p className="muted">{t('shell:login.welcome')}</p></div>
+        <Field label={t('shell:login.email')}><Input type="email" value={email} onChange={e => setEmail(e.target.value)} autoFocus required /></Field>
+        <Field label={t('shell:login.password')}><Input type="password" value={pw} onChange={e => setPw(e.target.value)} required /></Field>
         {err && <p className="err-text">{err}</p>}
-        <Button variant="primary" size="lg" block type="submit" disabled={busy}>{busy ? 'Signing in' : 'Sign in'}</Button>
-        <p className="hint" style={{ textAlign: 'center' }}><Link to="/">Back to start</Link></p>
+        <Button variant="primary" size="lg" block type="submit" disabled={busy}>{busy ? t('shell:login.busy') : t('shell:login.submit')}</Button>
+        <p className="hint" style={{ textAlign: 'center' }}><Link to="/">{t('shell:login.back')}</Link></p>
       </form>
     </div>
   )

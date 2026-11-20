@@ -5,11 +5,16 @@ import os
 from contextlib import asynccontextmanager
 from pathlib import Path
 
-from fastapi import FastAPI, HTTPException
+from fastapi import FastAPI, HTTPException, Request
+from fastapi.exceptions import RequestValidationError
+from fastapi.encoders import jsonable_encoder
 from fastapi.middleware.cors import CORSMiddleware
-from fastapi.responses import FileResponse
+from fastapi.responses import FileResponse, JSONResponse
+from starlette.exceptions import HTTPException as StarletteHTTPException
 
 from . import db, state
+from .errors import default_code
+from .i18n import LangMiddleware
 from .routers import auth as auth_router
 from .routers import ai as ai_router
 from .routers import kitchen, menu, orders, purchasing, reports, stock, tables
@@ -28,12 +33,27 @@ async def lifespan(app: FastAPI):
 
 
 app = FastAPI(title="Cafe Order & Stock API", lifespan=lifespan)
+app.add_middleware(LangMiddleware)
 app.add_middleware(CORSMiddleware, allow_origins=["http://localhost:5173", "http://127.0.0.1:5173"],
                    allow_credentials=True, allow_methods=["*"], allow_headers=["*"])
 
 for r in (auth_router.router, menu.router, orders.router, kitchen.router, stock.router, reports.router, ai_router.router,
           tables.router, purchasing.router):
     app.include_router(r, prefix="/api")
+
+
+@app.exception_handler(StarletteHTTPException)
+async def http_error(_: Request, exc: StarletteHTTPException):
+    """Every error body: {detail (English), code (stable), params?}."""
+    body = {"detail": exc.detail, "code": getattr(exc, "code", None) or default_code(exc.status_code)}
+    if getattr(exc, "params", None):
+        body["params"] = jsonable_encoder(exc.params)
+    return JSONResponse(body, status_code=exc.status_code, headers=getattr(exc, "headers", None))
+
+
+@app.exception_handler(RequestValidationError)
+async def validation_error(_: Request, exc: RequestValidationError):
+    return JSONResponse({"detail": jsonable_encoder(exc.errors()), "code": "validation_error"}, status_code=422)
 
 
 @app.get("/api/health")

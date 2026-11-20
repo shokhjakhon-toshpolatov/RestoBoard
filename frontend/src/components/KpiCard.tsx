@@ -2,9 +2,10 @@ import type { ReactNode } from 'react'
 import { TrendingDown, TrendingUp } from 'lucide-react'
 import Sparkbars from './charts/Sparkbars'
 import { Skeleton } from './ui'
+import { t } from '../i18n'
 
 export function TrendPill({ pct }: { pct: number | null | undefined }) {
-  if (pct === null || pct === undefined) return <span className="kpi-trend flat">n/a</span>
+  if (pct === null || pct === undefined) return <span className="kpi-trend flat">{t('shell:kpi.na')}</span>
   const up = pct >= 0
   return <span className={`kpi-trend ${up ? 'up' : 'down'}`}>{up ? '+' : '-'}{Math.abs(pct).toFixed(2)}%{up ? <TrendingUp /> : <TrendingDown />}</span>
 }

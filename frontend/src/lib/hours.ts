@@ -1,9 +1,10 @@
 import type { OpeningHours } from '../api'
+import { t } from '../i18n'
 
 const KEYS = ['sun', 'mon', 'tue', 'wed', 'thu', 'fri', 'sat']
 const FULL = ['sunday', 'monday', 'tuesday', 'wednesday', 'thursday', 'friday', 'saturday']
 export const DAY_KEYS = ['mon', 'tue', 'wed', 'thu', 'fri', 'sat', 'sun']
-export const DAY_NAMES: Record<string, string> = { mon: 'Monday', tue: 'Tuesday', wed: 'Wednesday', thu: 'Thursday', fri: 'Friday', sat: 'Saturday', sun: 'Sunday' }
+export const dayName = (k: string) => t(`common:days.${k}`)
 
 export function hoursFor(h: OpeningHours | undefined, d: Date) {
   if (!h) return null
@@ -14,7 +15,7 @@ export function hoursFor(h: OpeningHours | undefined, d: Date) {
 }
 export function todayLabel(h: OpeningHours | undefined): string {
   const v = hoursFor(h, new Date())
-  return v ? `Open today ${v.open} to ${v.close}` : 'Closed today'
+  return v ? t('customer:online.openToday', { open: v.open, close: v.close }) : t('customer:online.closedToday')
 }
 export function toMin(s: string): number { const [a, b] = s.split(':').map(Number); return a * 60 + (b || 0) }
 

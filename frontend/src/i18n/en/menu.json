@@ -1,0 +1,60 @@
+{
+  "title": "Menu",
+  "newDish": "New dish",
+  "editDish": "Edit {{name}}",
+  "dishes": "Dishes",
+  "none": "No dishes yet",
+  "editKebab": "Edit dish & recipe",
+  "col": {
+    "dish": "Dish",
+    "category": "Category",
+    "price": "Price",
+    "cost": "Cost",
+    "margin": "Margin",
+    "foodCost": "Food cost",
+    "portions": "Portions",
+    "status": "Status"
+  },
+  "filter": {
+    "onMenu": "On menu",
+    "soldOut": "Sold out",
+    "hidden": "Hidden"
+  },
+  "f": {
+    "name": "Name",
+    "description": "Description",
+    "price": "Price ({{cur}})",
+    "category": "Category",
+    "image": "Image URL",
+    "visibility": "Visibility",
+    "shown": "Shown on menu",
+    "hiddenOpt": "Hidden",
+    "prep": "Prep time (minutes)",
+    "prepHint": "Shown to guests as ~N min and used for ready-time estimates"
+  },
+  "cost": {
+    "plate": "Plate cost",
+    "margin": "Margin",
+    "foodCost": "Food cost"
+  },
+  "recipe": {
+    "title": "Recipe, per portion",
+    "add": "Ingredient",
+    "none": "No ingredients. Without a recipe this dish never uses stock.",
+    "choose": "Choose ingredient",
+    "ingredient": "Ingredient",
+    "qty": "Quantity",
+    "qtyPh": "qty",
+    "remove": "Remove"
+  },
+  "saved": "Dish saved",
+  "statusHidden": "Hidden",
+  "statusSold": "Sold out",
+  "statusOn": "On menu",
+  "categories": {
+    "btn": "Categories",
+    "title": "Category names",
+    "saved": "Categories saved",
+    "hint": "English is the default name. Add Uzbek and Russian names for guests who use those languages."
+  }
+}

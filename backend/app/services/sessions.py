@@ -6,6 +6,8 @@ from decimal import Decimal
 
 from fastapi import HTTPException
 
+from ..errors import ApiError
+
 from . import orders as osvc
 
 SESSION_COLS = "session_id AS id, table_no, status, opened_at, closed_at, waiter_called_at, bill_requested_at"
@@ -43,14 +45,14 @@ def detail(conn, session: dict, public: bool = True) -> dict:
 def get_by_qr(conn, qr_token: str) -> dict:
     t = conn.execute("SELECT table_no, label FROM dining_tables WHERE qr_token = %s", (qr_token,)).fetchone()
     if t is None:
-        raise HTTPException(404, "Unknown table code")
+        raise ApiError(404, "unknown_table_code", "Unknown table code")
     return t
 
 
 def request_bill(conn, table_no: int) -> dict:
     s = open_session(conn, table_no, create=False)
     if s is None:
-        raise HTTPException(409, "There is no open tab for this table")
+        raise ApiError(409, "no_open_tab", "There is no open tab for this table")
     if s["status"] == "open":
         conn.execute("UPDATE table_sessions SET status = 'bill_requested', bill_requested_at = now() WHERE session_id = %s",
                      (s["id"],))
@@ -68,20 +70,21 @@ def ack_waiter(conn, session_id: int) -> dict:
     row = conn.execute(f"UPDATE table_sessions SET waiter_called_at = NULL WHERE session_id = %s AND status <> 'closed' "
                        f"RETURNING {SESSION_COLS}", (session_id,)).fetchone()
     if row is None:
-        raise HTTPException(404, "Open table session not found")
+        raise ApiError(404, "session_not_found", "Open table session not found")
     return row
 
 
 def pay(conn, session_id: int, method: str) -> dict:
     s = conn.execute(f"SELECT {SESSION_COLS} FROM table_sessions WHERE session_id = %s FOR UPDATE", (session_id,)).fetchone()
     if s is None:
-        raise HTTPException(404, "Table session not found")
+        raise ApiError(404, "session_not_found", "Table session not found")
     if s["status"] == "closed":
-        raise HTTPException(409, "This tab is already closed")
+        raise ApiError(409, "tab_closed", "This tab is already closed")
     rows = osvc.fetch_orders(conn, "o.session_id = %s AND o.status <> 'cancelled'", (session_id,))
     busy = [o["id"] for o in rows if o["status"] != "served"]
     if busy:
-        raise HTTPException(409, "Orders still in progress: " + ", ".join(f"#{i}" for i in busy))
+        raise ApiError(409, "orders_in_progress", "Orders still in progress: " + ", ".join(f"#{i}" for i in busy),
+                       orders=", ".join(f"#{i}" for i in busy))
     to_pay = [o for o in rows if not o["paid"]]
     for o in to_pay:
         osvc.pay(conn, o["id"], method)

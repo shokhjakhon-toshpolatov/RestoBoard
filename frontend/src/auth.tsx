@@ -1,9 +1,10 @@
-import { createContext, useContext } from 'react'
+import { createContext, useContext, useEffect } from 'react'
 import type { ReactNode } from 'react'
 import { useQuery, useQueryClient } from '@tanstack/react-query'
 import { Navigate } from 'react-router-dom'
 import { Auth, hasSessionHint, setSessionHint } from './api'
 import type { Role, User } from './api'
+import { currentLang, setLang, t } from './i18n'
 
 interface AuthState { user: User | null; loading: boolean; refresh: () => void; logout: () => Promise<void> }
 const Ctx = createContext<AuthState>({ user: null, loading: true, refresh: () => {}, logout: async () => {} })
@@ -12,6 +13,13 @@ export const useAuth = () => useContext(Ctx)
 export function AuthProvider({ children }: { children: ReactNode }) {
   const qc = useQueryClient()
   const q = useQuery({ queryKey: ['me'], queryFn: () => hasSessionHint() ? Auth.me().then(r => r.user).catch(() => { setSessionHint(false); return null }) : Promise.resolve(null), staleTime: 60_000, retry: false })
+  const u = q.data
+  // a saved account language wins over the browser's; accounts without one adopt the current language
+  useEffect(() => {
+    if (!u) return
+    if (u.locale && u.locale !== currentLang()) { void setLang(u.locale).then(() => qc.invalidateQueries()) }
+    else if (!u.locale) void Auth.setLocale(currentLang()).catch(() => {})
+  }, [u?.id]) // eslint-disable-line react-hooks/exhaustive-deps
   const value: AuthState = {
     user: q.data ?? null,
     loading: q.isLoading,
@@ -25,7 +33,7 @@ export function homeFor(role: Role): string { return role === 'manager' ? '/mana
 
 export function RequireRole({ roles, children }: { roles: Role[]; children: ReactNode }) {
   const { user, loading } = useAuth()
-  if (loading) return <div className="state">Loading</div>
+  if (loading) return <div className="state">{t('common:loading')}</div>
   if (!user || !roles.includes(user.role)) return <Navigate to="/login" replace />
   return <>{children}</>
 }

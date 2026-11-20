@@ -3,6 +3,7 @@ import type { ButtonHTMLAttributes, InputHTMLAttributes, ReactNode, TextareaHTML
 import { Checkbox } from './controls'
 export * from './controls'
 import { AlertCircle, ArrowUpDown, Filter, Inbox, MoreHorizontal, Search, UtensilsCrossed, X } from 'lucide-react'
+import { t } from '../../i18n'
 
 export function Button({ variant, size, block, className = '', ...p }: ButtonHTMLAttributes<HTMLButtonElement> & { variant?: 'primary' | 'danger' | 'ghost'; size?: 'sm' | 'lg'; block?: boolean }) {
   const c = ['btn', variant && `btn-${variant}`, size && `btn-${size}`, block && 'btn-block', className].filter(Boolean).join(' ')
@@ -23,7 +24,7 @@ export function Field({ label, hint, error, children }: { label: string; hint?: 
 }
 export const Input = (p: InputHTMLAttributes<HTMLInputElement>) => <input {...p} className={`input ${p.className ?? ''}`} />
 export const Textarea = (p: TextareaHTMLAttributes<HTMLTextAreaElement>) => <textarea {...p} className={`textarea ${p.className ?? ''}`} />
-export const SearchInput = ({ value, onChange, placeholder = 'Search' }: { value: string; onChange: (v: string) => void; placeholder?: string }) => (
+export const SearchInput = ({ value, onChange, placeholder = t('common:ui.search') }: { value: string; onChange: (v: string) => void; placeholder?: string }) => (
   <div className="search-box"><Search /><input className="input" value={value} placeholder={placeholder} aria-label={placeholder} onChange={e => onChange(e.target.value)} /></div>
 )
 
@@ -51,7 +52,7 @@ export function Drawer({ title, onClose, children, footer, wide }: { title: stri
     <>
       <div className="overlay" onClick={onClose} />
       <aside className={`drawer${wide ? ' wide' : ''}`} role="dialog" aria-label={title}>
-        <div className="drawer-h"><h2>{title}</h2><IconButton className="sm flat" onClick={onClose} aria-label="Close"><X /></IconButton></div>
+        <div className="drawer-h"><h2>{title}</h2><IconButton className="sm flat" onClick={onClose} aria-label={t('common:actions.close')}><X /></IconButton></div>
         <div className="drawer-b">{children}</div>
         {footer && <div className="drawer-f">{footer}</div>}
       </aside>
@@ -68,7 +69,7 @@ export function Modal({ title, onClose, children, footer, wide }: { title: strin
     <>
       <div className="overlay" onClick={onClose} />
       <div className={`modal${wide ? ' wide' : ''}`} role="dialog" aria-label={title}>
-        <div className="modal-h"><h2>{title}</h2><IconButton className="sm flat" onClick={onClose} aria-label="Close"><X /></IconButton></div>
+        <div className="modal-h"><h2>{title}</h2><IconButton className="sm flat" onClick={onClose} aria-label={t('common:actions.close')}><X /></IconButton></div>
         <div className="modal-b">{children}</div>
         {footer && <div className="modal-f">{footer}</div>}
       </div>
@@ -97,7 +98,7 @@ export function Popover({ trigger, children, align, up }: { trigger: (open: bool
 }
 export function Kebab({ items }: { items: { label: string; onClick: () => void; danger?: boolean }[] }) {
   return (
-    <Popover trigger={(_, t) => <IconButton className="sm flat" aria-label="Row actions" onClick={e => { e.stopPropagation(); t() }}><MoreHorizontal /></IconButton>}>
+    <Popover trigger={(_, tg) => <IconButton className="sm flat" aria-label={t('common:table.rowActions')} onClick={e => { e.stopPropagation(); tg() }}><MoreHorizontal /></IconButton>}>
       {close => items.map(i => <button key={i.label} className={i.danger ? 'red' : ''} onClick={e => { e.stopPropagation(); close(); i.onClick() }}>{i.label}</button>)}
     </Popover>
   )
@@ -105,7 +106,7 @@ export function Kebab({ items }: { items: { label: string; onClick: () => void; 
 
 export interface Column<T> { key: string; header: string; num?: boolean; render: (row: T) => ReactNode; width?: string; sort?: (row: T) => string | number }
 export interface FilterOption<T> { label: string; test: (row: T) => boolean }
-export function DataTable<T>({ rows, columns, rowKey, loading, error, empty = 'Nothing here yet', onRowClick, onRetry, title, actions, search, filters, checkboxes, kebab, footer, compact }: {
+export function DataTable<T>({ rows, columns, rowKey, loading, error, empty = t('common:table.nothing'), onRowClick, onRetry, title, actions, search, filters, checkboxes, kebab, footer, compact }: {
   rows: T[] | undefined; columns: Column<T>[]; rowKey: (r: T) => string | number
   loading?: boolean; error?: Error | null; empty?: string; onRowClick?: (r: T) => void; onRetry?: () => void
   title?: string; actions?: ReactNode; search?: (r: T) => string; filters?: FilterOption<T>[]; checkboxes?: boolean
@@ -125,14 +126,14 @@ export function DataTable<T>({ rows, columns, rowKey, loading, error, empty = 'N
   const hasBar = !!(title || actions || search || filters || sortable.length)
   const allSel = shown.length > 0 && shown.every(r => sel.has(rowKey(r)))
   let body: ReactNode
-  if (error) body = <EmptyState error text={error.message} action={onRetry && <Button size="sm" onClick={onRetry}>Retry</Button>} />
+  if (error) body = <EmptyState error text={error.message} action={onRetry && <Button size="sm" onClick={onRetry}>{t('common:actions.retry')}</Button>} />
   else if (loading || !rows) body = <div className="stack" style={{ padding: '4px 20px 20px' }}>{[0, 1, 2, 3, 4].map(i => <Skeleton key={i} h={20} w={`${96 - i * 6}%`} />)}</div>
-  else if (!shown.length) body = <EmptyState text={q || fi >= 0 ? 'No results match your search' : empty} />
+  else if (!shown.length) body = <EmptyState text={q || fi >= 0 ? t('common:table.noResults') : empty} />
   else body = (
     <div className="tbl-wrap">
       <table className={`tbl${compact ? ' compact' : ''}`}>
         <thead><tr>
-          {checkboxes && <th className="chk"><Checkbox checked={allSel} aria-label="Select all" onChange={() => setSel(allSel ? new Set() : new Set(shown.map(rowKey)))} /></th>}
+          {checkboxes && <th className="chk"><Checkbox checked={allSel} aria-label={t('common:table.selectAll')} onChange={() => setSel(allSel ? new Set() : new Set(shown.map(rowKey)))} /></th>}
           {columns.map(c => <th key={c.key} className={`${c.num ? 'num' : ''} ${c.sort ? 'sortable' : ''}`} style={{ width: c.width }} onClick={c.sort ? () => { if (sk === c.key) setDir(d => (d === 1 ? -1 : 1)); else { setSk(c.key); setDir(1) } } : undefined}>{c.header}{sk === c.key ? (dir === 1 ? ' ↑' : ' ↓') : ''}</th>)}
           {kebab && <th className="act" />}
         </tr></thead>
@@ -141,7 +142,7 @@ export function DataTable<T>({ rows, columns, rowKey, loading, error, empty = 'N
             const k = rowKey(r)
             return (
               <tr key={k} className={`${onRowClick ? 'click' : ''} ${sel.has(k) ? 'sel' : ''}`} onClick={onRowClick ? () => onRowClick(r) : undefined}>
-                {checkboxes && <td className="chk" onClick={e => e.stopPropagation()}><Checkbox aria-label="Select row" checked={sel.has(k)} onChange={() => setSel(s => { const n = new Set(s); if (n.has(k)) n.delete(k); else n.add(k); return n })} /></td>}
+                {checkboxes && <td className="chk" onClick={e => e.stopPropagation()}><Checkbox aria-label={t('common:table.selectRow')} checked={sel.has(k)} onChange={() => setSel(s => { const n = new Set(s); if (n.has(k)) n.delete(k); else n.add(k); return n })} /></td>}
                 {columns.map(c => <td key={c.key} className={c.num ? 'num' : ''}>{c.render(r)}</td>)}
                 {kebab && <td className="act"><Kebab items={kebab(r)} /></td>}
               </tr>
@@ -160,15 +161,15 @@ export function DataTable<T>({ rows, columns, rowKey, loading, error, empty = 'N
           {actions}
           {search && <SearchInput value={q} onChange={setQ} />}
           {filters && (
-            <Popover trigger={(_, t) => <Button onClick={t}><Filter />{fi >= 0 ? filters[fi].label : 'Filter'}</Button>}>
+            <Popover trigger={(_, tg) => <Button onClick={tg}><Filter />{fi >= 0 ? filters[fi].label : t('common:table.filter')}</Button>}>
               {close => <>
-                <button onClick={() => { setFi(-1); close() }}>All</button>
+                <button onClick={() => { setFi(-1); close() }}>{t('common:actions.all')}</button>
                 {filters.map((f, i) => <button key={f.label} onClick={() => { setFi(i); close() }}>{f.label}</button>)}
               </>}
             </Popover>
           )}
           {sortable.length > 0 && (
-            <Popover trigger={(_, t) => <Button onClick={t}><ArrowUpDown />Sort by</Button>}>
+            <Popover trigger={(_, tg) => <Button onClick={tg}><ArrowUpDown />{t('common:table.sortBy')}</Button>}>
               {close => <>{sortable.map(c => <button key={c.key} onClick={() => { if (sk === c.key) setDir(d => (d === 1 ? -1 : 1)); else { setSk(c.key); setDir(1) } close() }}>{c.header}{sk === c.key ? (dir === 1 ? ' ↑' : ' ↓') : ''}</button>)}</>}
             </Popover>
           )}
@@ -181,7 +182,7 @@ export function DataTable<T>({ rows, columns, rowKey, loading, error, empty = 'N
 }
 
 export function QueryState({ loading, error, onRetry, children }: { loading?: boolean; error?: Error | null; onRetry?: () => void; children: ReactNode }) {
-  if (error) return <EmptyState error text={error.message} action={onRetry && <Button size="sm" onClick={onRetry}>Retry</Button>} />
+  if (error) return <EmptyState error text={error.message} action={onRetry && <Button size="sm" onClick={onRetry}>{t('common:actions.retry')}</Button>} />
   if (loading) return <div className="stack" style={{ padding: 20 }}>{[0, 1, 2].map(i => <Skeleton key={i} h={20} w={`${90 - i * 15}%`} />)}</div>
   return <>{children}</>
 }

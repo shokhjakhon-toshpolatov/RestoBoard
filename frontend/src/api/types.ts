@@ -1,10 +1,12 @@
 export type Role = 'manager' | 'kitchen' | 'customer'
-export interface User { id: number; name: string; role: Role }
+export interface User { id: number; name: string; role: Role; locale?: 'uz' | 'ru' | 'en' | null }
 export type Channel = 'dine_in' | 'pickup' | 'delivery'
 export type OrderStatus = 'pending' | 'accepted' | 'preparing' | 'ready' | 'out_for_delivery' | 'served' | 'cancelled'
 
+/** {uz: {name, description}, ru: {...}} overrides; English lives in the base fields. */
+export type Translations = Partial<Record<'uz' | 'ru', Partial<Record<'name' | 'description', string>>>>
 export type Station = 'hot' | 'cold' | 'bar'
-export interface Category { id: number; name: string; station?: string | null; sort_order?: number }
+export interface Category { id: number; name: string; name_en?: string; translations?: Translations; station?: string | null; sort_order?: number }
 export interface MenuItem {
   id: number; name: string; description: string | null; price: number
   category_id: number | null; image_url: string | null; available_portions: number; active: boolean
@@ -60,14 +62,14 @@ export interface PlaceOrderBody {
 export interface PlaceOrderResult { order_id: number; guest_token: string; status: OrderStatus; total: number; channel?: Channel; delivery_fee?: number }
 
 export interface Ingredient {
-  id: number; name: string; unit: string; low_level: number
+  id: number; name: string; name_en?: string; translations?: Translations; unit: string; low_level: number
   on_hand: number; reserved: number; available: number; is_low: boolean
   purchase_unit?: string | null; purchase_unit_factor?: number; default_supplier_id?: number | null; default_supplier_name?: string | null; unit_cost?: number | null
 }
 export interface Batch { id: number; ingredient_id: number; ingredient_name?: string; received_qty: number; remaining_qty?: number; on_hand?: number; expires_on: string; received_at?: string; unit_cost?: number | null; po_id?: number | null }
 export interface Movement { id: number; ingredient_id: number; ingredient_name?: string; batch_id?: number | null; on_hand_delta: number; reserved_delta: number; reason: string; note?: string | null; order_id?: number | null; created_at: string }
 export interface RecipeLine { ingredient_id: number; qty: number }
-export interface AdminMenuItem extends MenuItem { recipe?: RecipeLine[]; cost?: number; margin?: number; food_cost_pct?: number | null }
+export interface AdminMenuItem extends MenuItem { name_en?: string; description_en?: string; translations?: Translations; recipe?: RecipeLine[]; cost?: number; margin?: number; food_cost_pct?: number | null }
 export interface DiningTable { table_no: number; label: string; qr_token: string }
 
 export interface TopDish { name: string; qty: number; revenue: number }

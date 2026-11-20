@@ -1,0 +1,34 @@
+import { Check, Globe } from 'lucide-react'
+import { useQueryClient } from '@tanstack/react-query'
+import { Popover } from '../components/ui'
+import { Auth } from '../api'
+import { useAuth } from '../auth'
+import { LANGS, LANG_NAME, LANG_SHORT, setLang, t, useLang } from './index'
+import type { Lang } from './index'
+
+/** Custom language dropdown ("O'z / Ру / En"). Persists to localStorage and, when signed in, to the account. */
+export default function LangSwitcher({ align }: { align?: 'left' }) {
+  const lang = useLang()
+  const qc = useQueryClient()
+  const { user } = useAuth()
+  const pick = async (l: Lang) => {
+    if (l === lang) return
+    await setLang(l)
+    void qc.invalidateQueries()                      // refetch lists in the new language
+    if (user) void Auth.setLocale(l).catch(() => {})
+  }
+  return (
+    <Popover align={align} trigger={(open, tg) => (
+      <button type="button" className="btn btn-sm lang-btn" onClick={tg} aria-haspopup="listbox" aria-expanded={open} aria-label={t('common:language.label')} title={t('common:language.label')}>
+        <Globe />{LANG_SHORT[lang]}
+      </button>
+    )}>
+      {close => <>
+        <div className="ph">{t('common:language.label')}</div>
+        {LANGS.map(l => <button key={l} type="button" role="option" aria-selected={l === lang} className={l === lang ? 'on' : ''} onClick={() => { close(); void pick(l) }}>
+          <b style={{ width: 22 }}>{LANG_SHORT[l]}</b>{LANG_NAME[l]}{l === lang && <Check style={{ marginLeft: 'auto' }} />}
+        </button>)}
+      </>}
+    </Popover>
+  )
+}

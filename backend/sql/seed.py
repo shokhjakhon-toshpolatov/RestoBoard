@@ -27,6 +27,7 @@ sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
 from app import auth  # noqa: E402
 from app.services import orders as osvc  # noqa: E402
 from app.services import purchasing as psvc  # noqa: E402
+import seed_i18n  # noqa: E402  (sql/ is on sys.path when run as a script)
 
 TZ = ZoneInfo("Asia/Tashkent")
 SEED = 42
@@ -345,7 +346,7 @@ def profile_fraction(until: float) -> float:
 def seed(conn, small: bool) -> dict:
     rng = random.Random(SEED)
     cur = conn.cursor()
-    cur.execute("TRUNCATE stock_count_lines, stock_counts, purchase_order_lines, purchase_orders, table_sessions, suppliers, "
+    cur.execute("TRUNCATE translations, stock_count_lines, stock_counts, purchase_order_lines, purchase_orders, table_sessions, suppliers, "
                 "stock_movements, stock_batches, order_items, orders, recipe_ingredients, ingredients, "
                 "menu_items, categories, dining_tables, cafe_settings, users RESTART IDENTITY CASCADE")
 
@@ -391,6 +392,8 @@ def seed(conn, small: bool) -> dict:
         dish_ids.append(mid)
         for iname, q in recipe:
             cur.execute("INSERT INTO recipe_ingredients (menu_id, ingredient_id, qty) VALUES (%s,%s,%s)", (mid, ing[iname]["id"], q))
+    # uz / ru names + descriptions for the hand-written demo data (bulk-generated rows fall back to English)
+    seed_i18n.apply(conn, cat_id, ing, {d[0]: dish_ids[n] for n, d in enumerate(DISHES)})
 
     # batches (demo) ----------------------------------------------------------------------------
     def add_batch(iid: int, qty, expires_in: int, received_ago: int) -> None:

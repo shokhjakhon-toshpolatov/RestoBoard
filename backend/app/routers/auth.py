@@ -1,6 +1,9 @@
+from typing import Literal
+
 from fastapi import APIRouter, Depends, HTTPException, Response
 from pydantic import BaseModel, EmailStr, Field
 
+from ..errors import ApiError
 from .. import auth, db
 from ..services import orders as osvc
 from .orders import public_view
@@ -17,10 +20,15 @@ class RegisterIn(BaseModel):
     name: str = Field(min_length=1, max_length=80)
     email: EmailStr
     password: str = Field(min_length=6, max_length=72)
+    locale: Literal["en", "uz", "ru"] | None = None
+
+
+class LocaleIn(BaseModel):
+    locale: Literal["en", "uz", "ru"]
 
 
 def _pub(u: dict) -> dict:
-    return {"id": u["user_id"], "name": u["name"], "role": u["role"]}
+    return {"id": u["user_id"], "name": u["name"], "role": u["role"], "locale": u.get("locale")}
 
 
 def _set_cookie(resp: Response, user: dict) -> None:
@@ -33,7 +41,7 @@ def login(body: LoginIn, resp: Response):
     with db.tx() as conn:
         u = conn.execute("SELECT * FROM users WHERE lower(email) = lower(%s)", (body.email.strip(),)).fetchone()
     if u is None or not auth.verify_password(body.password, u["password_hash"]):
-        raise HTTPException(401, "Wrong email or password")
+        raise ApiError(401, "invalid_credentials", "Wrong email or password")
     _set_cookie(resp, u)
     return {"user": _pub(u)}
 
@@ -42,9 +50,10 @@ def login(body: LoginIn, resp: Response):
 def register(body: RegisterIn, resp: Response):
     with db.tx() as conn:
         if conn.execute("SELECT 1 FROM users WHERE lower(email) = lower(%s)", (body.email,)).fetchone():
-            raise HTTPException(409, "An account with this email already exists")
-        u = conn.execute("INSERT INTO users (name, email, password_hash, role) VALUES (%s,%s,%s,'customer') "
-                         "RETURNING *", (body.name.strip(), body.email.lower(), auth.hash_password(body.password))).fetchone()
+            raise ApiError(409, "email_taken", "An account with this email already exists")
+        u = conn.execute("INSERT INTO users (name, email, password_hash, role, locale) VALUES (%s,%s,%s,'customer',%s) "
+                         "RETURNING *", (body.name.strip(), body.email.lower(), auth.hash_password(body.password),
+                                         body.locale)).fetchone()
     _set_cookie(resp, u)
     return {"user": _pub(u)}
 
@@ -53,6 +62,14 @@ def register(body: RegisterIn, resp: Response):
 def logout(resp: Response):
     resp.delete_cookie(auth.COOKIE, path="/")
     return {"ok": True}
+
+
+@router.put("/auth/locale")
+def set_locale(body: LocaleIn, user: dict = Depends(auth.current_user)):
+    """Remember the signed-in user's preferred UI language."""
+    with db.tx() as conn:
+        conn.execute("UPDATE users SET locale = %s WHERE user_id = %s", (body.locale, user["user_id"]))
+    return {"user": _pub({**user, "locale": body.locale})}
 
 
 @router.get("/auth/me")

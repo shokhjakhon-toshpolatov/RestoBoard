@@ -1,0 +1,149 @@
+{
+  "app": {
+    "name": "Kafe",
+    "title": "Kafe buyurtmalari va ombor boshqaruvi"
+  },
+  "loading": "Yuklanmoqda",
+  "language": {
+    "label": "Til"
+  },
+  "theme": {
+    "menuTitle": "Ko'rinish",
+    "toggle": "Mavzu",
+    "system": "Tizim",
+    "light": "Yorug'",
+    "dark": "Qorong'i"
+  },
+  "greeting": {
+    "morning": "Xayrli tong",
+    "afternoon": "Xayrli kun",
+    "evening": "Xayrli kech"
+  },
+  "time": {
+    "justNow": "hozirgina"
+  },
+  "status": {
+    "pending": "Kutilmoqda",
+    "accepted": "Navbatda",
+    "preparing": "Tayyorlanmoqda",
+    "ready": "Tayyor",
+    "out_for_delivery": "Yetkazilmoqda",
+    "served": "Yakunlangan",
+    "cancelled": "Bekor qilingan"
+  },
+  "channel": {
+    "dine_in": "Zalda",
+    "pickup": "Olib ketish",
+    "delivery": "Yetkazib berish"
+  },
+  "po": {
+    "draft": "Qoralama",
+    "sent": "Yuborilgan",
+    "partially_received": "Qisman qabul qilingan",
+    "received": "Qabul qilingan",
+    "cancelled": "Bekor qilingan"
+  },
+  "actions": {
+    "save": "Saqlash",
+    "saving": "Saqlanmoqda",
+    "cancel": "Bekor qilish",
+    "close": "Yopish",
+    "retry": "Qayta urinish",
+    "tryAgain": "Qayta urinib ko'rish",
+    "delete": "O'chirish",
+    "edit": "Tahrirlash",
+    "create": "Yaratish",
+    "back": "Orqaga",
+    "done": "Tayyor",
+    "view": "Ko'rish",
+    "viewAll": "Hammasini ko'rish",
+    "all": "Hammasi",
+    "none": "Yo'q",
+    "refresh": "Yangilash",
+    "print": "Chop etish",
+    "send": "Yuborish",
+    "keep": "Qoldirish",
+    "menu": "Menyu",
+    "guest": "Mehmon",
+    "optional": "Ixtiyoriy"
+  },
+  "table": {
+    "nothing": "Hozircha hech narsa yo'q",
+    "noResults": "Qidiruv bo'yicha hech narsa topilmadi",
+    "filter": "Filtr",
+    "sortBy": "Saralash",
+    "selectAll": "Hammasini tanlash",
+    "selectRow": "Qatorni tanlash",
+    "rowActions": "Qator amallari"
+  },
+  "ui": {
+    "search": "Qidirish",
+    "searchOptions": "Variantlarni qidirish",
+    "select": "Tanlang",
+    "noMatches": "Hech narsa topilmadi",
+    "selectDate": "Sanani tanlang",
+    "chooseDate": "Sanani tanlash",
+    "chooseRange": "Sana oralig'ini tanlash",
+    "selectRange": "Oraliqni tanlang",
+    "today": "Bugun",
+    "clear": "Tozalash",
+    "prevMonth": "Oldingi oy",
+    "nextMonth": "Keyingi oy",
+    "last7": "Oxirgi 7 kun",
+    "last30": "Oxirgi 30 kun",
+    "last90": "Oxirgi 90 kun",
+    "pickEnd": "Tugash sanasini tanlang",
+    "selectTime": "Vaqtni tanlang",
+    "decrease": "Kamaytirish",
+    "increase": "Ko'paytirish"
+  },
+  "tags": {
+    "info": "Parhez va allergenlar haqida ma'lumot",
+    "contains": "Tarkibida: {{tag}}",
+    "gluten": "Gluten",
+    "dairy": "Sut mahsulotlari",
+    "nuts": "Yong'oqlar",
+    "egg": "Tuxum",
+    "soy": "Soya",
+    "fish": "Baliq",
+    "shellfish": "Dengiz mahsulotlari",
+    "sesame": "Kunjut",
+    "vegetarian": "Vegetarian",
+    "vegan": "Vegan",
+    "spicy": "Achchiq",
+    "halal": "Halol",
+    "dietary": "Parhez",
+    "allergens": "Allergenlar"
+  },
+  "state": {
+    "error": "Xatolik yuz berdi"
+  },
+  "days": {
+    "mon": "Dushanba",
+    "tue": "Seshanba",
+    "wed": "Chorshanba",
+    "thu": "Payshanba",
+    "fri": "Juma",
+    "sat": "Shanba",
+    "sun": "Yakshanba"
+  },
+  "units": {
+    "min": "daq.",
+    "g": "g",
+    "ml": "ml",
+    "piece": "dona"
+  },
+  "tableN": "{{n}}-stol",
+  "payment": {
+    "online_mock": "Onlayn",
+    "cash": "Naqd",
+    "card": "Karta",
+    "paid": "To'langan",
+    "unpaid": "To'lanmagan"
+  },
+  "currency": "so'm",
+  "langTabs": {
+    "label": "Kontent tili",
+    "fallback": "Bo'sh qoldirilsa, inglizcha ko'rsatiladi"
+  }
+}

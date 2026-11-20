@@ -1,0 +1,17 @@
+/* Layout safety nets for longer translations (Russian / Uzbek). Kept separate from app.css. */
+.kpi-top { flex-wrap: wrap; row-gap: 6px; }
+.kpi-top .lbl { min-width: 0; flex: 1 1 auto; overflow-wrap: anywhere; }
+.chip-btn { flex-shrink: 0; white-space: nowrap; }
+.page-head { flex-wrap: wrap; row-gap: 10px; }
+.card-h { flex-wrap: wrap; row-gap: 8px; }
+.card-h > h2, .card-title { min-width: 0; }
+.segc { max-width: 100%; }
+.segc button { white-space: nowrap; }
+html[lang="ru"] .segc button, html[lang="uz"] .segc button { padding: 0 12px; }
+.st { white-space: nowrap; }
+.t-tag { max-width: 100%; }
+.lang-btn { gap: 6px; flex-shrink: 0; }
+.lang-btn svg { width: 16px; height: 16px; }
+.c-top .lang-btn { padding: 0 10px; }
+.nav .t, .nav-sec { overflow: hidden; text-overflow: ellipsis; }
+.k-filter { overflow-x: auto; }

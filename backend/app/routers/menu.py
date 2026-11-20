@@ -7,7 +7,9 @@ from fastapi import APIRouter, Depends, HTTPException
 from pydantic import BaseModel, Field
 from psycopg.types.json import Jsonb
 
+from ..errors import ApiError
 from .. import auth, db, state
+from ..i18n import (FIELDS, attach_admin_translations, current_lang, localize, save_translations)
 from ..services import costing
 from typing import Literal
 
@@ -29,18 +31,30 @@ def _with_margin(row: dict) -> dict:
 
 
 def _categories(conn) -> list[dict]:
-    return conn.execute("SELECT category_id AS id, name, station FROM categories ORDER BY sort_order, name").fetchall()
+    return localize(conn, conn.execute("SELECT category_id AS id, name, station FROM categories ORDER BY sort_order, name").fetchall(),
+                    "category")
+
+
+Translations = dict[str, dict[str, str]]
+
+
+def _lang_match(item: dict, q: str) -> bool:
+    """Localized-name search (the Trie only indexes the English names): any word of the name starts with q."""
+    ql = q.lower()
+    return any(w.startswith(ql) for w in item["name"].lower().replace("-", " ").split()) or item["name"].lower().startswith(ql)
 
 
 @router.get("/menu")
 def menu(q: str | None = None):
     with db.tx() as conn:
-        items = conn.execute(MENU_SQL + " WHERE m.active ORDER BY m.name").fetchall()
+        items = localize(conn, conn.execute(MENU_SQL + " WHERE m.active ORDER BY m.name").fetchall(), "menu_item",
+                         fields=("name", "description"))
         cats = _categories(conn)
     if q and q.strip():
         with state.lock:
             ids = set(state.menu_trie.prefix(q.strip()))
-        items = [i for i in items if i["id"] in ids]
+        translated = current_lang.get() != "en"
+        items = [i for i in items if i["id"] in ids or (translated and _lang_match(i, q.strip()))]
     order = {c["id"]: n for n, c in enumerate(cats)}
     items.sort(key=lambda i: (order.get(i["category_id"], 999), i["name"]))
     return {"categories": cats, "items": items}
@@ -51,7 +65,7 @@ def table_by_token(qr_token: str):
     with db.tx() as conn:
         row = conn.execute("SELECT table_no, label FROM dining_tables WHERE qr_token = %s", (qr_token,)).fetchone()
     if row is None:
-        raise HTTPException(404, "Unknown table code")
+        raise ApiError(404, "unknown_table_code", "Unknown table code")
     return row
 
 
@@ -95,22 +109,31 @@ class CategoryIn(BaseModel):
     name: str = Field(min_length=1, max_length=60)
     sort_order: int = 0
     station: str | None = Field(default=None, pattern=r"^[a-z][a-z_]{1,19}$")
+    translations: Translations | None = None        # {"uz": {"name": ...}, "ru": {...}}
 
+
+def _admin_categories(conn, where: str = "", params: tuple = ()) -> list[dict]:
+    rows = conn.execute("SELECT category_id AS id, name, sort_order, station FROM categories" + where +
+                        " ORDER BY sort_order, name", params).fetchall()
+    attach_admin_translations(conn, rows, "category")
+    return localize(conn, rows, "category")
 
 @router.get("/admin/categories", dependencies=[admin])
 def list_categories():
     with db.tx() as conn:
-        return conn.execute("SELECT category_id AS id, name, sort_order, station FROM categories ORDER BY sort_order, name").fetchall()
+        return _admin_categories(conn)
 
 
 @router.post("/admin/categories", status_code=201, dependencies=[admin])
 def create_category(b: CategoryIn):
     try:
         with db.tx() as conn:
-            return conn.execute("INSERT INTO categories (name, sort_order, station) VALUES (%s,%s,%s) "
-                                "RETURNING category_id AS id, name, sort_order, station", (b.name.strip(), b.sort_order, b.station)).fetchone()
+            cid = conn.execute("INSERT INTO categories (name, sort_order, station) VALUES (%s,%s,%s) RETURNING category_id",
+                               (b.name.strip(), b.sort_order, b.station)).fetchone()["category_id"]
+            save_translations(conn, "category", cid, b.translations)
+            return _admin_categories(conn, " WHERE category_id = %s", (cid,))[0]
     except pge.UniqueViolation:
-        raise HTTPException(409, "A category with this name already exists")
+        raise ApiError(409, "category_exists", "A category with this name already exists")
 
 
 @router.put("/admin/categories/{cid}", dependencies=[admin])
@@ -118,11 +141,14 @@ def update_category(cid: int, b: CategoryIn):
     try:
         with db.tx() as conn:
             row = conn.execute("UPDATE categories SET name=%s, sort_order=%s, station=%s WHERE category_id=%s "
-                               "RETURNING category_id AS id, name, sort_order, station", (b.name.strip(), b.sort_order, b.station, cid)).fetchone()
+                               "RETURNING category_id", (b.name.strip(), b.sort_order, b.station, cid)).fetchone()
+            if row is not None:
+                save_translations(conn, "category", cid, b.translations)
+                row = _admin_categories(conn, " WHERE category_id = %s", (cid,))[0]
     except pge.UniqueViolation:
-        raise HTTPException(409, "A category with this name already exists")
+        raise ApiError(409, "category_exists", "A category with this name already exists")
     if row is None:
-        raise HTTPException(404, "Category not found")
+        raise ApiError(404, "category_not_found", "Category not found")
     return row
 
 
@@ -131,10 +157,11 @@ def delete_category(cid: int):
     try:
         with db.tx() as conn:
             n = conn.execute("DELETE FROM categories WHERE category_id=%s", (cid,)).rowcount
+            conn.execute("DELETE FROM translations WHERE entity='category' AND entity_id=%s", (cid,))
     except pge.ForeignKeyViolation:
-        raise HTTPException(409, "Category still has dishes")
+        raise ApiError(409, "category_in_use", "Category still has dishes")
     if not n:
-        raise HTTPException(404, "Category not found")
+        raise ApiError(404, "category_not_found", "Category not found")
     return {"ok": True}
 
 
@@ -155,33 +182,37 @@ class MenuIn(BaseModel):
     dietary: list[Literal["vegetarian", "vegan", "spicy", "halal"]] = []
     prep_minutes: int = Field(default=10, ge=1, le=240)
     recipe: list[RecipeLine] | None = None
+    translations: Translations | None = None        # {"uz": {"name": ..., "description": ...}, "ru": {...}}
 
 
 def _recipe(conn, menu_id: int) -> list[dict]:
-    return conn.execute("SELECT ri.ingredient_id, i.name AS ingredient_name, i.unit, ri.qty FROM recipe_ingredients ri "
-                        "JOIN ingredients i USING (ingredient_id) WHERE ri.menu_id=%s ORDER BY i.name", (menu_id,)).fetchall()
+    return localize(conn, conn.execute("SELECT ri.ingredient_id, i.name AS ingredient_name, i.unit, ri.qty FROM recipe_ingredients ri "
+                                       "JOIN ingredients i USING (ingredient_id) WHERE ri.menu_id=%s ORDER BY i.name", (menu_id,)).fetchall(),
+                    "ingredient", id_key="ingredient_id", out_key={"name": "ingredient_name"})
 
 
 def _admin_item(conn, menu_id: int) -> dict:
     row = conn.execute(ADMIN_MENU_SQL + " WHERE m.menu_id=%s", (menu_id,)).fetchone()
     if row is None:
-        raise HTTPException(404, "Dish not found")
+        raise ApiError(404, "dish_not_found", "Dish not found")
     _with_margin(row)
     row["recipe"] = _recipe(conn, menu_id)
+    attach_admin_translations(conn, [row], "menu_item")
+    localize(conn, [row], "menu_item", fields=("name", "description"))
     return row
 
 
 def _set_recipe(conn, menu_id: int, lines: list[RecipeLine]) -> None:
     ids = [l.ingredient_id for l in lines]
     if len(set(ids)) != len(ids):
-        raise HTTPException(422, "Duplicate ingredient in recipe")
+        raise ApiError(422, "recipe_duplicate_ingredient", "Duplicate ingredient in recipe")
     conn.execute("DELETE FROM recipe_ingredients WHERE menu_id=%s", (menu_id,))
     try:
         with conn.cursor() as cur:
             cur.executemany("INSERT INTO recipe_ingredients (menu_id, ingredient_id, qty) VALUES (%s,%s,%s)",
                             [(menu_id, l.ingredient_id, l.qty) for l in lines])
     except pge.ForeignKeyViolation:
-        raise HTTPException(422, "Unknown ingredient in recipe")
+        raise ApiError(422, "unknown_ingredient", "Unknown ingredient in recipe")
 
 
 def _reindex() -> None:
@@ -193,12 +224,15 @@ def _reindex() -> None:
 def admin_menu():
     with db.tx() as conn:
         items = [_with_margin(r) for r in conn.execute(ADMIN_MENU_SQL + " ORDER BY m.name").fetchall()]
+        attach_admin_translations(conn, items, "menu_item")
+        localize(conn, items, "menu_item", fields=("name", "description"))
         recipes: dict[int, list] = {}
         for r in conn.execute("SELECT ri.menu_id, ri.ingredient_id, i.name AS ingredient_name, i.unit, ri.qty "
                               "FROM recipe_ingredients ri JOIN ingredients i USING (ingredient_id) ORDER BY i.name").fetchall():
             recipes.setdefault(r.pop("menu_id"), []).append(r)
         for it in items:
-            it["recipe"] = recipes.get(it["id"], [])
+            it["recipe"] = localize(conn, recipes.get(it["id"], []), "ingredient", id_key="ingredient_id",
+                                    out_key={"name": "ingredient_name"})
     return items
 
 
@@ -210,13 +244,14 @@ def create_menu(b: MenuIn):
                                "prep_minutes) VALUES (%s,%s,%s,%s,%s,%s,%s,%s,%s) RETURNING menu_id",
                                (b.name.strip(), b.description, b.price, b.category_id, b.image_url, b.active,
                                 list(b.allergens), list(b.dietary), b.prep_minutes)).fetchone()["menu_id"]
+            save_translations(conn, "menu_item", mid, b.translations)
             if b.recipe:
                 _set_recipe(conn, mid, b.recipe)
             out = _admin_item(conn, mid)
     except pge.UniqueViolation:
-        raise HTTPException(409, "A dish with this name already exists")
+        raise ApiError(409, "dish_exists", "A dish with this name already exists")
     except pge.ForeignKeyViolation:
-        raise HTTPException(422, "Unknown category")
+        raise ApiError(422, "unknown_category", "Unknown category")
     _reindex()
     return out
 
@@ -230,14 +265,15 @@ def update_menu(mid: int, b: MenuIn):
                              (b.name.strip(), b.description, b.price, b.category_id, b.image_url, b.active,
                               list(b.allergens), list(b.dietary), b.prep_minutes, mid)).rowcount
             if not n:
-                raise HTTPException(404, "Dish not found")
+                raise ApiError(404, "dish_not_found", "Dish not found")
+            save_translations(conn, "menu_item", mid, b.translations)
             if b.recipe is not None:
                 _set_recipe(conn, mid, b.recipe)
             out = _admin_item(conn, mid)
     except pge.UniqueViolation:
-        raise HTTPException(409, "A dish with this name already exists")
+        raise ApiError(409, "dish_exists", "A dish with this name already exists")
     except pge.ForeignKeyViolation:
-        raise HTTPException(422, "Unknown category")
+        raise ApiError(422, "unknown_category", "Unknown category")
     _reindex()
     return out
 
@@ -248,10 +284,11 @@ def delete_menu(mid: int):
         with db.tx() as conn:
             conn.execute("DELETE FROM recipe_ingredients WHERE menu_id=%s", (mid,))
             n = conn.execute("DELETE FROM menu_items WHERE menu_id=%s", (mid,)).rowcount
+            conn.execute("DELETE FROM translations WHERE entity='menu_item' AND entity_id=%s", (mid,))
     except pge.ForeignKeyViolation:
-        raise HTTPException(409, "Dish has been ordered before; deactivate it instead")
+        raise ApiError(409, "dish_has_orders", "Dish has been ordered before; deactivate it instead")
     if not n:
-        raise HTTPException(404, "Dish not found")
+        raise ApiError(404, "dish_not_found", "Dish not found")
     _reindex()
     return {"ok": True}
 
@@ -292,4 +329,4 @@ def create_table(b: TableIn):
                                 "RETURNING table_no, label, qr_token",
                                 (no, (b.label or f"Table {no}").strip(), secrets.token_urlsafe(9))).fetchone()
     except pge.UniqueViolation:
-        raise HTTPException(409, "This table already exists")
+        raise ApiError(409, "table_exists", "This table already exists")

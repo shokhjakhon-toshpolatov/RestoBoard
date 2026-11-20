@@ -6,6 +6,7 @@ import { Button, DishPlaceholder, EmptyState, Skeleton, Textarea } from '../ui'
 import { Public } from '../../api'
 import type { MenuItem } from '../../api'
 import { money } from '../../lib/format'
+import { t } from '../../i18n'
 import type { Cart } from './useCart'
 import { DishTags } from '../ops/tags'
 
@@ -32,12 +33,12 @@ export function cartTotals(cart: Cart, items: MenuItem[] | undefined) {
 }
 
 function Stepper({ qty, max, onChange, name }: { qty: number; max: number; onChange: (q: number) => void; name: string }) {
-  if (qty === 0) return <button className="add-btn" onClick={() => onChange(1)} aria-label={`Add ${name}`}><Plus /></button>
+  if (qty === 0) return <button className="add-btn" onClick={() => onChange(1)} aria-label={t('customer:menu.add', { name })}><Plus /></button>
   return (
     <div className="stepper">
-      <button onClick={() => onChange(qty - 1)} aria-label={`Remove one ${name}`}><Minus size={14} /></button>
+      <button onClick={() => onChange(qty - 1)} aria-label={t('customer:menu.removeOne', { name })}><Minus size={14} /></button>
       <span>{qty}</span>
-      <button onClick={() => onChange(qty + 1)} disabled={qty >= max} aria-label={`Add one ${name}`}><Plus size={14} /></button>
+      <button onClick={() => onChange(qty + 1)} disabled={qty >= max} aria-label={t('customer:menu.addOne', { name })}><Plus size={14} /></button>
     </div>
   )
 }
@@ -53,8 +54,8 @@ export function DishRow({ item, qty, onChange }: { item: MenuItem; qty: number; 
         <DishTags dietary={item.dietary} allergens={item.allergens} />
         <div className="foot">
           <span className="price">{money(item.price)}</span>
-          {!out && !!item.prep_minutes && <span className="eta"><Clock />~{item.prep_minutes} min</span>}
-          {out ? <span className="pill grey plain" style={{ marginLeft: 'auto' }}>Sold out</span> : item.available_portions <= 3 ? <span className="few">{item.available_portions} left</span> : null}
+          {!out && !!item.prep_minutes && <span className="eta"><Clock />{t('customer:menu.prep', { n: item.prep_minutes })}</span>}
+          {out ? <span className="pill grey plain" style={{ marginLeft: 'auto' }}>{t('customer:menu.soldOut')}</span> : item.available_portions <= 3 ? <span className="few">{t('customer:menu.left', { count: item.available_portions })}</span> : null}
           {!out && <Stepper qty={qty} max={item.available_portions} onChange={onChange} name={item.name} />}
         </div>
       </div>
@@ -82,7 +83,7 @@ export function MenuBrowser({ cart, cartAction, header }: {
     const items = (visible ?? []).filter(i => i.active)
     const out = cats.map(c => ({ c, items: items.filter(i => i.category_id === c.id) })).filter(g => g.items.length)
     const rest = items.filter(i => !cats.some(c => c.id === i.category_id))
-    if (rest.length) out.push({ c: { id: -1, name: 'Other' }, items: rest })
+    if (rest.length) out.push({ c: { id: -1, name: t('customer:menu.other') }, items: rest })
     return out
   }, [visible, cats])
 
@@ -105,20 +106,20 @@ export function MenuBrowser({ cart, cartAction, header }: {
       <div className="c-pad">
         <div className="c-search">
           <Search className="s" />
-          <input value={q} onChange={e => setQ(e.target.value)} placeholder="Search the menu" aria-label="Search the menu" />
-          {q && <button onClick={() => setQ('')} aria-label="Clear search"><X size={16} /></button>}
+          <input value={q} onChange={e => setQ(e.target.value)} placeholder={t('customer:menu.search')} aria-label={t('customer:menu.search')} />
+          {q && <button onClick={() => setQ('')} aria-label={t('customer:menu.clearSearch')}><X size={16} /></button>}
         </div>
       </div>
       {!dq && groups.length > 1 && (
-        <nav className="cats" aria-label="Categories">
+        <nav className="cats" aria-label={t('customer:menu.categories')}>
           {groups.map(g => <button key={g.c.id} className={activeCat === g.c.id ? 'on' : ''} onClick={() => jump(g.c.id)}>{g.c.name}</button>)}
         </nav>
       )}
       {dq && <div style={{ height: 12 }} />}
       <main>
         {(menu.isLoading || (dq && search.isLoading)) && <div className="stack c-pad">{[0, 1, 2, 3].map(i => <Skeleton key={i} h={128} />)}</div>}
-        {(menu.error || search.error) && <EmptyState error text="Could not load the menu." action={<Button onClick={() => void menu.refetch()}>Try again</Button>} />}
-        {!menu.isLoading && !menu.error && groups.length === 0 && <EmptyState text={dq ? `Nothing matches "${dq}".` : 'The menu is empty right now.'} />}
+        {(menu.error || search.error) && <EmptyState error text={t('customer:menu.loadError')} action={<Button onClick={() => void menu.refetch()}>{t('common:actions.tryAgain')}</Button>} />}
+        {!menu.isLoading && !menu.error && groups.length === 0 && <EmptyState text={dq ? t('customer:menu.noMatch', { q: dq }) : t('customer:menu.empty')} />}
         {groups.map(g => (
           <section key={g.c.id} data-cat={g.c.id} ref={el => { sectionRefs.current[g.c.id] = el }} className="c-sec">
             <h2>{g.c.name}</h2>
@@ -130,19 +131,19 @@ export function MenuBrowser({ cart, cartAction, header }: {
       {count > 0 && !sheet && (
         <button className="cart-bar" onClick={() => setSheet(true)}>
           <ShoppingBag />
-          <span>{count} {count === 1 ? 'item' : 'items'} · {money(total)}</span>
+          <span>{t('customer:menu.items', { count })} · {money(total)}</span>
           <span className="spacer" />
-          <span>View cart</span><ArrowRight />
+          <span>{t('customer:menu.viewCart')}</span><ArrowRight />
         </button>
       )}
 
       {sheet && (
         <>
           <div className="overlay" onClick={() => setSheet(false)} />
-          <div className="sheet" role="dialog" aria-label="Your order">
-            <div className="sheet-h"><h2>Your cart</h2><button className="icon-btn sm flat" onClick={() => setSheet(false)} aria-label="Close"><X /></button></div>
+          <div className="sheet" role="dialog" aria-label={t('customer:menu.yourOrder')}>
+            <div className="sheet-h"><h2>{t('customer:menu.yourCart')}</h2><button className="icon-btn sm flat" onClick={() => setSheet(false)} aria-label={t('common:actions.close')}><X /></button></div>
             <div className="sheet-b">
-              {lines.length === 0 && <p className="muted">Your cart is empty.</p>}
+              {lines.length === 0 && <p className="muted">{t('customer:menu.cartEmpty')}</p>}
               {lines.map(({ item, qty }) => (
                 <div className="cl" key={item.id}>
                   {item.image_url ? <img src={item.image_url} alt="" /> : <DishPlaceholder />}
@@ -150,17 +151,17 @@ export function MenuBrowser({ cart, cartAction, header }: {
                   <Stepper qty={qty} max={item.available_portions} onChange={n => cart.setQty(item.id, n)} name={item.name} />
                 </div>
               ))}
-              <label className="field"><span className="lbl">Note for the kitchen</span>
-                <Textarea value={cart.note} onChange={e => cart.setNote(e.target.value)} rows={2} placeholder="Allergies, no onion, and so on" maxLength={300} />
+              <label className="field"><span className="lbl">{t('customer:menu.note')}</span>
+                <Textarea value={cart.note} onChange={e => cart.setNote(e.target.value)} rows={2} placeholder={t('customer:menu.notePh')} maxLength={300} />
               </label>
               {cartAction.extra}
             </div>
             <div className="sheet-f">
-              <div className="sum"><span>Total</span><span>{money(total)}</span></div>
+              <div className="sum"><span>{t('customer:menu.total')}</span><span>{money(total)}</span></div>
               {cartAction.error && <p className="err-text">{cartAction.error}</p>}
               {cartAction.disabledReason && <p className="hint">{cartAction.disabledReason}</p>}
               <Button variant="primary" size="lg" block disabled={count === 0 || cartAction.busy || !!cartAction.disabledReason} onClick={cartAction.onClick}>
-                {cartAction.busy ? 'Working' : cartAction.label}
+                {cartAction.busy ? t('customer:menu.working') : cartAction.label}
               </Button>
             </div>
           </div>

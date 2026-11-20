@@ -8,6 +8,7 @@ import { useCart } from '../../components/menu/useCart'
 import { todayLabel } from '../../lib/hours'
 import { useAuth } from '../../auth'
 import { useMode } from './mode'
+import { t, usePageTitle } from '../../i18n'
 import CustomerTop from '../../components/menu/CustomerTop'
 
 export function useSettings() {
@@ -21,6 +22,7 @@ export default function OnlinePage() {
   const { user } = useAuth()
   const [mode, setMode] = useMode()
   const cfg = s.data
+  usePageTitle(t('customer:online.title'), cfg?.name)
   const disabled = cfg && !cfg.online_ordering_enabled
 
   return (
@@ -29,7 +31,7 @@ export default function OnlinePage() {
         cart={cart}
         header={(
           <>
-            <CustomerTop name={cfg?.name} right={<Link to="/online/account" className="btn btn-sm"><User />{user ? 'My orders' : 'Sign in'}</Link>} />
+            <CustomerTop name={cfg?.name} right={<Link to="/online/account" className="btn btn-sm"><User />{user ? t('customer:online.myOrders') : t('customer:online.signIn')}</Link>} />
             {cfg && (
               <div className="c-info">
                 <span><Clock />{todayLabel(cfg.opening_hours)}</span>
@@ -38,12 +40,12 @@ export default function OnlinePage() {
               </div>
             )}
             <div className="c-pad">
-              <SegmentedControl block aria-label="Order type" value={mode} onChange={setMode} options={[{ value: 'pickup', label: 'Pickup', icon: <Store /> }, { value: 'delivery', label: 'Delivery', icon: <Bike /> }]} />
+              <SegmentedControl block aria-label={t('customer:online.orderType')} value={mode} onChange={setMode} options={[{ value: 'pickup', label: t('common:channel.pickup'), icon: <Store /> }, { value: 'delivery', label: t('common:channel.delivery'), icon: <Bike /> }]} />
             </div>
-            {disabled && <div className="banner">Online ordering is paused right now. You can still browse the menu.</div>}
+            {disabled && <div className="banner">{t('customer:online.paused')}</div>}
           </>
         )}
-        cartAction={{ label: 'Continue to checkout', onClick: () => nav('/online/checkout'), disabledReason: disabled ? 'Online ordering is paused right now.' : null }}
+        cartAction={{ label: t('customer:online.continue'), onClick: () => nav('/online/checkout'), disabledReason: disabled ? t('customer:online.pausedShort') : null }}
       />
     </div></div>
   )

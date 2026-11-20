@@ -7,15 +7,17 @@ import type { Order } from '../../api'
 import KpiCard from '../../components/KpiCard'
 import SalesChart, { ChartLegend } from '../../components/charts/SalesChart'
 import { Card, DataTable, DishPlaceholder, EmptyState, IconButton, Pill, SegmentedControl, Skeleton, statusTone } from '../../components/ui'
-import { dateTime, isoDay, money, orderCode, pctChange, STATUS_LABEL } from '../../lib/format'
-import { RANGES, useSalesSeries } from './series'
+import { channelLabel, dateTime, isoDay, money, orderCode, pctChange, statusLabel } from '../../lib/format'
+import { t, usePageTitle } from '../../i18n'
+import { RANGES, rangeLabel, useSalesSeries } from './series'
 import type { Range } from './series'
 
 export const productOf = (o: Order) => o.items.length ? `${o.items[0].name}${o.items.length > 1 ? ` +${o.items.length - 1}` : ''}` : '-'
-const where = (o: Order) => o.channel === 'delivery' ? 'Delivery' : o.channel === 'pickup' ? 'Pickup' : `Table ${o.table_no ?? '-'}`
+const where = (o: Order) => o.channel === 'delivery' || o.channel === 'pickup' ? channelLabel(o.channel) : t('dashboard:table', { n: o.table_no ?? '-' })
 
 export default function Overview() {
   const nav = useNavigate()
+  usePageTitle(t('dashboard:title'))
   const [range, setRange] = useState<Range>('daily')
   const today = isoDay(new Date()); const yest = isoDay(new Date(Date.now() - 86400000))
   const sToday = useQuery({ queryKey: ['summary', today], queryFn: () => Reports.summary(today), refetchInterval: 30000 })
@@ -40,64 +42,64 @@ export default function Overview() {
   }, [s, sYestFull.data])
   const byName = (n: string) => menu.data?.items.find(i => i.name === n)
   const chg = pctChange(series.total, series.prevTotal)
-  const periodWord = range === 'daily' ? 'day' : range === 'weekly' ? 'week' : 'month'
+  const periodWord = t(`dashboard:sales.${range === 'daily' ? 'day' : range === 'weekly' ? 'week' : 'month'}`)
 
   return (
     <>
       <div className="dash-head">
-        <h1>Dashboard</h1>
+        <h1>{t('dashboard:title')}</h1>
         {!!lowN && (
-          <div className="notice-inline"><i />{lowN} {lowN === 1 ? 'ingredient is' : 'ingredients are'} low in stock<button onClick={() => nav('/manage/ingredients')}>View inventory</button></div>
+          <div className="notice-inline"><i />{t('dashboard:lowNotice', { count: lowN })}<button onClick={() => nav('/manage/ingredients')}>{t('dashboard:viewInventory')}</button></div>
         )}
       </div>
       <div className="kpis kpis-5">
-        <KpiCard icon={<LineChart />} label="Today's sales" value={s ? money(s.revenue) : null} pct={s && y ? pctChange(Number(s.revenue), Number(y.revenue)) : undefined} spark={sparkRev} />
-        <KpiCard icon={<ShoppingBag />} label="Total orders" value={s ? String(s.orders) : null} pct={s && y ? pctChange(Number(s.orders), Number(y.orders)) : undefined} spark={sparkOrd} />
-        <KpiCard icon={<Receipt />} label="Average ticket" value={s ? money(s.avg_ticket) : null} pct={s && y ? pctChange(Number(s.avg_ticket), Number(y.avg_ticket)) : undefined} />
-        <KpiCard icon={<Coins />} label="Gross profit" value={s?.gross_profit != null ? money(s.gross_profit) : s ? '-' : null} note={s?.food_cost_pct != null ? `Food cost ${s.food_cost_pct}%` : 'Food cost n/a'} />
-        <KpiCard warn icon={<Boxes />} label="Low stock items" value={lowN === undefined ? null : String(lowN)} note="Needs restocking"
-          action={<button className="chip-btn" onClick={() => nav('/manage/ingredients')}>View</button>} />
+        <KpiCard icon={<LineChart />} label={t('dashboard:kpi.today')} value={s ? money(s.revenue) : null} pct={s && y ? pctChange(Number(s.revenue), Number(y.revenue)) : undefined} spark={sparkRev} />
+        <KpiCard icon={<ShoppingBag />} label={t('dashboard:kpi.orders')} value={s ? String(s.orders) : null} pct={s && y ? pctChange(Number(s.orders), Number(y.orders)) : undefined} spark={sparkOrd} />
+        <KpiCard icon={<Receipt />} label={t('dashboard:kpi.avg')} value={s ? money(s.avg_ticket) : null} pct={s && y ? pctChange(Number(s.avg_ticket), Number(y.avg_ticket)) : undefined} />
+        <KpiCard icon={<Coins />} label={t('dashboard:kpi.profit')} value={s?.gross_profit != null ? money(s.gross_profit) : s ? '-' : null} note={s?.food_cost_pct != null ? t('dashboard:kpi.foodCost', { pct: s.food_cost_pct }) : t('dashboard:kpi.foodCostNa')} />
+        <KpiCard warn icon={<Boxes />} label={t('dashboard:kpi.low')} value={lowN === undefined ? null : String(lowN)} note={t('dashboard:kpi.restock')}
+          action={<button className="chip-btn" onClick={() => nav('/manage/ingredients')}>{t('common:actions.view')}</button>} />
       </div>
       <div className="dash-grid">
-        <Card title="Sales performance" right={<><ChartLegend /><SegmentedControl aria-label="Period" value={range} onChange={setRange} options={(Object.keys(RANGES) as Range[]).map(r => ({ value: r, label: RANGES[r].label }))} />
-          <IconButton onClick={() => void series.q.refetch()} aria-label="Refresh"><RefreshCw /></IconButton></>}>
+        <Card title={t('dashboard:sales.title')} right={<><ChartLegend /><SegmentedControl aria-label={t('dashboard:sales.period')} value={range} onChange={setRange} options={(Object.keys(RANGES) as Range[]).map(r => ({ value: r, label: rangeLabel(r) }))} />
+          <IconButton onClick={() => void series.q.refetch()} aria-label={t('common:actions.refresh')}><RefreshCw /></IconButton></>}>
           <div className="chart-sum" style={{ paddingTop: 14 }}>
             {series.points ? <span className="big">{money(series.total)}</span> : <Skeleton w={160} h={30} />}
             {chg !== null && <span className={chg >= 0 ? 'up' : 'down'}>{chg >= 0 ? '↑' : '↓'} {Math.abs(chg).toFixed(0)}%</span>}
-            <span className="since">since last {periodWord}</span>
+            <span className="since">{t('dashboard:sales.since', { period: periodWord })}</span>
             
           </div>
           {series.q.error ? <EmptyState error text={series.q.error.message} /> : series.points ? <SalesChart data={series.points} height={380} /> : <div style={{ padding: 20 }}><Skeleton h={340} /></div>}
         </Card>
-        <Card title="Top selling products">
+        <Card title={t('dashboard:top.title')}>
           <div className="top-list">
             {sToday.isLoading && [0, 1, 2].map(i => <Skeleton key={i} h={68} />)}
-            {!sToday.isLoading && !top.length && <EmptyState text="No sales yet today or yesterday" />}
-            {top.map(t => {
-              const m = byName(t.name)
+            {!sToday.isLoading && !top.length && <EmptyState text={t('dashboard:top.none')} />}
+            {top.map(top_ => {
+              const m = byName(top_.name)
               return (
-                <div className="top-row" key={t.name}>
+                <div className="top-row" key={top_.name}>
                   {m?.image_url ? <img src={m.image_url} alt="" /> : <DishPlaceholder />}
-                  <div className="txt"><b>{t.name}</b><span>{m ? money(m.price) : ''} · {t.qty} sold</span></div>
+                  <div className="txt"><b>{top_.name}</b><span>{t('dashboard:top.sold', { price: m ? money(m.price) : '', qty: top_.qty })}</span></div>
                 </div>
               )
             })}
-            <Link to="/manage/menu" className="btn btn-block" style={{ color: 'var(--text)' }}>View all</Link>
+            <Link to="/manage/menu" className="btn btn-block" style={{ color: 'var(--text)' }}>{t('common:actions.viewAll')}</Link>
           </div>
         </Card>
       </div>
-      <DataTable<Order> title="Recent orders" rows={orders.data} loading={orders.isLoading} error={orders.error} onRetry={() => void orders.refetch()} rowKey={o => o.id}
+      <DataTable<Order> title={t('dashboard:recent.title')} rows={orders.data} loading={orders.isLoading} error={orders.error} onRetry={() => void orders.refetch()} rowKey={o => o.id}
         search={o => `${orderCode(o.id)} ${o.customer_name ?? ''} ${productOf(o)}`} checkboxes
-        filters={[{ label: 'Pending', test: o => o.status === 'pending' }, { label: 'In progress', test: o => ['accepted', 'preparing'].includes(o.status) }, { label: 'Completed', test: o => o.status === 'served' }]}
-        kebab={() => [{ label: 'View in orders', onClick: () => nav('/manage/orders') }, { label: 'Open kitchen', onClick: () => nav('/kitchen') }]}
+        filters={[{ label: t('dashboard:recent.pending'), test: o => o.status === 'pending' }, { label: t('dashboard:recent.progress'), test: o => ['accepted', 'preparing'].includes(o.status) }, { label: t('dashboard:recent.done'), test: o => o.status === 'served' }]}
+        kebab={() => [{ label: t('dashboard:recent.inOrders'), onClick: () => nav('/manage/orders') }, { label: t('dashboard:recent.openKitchen'), onClick: () => nav('/kitchen') }]}
         columns={[
-          { key: 'id', header: 'Order Id', sort: o => o.id, render: o => <b>{orderCode(o.id)}</b> },
-          { key: 'c', header: 'Customer', render: o => o.customer_name ?? <span className="faint">Guest</span> },
-          { key: 'p', header: 'Product', render: productOf },
-          { key: 'ch', header: 'Channel', render: where },
-          { key: 't', header: 'Date & Time', sort: o => o.created_at, render: o => dateTime(o.created_at) },
-          { key: 'a', header: 'Amount', sort: o => Number(o.total), render: o => money(o.total) },
-          { key: 's', header: 'Status', render: o => <Pill tone={statusTone(o.status)}>{o.status === 'accepted' ? 'In progress' : STATUS_LABEL[o.status]}</Pill> },
+          { key: 'id', header: t('dashboard:col.id'), sort: o => o.id, render: o => <b>{orderCode(o.id)}</b> },
+          { key: 'c', header: t('dashboard:col.customer'), render: o => o.customer_name ?? <span className="faint">{t('common:actions.guest')}</span> },
+          { key: 'p', header: t('dashboard:col.product'), render: productOf },
+          { key: 'ch', header: t('dashboard:col.channel'), render: where },
+          { key: 't', header: t('dashboard:col.when'), sort: o => o.created_at, render: o => dateTime(o.created_at) },
+          { key: 'a', header: t('dashboard:col.amount'), sort: o => Number(o.total), render: o => money(o.total) },
+          { key: 's', header: t('dashboard:col.status'), render: o => <Pill tone={statusTone(o.status)}>{o.status === 'accepted' ? t('dashboard:recent.progress') : statusLabel(o.status)}</Pill> },
         ]} />
     </>
   )

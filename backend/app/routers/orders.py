@@ -4,6 +4,7 @@ from typing import Literal
 from fastapi import APIRouter, Depends, HTTPException
 from pydantic import BaseModel, Field
 
+from ..errors import ApiError
 from .. import auth, db, state
 from ..services import orders as osvc
 
@@ -39,7 +40,7 @@ def _check_access(order: dict, token: str | None, user: dict | None) -> None:
         row = conn.execute("SELECT guest_token FROM orders WHERE order_id = %s", (order["id"],)).fetchone()
     if token and row and token == row["guest_token"]:
         return
-    raise HTTPException(403, "Invalid order token")
+    raise ApiError(403, "invalid_order_token", "Invalid order token")
 
 
 def public_view(o: dict) -> dict:
@@ -85,7 +86,7 @@ def pay_online(order_id: int, body: PayIn | None = None, token: str | None = Non
         o = osvc.get_order(conn, order_id)
         _check_access(o, token, user)
         if o["channel"] == "dine_in":
-            raise HTTPException(409, "Online payment is only available for pickup and delivery orders")
+            raise ApiError(409, "online_payment_not_allowed", "Online payment is only available for pickup and delivery orders")
         osvc.pay(conn, order_id, "online_mock")
         o = osvc.get_order(conn, order_id)
     state.bump()

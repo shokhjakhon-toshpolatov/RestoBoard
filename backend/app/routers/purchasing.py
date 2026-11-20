@@ -6,6 +6,7 @@ import psycopg.errors as pge
 from fastapi import APIRouter, Depends, HTTPException
 from pydantic import BaseModel, Field
 
+from ..errors import ApiError
 from .. import auth, db
 from ..services import purchasing as psvc
 
@@ -37,7 +38,7 @@ def create_supplier(b: SupplierIn):
                                 "RETURNING supplier_id AS id, name, phone, email, notes",
                                 (b.name.strip(), b.phone, b.email, b.notes)).fetchone()
     except pge.UniqueViolation:
-        raise HTTPException(409, "A supplier with this name already exists")
+        raise ApiError(409, "supplier_exists", "A supplier with this name already exists")
 
 
 @router.get("/suppliers/{sid}", dependencies=[mgr])
@@ -45,7 +46,7 @@ def get_supplier(sid: int):
     with db.tx() as conn:
         row = conn.execute(SUP_SQL + " WHERE supplier_id = %s", (sid,)).fetchone()
     if row is None:
-        raise HTTPException(404, "Supplier not found")
+        raise ApiError(404, "supplier_not_found", "Supplier not found")
     return row
 
 
@@ -57,9 +58,9 @@ def update_supplier(sid: int, b: SupplierIn):
                                "RETURNING supplier_id AS id, name, phone, email, notes",
                                (b.name.strip(), b.phone, b.email, b.notes, sid)).fetchone()
     except pge.UniqueViolation:
-        raise HTTPException(409, "A supplier with this name already exists")
+        raise ApiError(409, "supplier_exists", "A supplier with this name already exists")
     if row is None:
-        raise HTTPException(404, "Supplier not found")
+        raise ApiError(404, "supplier_not_found", "Supplier not found")
     return row
 
 
@@ -69,9 +70,9 @@ def delete_supplier(sid: int):
         with db.tx() as conn:
             n = conn.execute("DELETE FROM suppliers WHERE supplier_id = %s", (sid,)).rowcount
     except pge.ForeignKeyViolation:
-        raise HTTPException(409, "Supplier has purchase orders")
+        raise ApiError(409, "supplier_has_orders", "Supplier has purchase orders")
     if not n:
-        raise HTTPException(404, "Supplier not found")
+        raise ApiError(404, "supplier_not_found", "Supplier not found")
     return {"ok": True}
 
 
@@ -134,7 +135,7 @@ def create_po(b: POIn):
             psvc.set_lines(conn, po_id, [l.model_dump() for l in b.lines])
             return psvc.po_detail(conn, po_id)
     except pge.ForeignKeyViolation:
-        raise HTTPException(422, "Unknown supplier")
+        raise ApiError(422, "unknown_supplier", "Unknown supplier")
 
 
 @router.post("/purchase-orders/from-suggestions", status_code=201, dependencies=[mgr])
@@ -156,7 +157,7 @@ def update_po(po_id: int, b: POUpdate):
         with db.tx() as conn:
             po = psvc._lock_po(conn, po_id)
             if po["status"] != "draft":
-                raise HTTPException(409, "Only draft purchase orders can be edited")
+                raise ApiError(409, "po_not_draft", "Only draft purchase orders can be edited")
             fields = b.model_dump(exclude_unset=True, exclude={"lines"})
             if fields.get("supplier_id") is None:
                 fields.pop("supplier_id", None)
@@ -169,7 +170,7 @@ def update_po(po_id: int, b: POUpdate):
                 psvc.set_lines(conn, po_id, [l.model_dump() for l in b.lines])
             return psvc.po_detail(conn, po_id)
     except pge.ForeignKeyViolation:
-        raise HTTPException(422, "Unknown supplier")
+        raise ApiError(422, "unknown_supplier", "Unknown supplier")
 
 
 @router.delete("/purchase-orders/{po_id}", dependencies=[mgr])
@@ -177,7 +178,7 @@ def delete_po(po_id: int):
     with db.tx() as conn:
         po = psvc._lock_po(conn, po_id)
         if po["status"] not in ("draft", "cancelled"):
-            raise HTTPException(409, "Only draft or cancelled purchase orders can be deleted")
+            raise ApiError(409, "po_cannot_delete", "Only draft or cancelled purchase orders can be deleted")
         conn.execute("DELETE FROM purchase_orders WHERE po_id = %s", (po_id,))
     return {"ok": True}
 

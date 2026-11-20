@@ -1,0 +1,32 @@
+{
+  "title": "Settings",
+  "save": "Save changes",
+  "saved": "Settings saved",
+  "cafe": "Cafe",
+  "name": "Name",
+  "address": "Address",
+  "phone": "Phone",
+  "online": "Online ordering",
+  "accept": "Accept pickup and delivery orders",
+  "fee": "Delivery fee ({{cur}})",
+  "min": "Minimum delivery order ({{cur}})",
+  "hours": "Opening hours",
+  "to": "to",
+  "closed": "Closed",
+  "opens": "{{day}} opens",
+  "closes": "{{day}} closes",
+  "ai": {
+    "title": "AI assistant",
+    "checking": "Checking…",
+    "off": "Not connected",
+    "env": "Connected via server environment",
+    "app": "Connected via app",
+    "envNote": "The key comes from the ANTHROPIC_API_KEY environment variable on the server, so it can only be changed there.",
+    "note": "Cafe Assistant answers questions about sales and stock using your Anthropic API key. It is stored on the server and never shown in full.",
+    "replace": "Replace key",
+    "connect": "Connect Claude",
+    "disconnect": "Disconnect",
+    "disconnectTip": "Set by the server environment; remove it there",
+    "disconnected": "Assistant disconnected"
+  }
+}

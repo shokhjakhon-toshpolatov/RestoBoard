@@ -8,7 +8,9 @@ from zoneinfo import ZoneInfo
 from fastapi import APIRouter, Depends, HTTPException, Query
 from pydantic import BaseModel
 
+from ..errors import ApiError
 from .. import auth, db, state
+from ..i18n import localize
 from ..services import costing
 from ..services import orders as osvc
 from ..services import sessions as ssvc
@@ -77,6 +79,7 @@ def summary(date: date_t | None = Query(default=None), until_now: bool = Query(d
             "WHERE o.status='served' AND o.paid AND (o.served_at AT TIME ZONE 'Asia/Tashkent')::date = %s "
             "GROUP BY o.channel ORDER BY o.channel", (day,)).fetchall()
         prof = costing.day_profit(conn, day, until_now)
+        localize(conn, top, "menu_item")
     return {"date": day, **tot, **prof, "top_dishes": top, "by_channel": chan}
 
 
@@ -86,7 +89,7 @@ def daily_sales(from_: date | None = Query(default=None, alias="from"), to: date
     end = to or today()
     start = from_ or end - timedelta(days=29)
     if start > end or (end - start).days > 800:
-        raise HTTPException(422, "Invalid date range")
+        raise ApiError(422, "invalid_date_range", "Invalid date range")
     with db.tx() as conn:
         rows = conn.execute("SELECT day, orders, revenue, avg_ticket FROM daily_sales WHERE day BETWEEN %s AND %s",
                             (start, end)).fetchall()
@@ -103,28 +106,34 @@ def daily_sales(from_: date | None = Query(default=None, alias="from"), to: date
 @router.get("/reports/low_stock")
 def low_stock():
     with db.tx() as conn:
-        return conn.execute("SELECT ingredient_id AS id, name, unit, low_level, on_hand, reserved, available, is_low "
-                            "FROM stock_balance WHERE is_low ORDER BY available / NULLIF(low_level, 0) NULLS FIRST, name").fetchall()
+        return localize(conn, conn.execute("SELECT ingredient_id AS id, name, unit, low_level, on_hand, reserved, available, is_low "
+                                           "FROM stock_balance WHERE is_low ORDER BY available / NULLIF(low_level, 0) NULLS FIRST, name").fetchall(),
+                        "ingredient")
 
 
 @router.get("/reports/expiring")
 def expiring(days: int = 3):
     with db.tx() as conn:
-        return conn.execute(
+        return localize(conn, conn.execute(
             "SELECT bb.batch_id AS id, bb.batch_id, bb.ingredient_id, i.name AS ingredient_name, i.unit, bb.received_qty, "
             "bb.on_hand, bb.on_hand AS remaining_qty, bb.reserved, bb.available, bb.expires_on, bb.received_at, "
             "(bb.expires_on - current_date) AS days_left FROM batch_balance bb JOIN ingredients i USING (ingredient_id) "
             "WHERE bb.expires_on BETWEEN current_date AND current_date + %s AND bb.on_hand > 0 "
-            "ORDER BY bb.expires_on, bb.batch_id", (days,)).fetchall()
+            "ORDER BY bb.expires_on, bb.batch_id", (days,)).fetchall(), "ingredient", id_key="ingredient_id",
+            out_key={"name": "ingredient_name"})
 
 
 @router.get("/reports/margins")
 def margins(days: int = Query(default=30, ge=1, le=3650)):
     with db.tx() as conn:
-        return costing.margins_report(conn, days)
+        out = costing.margins_report(conn, days)
+        localize(conn, out["items"], "menu_item")
+        return out
 
 
 @router.get("/reports/waste")
 def waste(days: int = Query(default=30, ge=1, le=3650)):
     with db.tx() as conn:
-        return costing.waste_report(conn, days)
+        out = costing.waste_report(conn, days)
+        localize(conn, out["items"], "ingredient", id_key="ingredient_id")
+        return out

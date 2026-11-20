@@ -3,6 +3,7 @@ import { Navigate, Route, Routes } from 'react-router-dom'
 import Home from './pages/Home'
 import Login from './pages/Login'
 import { RequireRole } from './auth'
+import { t } from './i18n'
 
 const Kitchen = lazy(() => import('./pages/Kitchen'))
 const OrderPage = lazy(() => import('./pages/order/OrderPage'))
@@ -29,7 +30,7 @@ const SettingsPage = lazy(() => import('./pages/manage/Settings'))
 
 export default function App() {
   return (
-    <Suspense fallback={<div className="state">Loading</div>}>
+    <Suspense fallback={<div className="state">{t('common:loading')}</div>}>
       <Routes>
         <Route path="/" element={<Home />} />
         <Route path="/login" element={<Login />} />

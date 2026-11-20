@@ -1,0 +1,149 @@
+{
+  "app": {
+    "name": "Cafe",
+    "title": "Cafe order and stock management"
+  },
+  "loading": "Loading",
+  "language": {
+    "label": "Language"
+  },
+  "theme": {
+    "menuTitle": "Appearance",
+    "toggle": "Theme",
+    "system": "System",
+    "light": "Light",
+    "dark": "Dark"
+  },
+  "greeting": {
+    "morning": "Good morning",
+    "afternoon": "Good afternoon",
+    "evening": "Good evening"
+  },
+  "time": {
+    "justNow": "just now"
+  },
+  "status": {
+    "pending": "Pending",
+    "accepted": "Queued",
+    "preparing": "Preparing",
+    "ready": "Ready",
+    "out_for_delivery": "Out for delivery",
+    "served": "Completed",
+    "cancelled": "Cancelled"
+  },
+  "channel": {
+    "dine_in": "Dine-in",
+    "pickup": "Pickup",
+    "delivery": "Delivery"
+  },
+  "po": {
+    "draft": "Draft",
+    "sent": "Sent",
+    "partially_received": "Partly received",
+    "received": "Received",
+    "cancelled": "Cancelled"
+  },
+  "actions": {
+    "save": "Save",
+    "saving": "Saving",
+    "cancel": "Cancel",
+    "close": "Close",
+    "retry": "Retry",
+    "tryAgain": "Try again",
+    "delete": "Delete",
+    "edit": "Edit",
+    "create": "Create",
+    "back": "Back",
+    "done": "Done",
+    "view": "View",
+    "viewAll": "View all",
+    "all": "All",
+    "none": "None",
+    "refresh": "Refresh",
+    "print": "Print",
+    "send": "Send",
+    "keep": "Keep",
+    "menu": "Menu",
+    "guest": "Guest",
+    "optional": "Optional"
+  },
+  "table": {
+    "nothing": "Nothing here yet",
+    "noResults": "No results match your search",
+    "filter": "Filter",
+    "sortBy": "Sort by",
+    "selectAll": "Select all",
+    "selectRow": "Select row",
+    "rowActions": "Row actions"
+  },
+  "ui": {
+    "search": "Search",
+    "searchOptions": "Search options",
+    "select": "Select",
+    "noMatches": "No matches",
+    "selectDate": "Select date",
+    "chooseDate": "Choose date",
+    "chooseRange": "Choose date range",
+    "selectRange": "Select range",
+    "today": "Today",
+    "clear": "Clear",
+    "prevMonth": "Previous month",
+    "nextMonth": "Next month",
+    "last7": "Last 7 days",
+    "last30": "Last 30 days",
+    "last90": "Last 90 days",
+    "pickEnd": "Pick the end date",
+    "selectTime": "Select time",
+    "decrease": "Decrease",
+    "increase": "Increase"
+  },
+  "tags": {
+    "info": "Dietary and allergen information",
+    "contains": "Contains {{tag}}",
+    "gluten": "Gluten",
+    "dairy": "Dairy",
+    "nuts": "Nuts",
+    "egg": "Egg",
+    "soy": "Soy",
+    "fish": "Fish",
+    "shellfish": "Shellfish",
+    "sesame": "Sesame",
+    "vegetarian": "Vegetarian",
+    "vegan": "Vegan",
+    "spicy": "Spicy",
+    "halal": "Halal",
+    "dietary": "Dietary",
+    "allergens": "Allergens"
+  },
+  "state": {
+    "error": "Something went wrong"
+  },
+  "days": {
+    "mon": "Monday",
+    "tue": "Tuesday",
+    "wed": "Wednesday",
+    "thu": "Thursday",
+    "fri": "Friday",
+    "sat": "Saturday",
+    "sun": "Sunday"
+  },
+  "units": {
+    "min": "min",
+    "g": "g",
+    "ml": "ml",
+    "piece": "piece"
+  },
+  "tableN": "Table {{n}}",
+  "payment": {
+    "online_mock": "Online",
+    "cash": "Cash",
+    "card": "Card",
+    "paid": "Paid",
+    "unpaid": "Unpaid"
+  },
+  "currency": "UZS",
+  "langTabs": {
+    "label": "Content language",
+    "fallback": "Empty: English is shown instead"
+  }
+}

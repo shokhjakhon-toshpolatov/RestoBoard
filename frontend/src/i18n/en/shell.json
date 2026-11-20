@@ -1,0 +1,83 @@
+{
+  "nav": {
+    "main": "Main",
+    "collapse": "Collapse sidebar",
+    "overview": "Overview",
+    "operations": "Operations",
+    "stock": "Stock",
+    "channels": "Channels",
+    "dashboard": "Dashboard",
+    "reports": "Reports",
+    "assistant": "Cafe Assistant",
+    "orders": "Orders",
+    "sessions": "Tables & bills",
+    "menu": "Menu",
+    "kitchen": "Kitchen",
+    "inventory": "Inventory",
+    "batches": "Batches & waste",
+    "movements": "Movements",
+    "suppliers": "Suppliers",
+    "purchaseOrders": "Purchase orders",
+    "stockCounts": "Stock counts",
+    "tables": "Dine-in / QR tables",
+    "online": "Online orders",
+    "settings": "Settings"
+  },
+  "titles": {
+    "dashboard": "Manager Dashboard",
+    "movements": "Stock movements",
+    "kitchen": "Kitchen Dashboard",
+    "tables": "Dine-in / QR tables"
+  },
+  "role": {
+    "manager": "Owner",
+    "kitchen": "Kitchen"
+  },
+  "logout": "Logout",
+  "menuBtn": "Menu",
+  "greet": "{{greeting}}, {{name}}",
+  "notifications": {
+    "title": "Notifications",
+    "activeOrders_one": "{{count}} active order in the kitchen",
+    "activeOrders_other": "{{count}} active orders in the kitchen",
+    "lowStock_one": "{{count}} ingredient low in stock",
+    "lowStock_other": "{{count}} ingredients low in stock",
+    "caughtUp": "You are all caught up."
+  },
+  "home": {
+    "choose": "Choose where you want to go.",
+    "online": "Online ordering",
+    "onlineD": "Pickup or delivery for customers",
+    "table": "Table demo: Table 1",
+    "tableD": "What a guest sees after scanning the table QR code",
+    "kitchen": "Kitchen board",
+    "kitchenD": "Staff sign-in required",
+    "manage": "Manager dashboard",
+    "manageD": "Orders, menu, stock and reports. Staff sign-in required",
+    "staffLogin": "Staff login"
+  },
+  "login": {
+    "title": "Staff sign in",
+    "welcome": "Welcome back. Sign in to manage the cafe.",
+    "email": "Email",
+    "password": "Password",
+    "submit": "Sign in",
+    "busy": "Signing in",
+    "back": "Back to start"
+  },
+  "kpi": {
+    "na": "n/a"
+  },
+  "ai": {
+    "connectTitle": "Connect Claude",
+    "replaceTitle": "Replace Claude key",
+    "verifying": "Verifying…",
+    "saveConnect": "Save and connect",
+    "explain": "Cafe Assistant uses your own Anthropic API key. It is checked once (this costs nothing), stored on the server and never shown in full again.",
+    "getKey": "Get a key at console.anthropic.com",
+    "apiKey": "API key",
+    "hideKey": "Hide key",
+    "showKey": "Show key",
+    "connected": "Assistant connected"
+  }
+}

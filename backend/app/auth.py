@@ -9,6 +9,7 @@ import jwt
 from fastapi import Cookie, Depends, HTTPException
 
 from . import db
+from .errors import ApiError
 
 COOKIE = "cafe_token"
 SECRET = os.environ.get("JWT_SECRET", "dev-secret-change-me-in-production-0123456789")
@@ -39,21 +40,21 @@ def current_user_optional(cafe_token: str | None = Cookie(default=None)) -> dict
     except jwt.PyJWTError:
         return None
     with db.tx() as conn:
-        row = conn.execute("SELECT user_id, name, email, role FROM users WHERE user_id = %s",
+        row = conn.execute("SELECT user_id, name, email, role, locale FROM users WHERE user_id = %s",
                            (int(data["sub"]),)).fetchone()
     return row
 
 
 def current_user(user: dict | None = Depends(current_user_optional)) -> dict:
     if user is None:
-        raise HTTPException(401, "Not authenticated")
+        raise ApiError(401, "not_authenticated", "Not authenticated")
     return user
 
 
 def require_roles(*roles: str):
     def dep(user: dict = Depends(current_user)) -> dict:
         if user["role"] not in roles:
-            raise HTTPException(403, "Forbidden for your role")
+            raise ApiError(403, "forbidden", "Forbidden for your role")
         return user
     return dep
 

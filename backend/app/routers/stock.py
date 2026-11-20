@@ -6,7 +6,9 @@ import psycopg.errors as pge
 from fastapi import APIRouter, Depends, HTTPException
 from pydantic import BaseModel, Field
 
+from ..errors import ApiError
 from .. import auth, db
+from ..i18n import FIELDS, attach_admin_translations, localize, save_translations
 from ..services import stock
 
 router = APIRouter(prefix="/admin", dependencies=[Depends(auth.require_manager)])
@@ -29,12 +31,19 @@ class IngredientIn(BaseModel):
     purchase_unit: str | None = Field(default=None, max_length=12)
     purchase_unit_factor: float = Field(default=1, gt=0)
     default_supplier_id: int | None = None
+    translations: dict[str, dict[str, str]] | None = None      # {"uz": {"name": ...}, "ru": {...}}
+
+
+def _ings(conn, where: str = "", params: tuple = ()) -> list[dict]:
+    rows = conn.execute(ING_SQL + where + " ORDER BY sb.name", params).fetchall()
+    attach_admin_translations(conn, rows, "ingredient")
+    return localize(conn, rows, "ingredient")
 
 
 @router.get("/ingredients")
 def list_ingredients():
     with db.tx() as conn:
-        return conn.execute(ING_SQL + " ORDER BY sb.name").fetchall()
+        return _ings(conn)
 
 
 @router.post("/ingredients", status_code=201)
@@ -45,11 +54,12 @@ def create_ingredient(b: IngredientIn):
                                "default_supplier_id) VALUES (%s,%s,%s,%s,%s,%s) RETURNING ingredient_id",
                                (b.name.strip(), b.unit, b.low_level, b.purchase_unit, b.purchase_unit_factor,
                                 b.default_supplier_id)).fetchone()["ingredient_id"]
-            return conn.execute(ING_SQL + " WHERE sb.ingredient_id=%s", (iid,)).fetchone()
+            save_translations(conn, "ingredient", iid, b.translations)
+            return _ings(conn, " WHERE sb.ingredient_id=%s", (iid,))[0]
     except pge.ForeignKeyViolation:
-        raise HTTPException(422, "Unknown supplier")
+        raise ApiError(422, "unknown_supplier", "Unknown supplier")
     except pge.UniqueViolation:
-        raise HTTPException(409, "An ingredient with this name already exists")
+        raise ApiError(409, "ingredient_exists", "An ingredient with this name already exists")
 
 
 @router.put("/ingredients/{iid}")
@@ -60,12 +70,13 @@ def update_ingredient(iid: int, b: IngredientIn):
                                 "purchase_unit_factor=%s, default_supplier_id=%s WHERE ingredient_id=%s",
                                 (b.name.strip(), b.unit, b.low_level, b.purchase_unit, b.purchase_unit_factor,
                                  b.default_supplier_id, iid)).rowcount:
-                raise HTTPException(404, "Ingredient not found")
-            return conn.execute(ING_SQL + " WHERE sb.ingredient_id=%s", (iid,)).fetchone()
+                raise ApiError(404, "ingredient_not_found", "Ingredient not found")
+            save_translations(conn, "ingredient", iid, b.translations)
+            return _ings(conn, " WHERE sb.ingredient_id=%s", (iid,))[0]
     except pge.ForeignKeyViolation:
-        raise HTTPException(422, "Unknown supplier")
+        raise ApiError(422, "unknown_supplier", "Unknown supplier")
     except pge.UniqueViolation:
-        raise HTTPException(409, "An ingredient with this name already exists")
+        raise ApiError(409, "ingredient_exists", "An ingredient with this name already exists")
 
 
 @router.delete("/ingredients/{iid}")
@@ -73,10 +84,11 @@ def delete_ingredient(iid: int):
     try:
         with db.tx() as conn:
             n = conn.execute("DELETE FROM ingredients WHERE ingredient_id=%s", (iid,)).rowcount
+            conn.execute("DELETE FROM translations WHERE entity='ingredient' AND entity_id=%s", (iid,))
     except pge.ForeignKeyViolation:
-        raise HTTPException(409, "Ingredient is used by recipes or has stock batches")
+        raise ApiError(409, "ingredient_in_use", "Ingredient is used by recipes or has stock batches")
     if not n:
-        raise HTTPException(404, "Ingredient not found")
+        raise ApiError(404, "ingredient_not_found", "Ingredient not found")
     return {"ok": True}
 
 
@@ -100,7 +112,8 @@ def list_batches(expiring_days: int | None = None, ingredient_id: int | None = N
         params.append(ingredient_id)
     sql = BATCH_SQL + (" WHERE " + " AND ".join(where) if where else "") + " ORDER BY bb.expires_on, bb.batch_id"
     with db.tx() as conn:
-        return conn.execute(sql, params).fetchall()
+        return localize(conn, conn.execute(sql, params).fetchall(), "ingredient", id_key="ingredient_id",
+                        out_key={"name": "ingredient_name"})
 
 
 @router.post("/batches", status_code=201)
@@ -109,11 +122,12 @@ def receive_batch(b: BatchIn):
         with db.tx() as conn:
             bid = conn.execute("INSERT INTO stock_batches (ingredient_id, received_qty, expires_on, unit_cost) VALUES (%s,%s,%s,%s) "
                                "RETURNING batch_id", (b.ingredient_id, b.received_qty, b.expires_on, b.unit_cost)).fetchone()["batch_id"]
-            return conn.execute(BATCH_SQL + " WHERE bb.batch_id=%s", (bid,)).fetchone()
+            return localize(conn, [conn.execute(BATCH_SQL + " WHERE bb.batch_id=%s", (bid,)).fetchone()], "ingredient",
+                            id_key="ingredient_id", out_key={"name": "ingredient_name"})[0]
     except pge.ForeignKeyViolation:
-        raise HTTPException(422, "Unknown ingredient")
+        raise ApiError(422, "unknown_ingredient", "Unknown ingredient")
     except pge.CheckViolation:
-        raise HTTPException(422, "Expiry date is before the receipt date")
+        raise ApiError(422, "expiry_before_receipt", "Expiry date is before the receipt date")
 
 
 class WasteIn(BaseModel):
@@ -132,11 +146,13 @@ def _run(fn, *args):
     try:
         with db.tx() as conn:
             fn(conn, *args)
-            return {"ok": True, "batch": conn.execute(BATCH_SQL + " WHERE bb.batch_id=%s", (args[0],)).fetchone()}
+            batch = conn.execute(BATCH_SQL + " WHERE bb.batch_id=%s", (args[0],)).fetchone()
+            localize(conn, [batch], "ingredient", id_key="ingredient_id", out_key={"name": "ingredient_name"})
+            return {"ok": True, "batch": batch}
     except LookupError as e:
-        raise HTTPException(404, str(e))
+        raise ApiError(404, "batch_not_found", str(e))
     except stock.StockError as e:
-        raise HTTPException(409, str(e))
+        raise ApiError(409, e.code, str(e), **e.params)
 
 
 @router.post("/waste", status_code=201)
@@ -164,4 +180,5 @@ def movements(ingredient_id: int | None = None, limit: int = 100):
     sql += "ORDER BY m.movement_id DESC LIMIT %s"
     params.append(limit)
     with db.tx() as conn:
-        return conn.execute(sql, params).fetchall()
+        return localize(conn, conn.execute(sql, params).fetchall(), "ingredient", id_key="ingredient_id",
+                        out_key={"name": "ingredient_name"})
