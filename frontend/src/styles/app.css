@@ -535,3 +535,8 @@ svg { flex: none; }
 .ai-status .dot.on { background: var(--success, #16A34A); }
 .recharts-default-tooltip { background: var(--raised) !important; border: 1px solid var(--border) !important; border-radius: 10px; color: var(--text); }
 .recharts-tooltip-item, .recharts-tooltip-label { color: var(--text) !important; }
+
+/* Sidebar labels never wrap: one line, ellipsis, full text in the title tooltip. */
+.nav .t { flex: 1; min-width: 0; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.nav svg, .nav .badge-n { flex-shrink: 0; }
+.nav-sec { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
