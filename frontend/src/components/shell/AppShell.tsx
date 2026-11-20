@@ -27,13 +27,12 @@ export default function AppShell({ children, defaultCollapsed = false, flush = f
   const toggle = () => setCollapsed(c => { try { localStorage.setItem('side-collapsed', c ? '0' : '1') } catch { /* ignore */ } return !c })
   const cafe = settings.data?.name ?? 'Cafe'
 
-  const sections: Item[][] = isManager ? [
-    [{ to: '/manage', icon: LayoutDashboard, t: 'Dashboard', end: true }, { to: '/manage/reports', icon: BarChart3, t: 'Reports' }, { to: '/manage/assistant', icon: Bot, t: 'Cafe Assistant' }],
-    [{ to: '/manage/orders', icon: Receipt, t: 'Orders', badge: active }, { to: '/manage/menu', icon: BookOpen, t: 'Menu' },
-      { to: '/manage/ingredients', icon: Package, t: 'Inventory', badge: lowN }, { to: '/manage/batches', icon: Layers, t: 'Batches & waste' },
-      { to: '/manage/movements', icon: ScrollText, t: 'Movements' }, { to: '/kitchen', icon: ChefHat, t: 'Kitchen' }],
-    [{ to: '/manage/tables', icon: QrCode, t: 'Dine-in / QR tables' }, { to: '/online', icon: Globe, t: 'Online orders' }, { to: '/manage/settings', icon: Settings, t: 'Settings' }],
-  ] : [[{ to: '/kitchen', icon: ChefHat, t: 'Kitchen', badge: active }]]
+  const sections: { label: string; items: Item[] }[] = isManager ? [
+    { label: 'Overview', items: [{ to: '/manage', icon: LayoutDashboard, t: 'Dashboard', end: true }, { to: '/manage/reports', icon: BarChart3, t: 'Reports' }, { to: '/manage/assistant', icon: Bot, t: 'Cafe Assistant' }] },
+    { label: 'Operations', items: [{ to: '/manage/orders', icon: Receipt, t: 'Orders', badge: active }, { to: '/manage/menu', icon: BookOpen, t: 'Menu' }, { to: '/kitchen', icon: ChefHat, t: 'Kitchen' }] },
+    { label: 'Stock', items: [{ to: '/manage/ingredients', icon: Package, t: 'Inventory', badge: lowN }, { to: '/manage/batches', icon: Layers, t: 'Batches & waste' }, { to: '/manage/movements', icon: ScrollText, t: 'Movements' }] },
+    { label: 'Channels', items: [{ to: '/manage/tables', icon: QrCode, t: 'Dine-in / QR tables' }, { to: '/online', icon: Globe, t: 'Online orders' }, { to: '/manage/settings', icon: Settings, t: 'Settings' }] },
+  ] : [{ label: 'Operations', items: [{ to: '/kitchen', icon: ChefHat, t: 'Kitchen', badge: active }] }]
 
   const doLogout = () => void logout().then(() => nav('/login'))
   const title = TITLES[loc.pathname] ?? 'Dashboard'
@@ -46,9 +45,10 @@ export default function AppShell({ children, defaultCollapsed = false, flush = f
           <button className="collapse-btn" onClick={e => { e.stopPropagation(); toggle() }} aria-label="Collapse sidebar"><PanelLeft /></button>
         </div>
         <div className="nav-groups">
-          {sections.map((items, gi) => (
-            <div key={gi} className="nav-group">
-              {items.map(i => (
+          {sections.map(sec => (
+            <div key={sec.label} className="nav-group">
+              <div className="nav-sec">{sec.label}</div>
+              {sec.items.map(i => (
                 <NavLink key={i.to} to={i.to} end={i.end} className={({ isActive }) => `nav${isActive ? ' active' : ''}`} title={i.t}>
                   <i.icon /><span className="t">{i.t}</span>{!!i.badge && <span className="badge-n">{i.badge}</span>}
                 </NavLink>

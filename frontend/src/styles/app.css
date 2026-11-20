@@ -66,7 +66,7 @@ svg { flex: none; }
 
 /* shell: floating panels */
 .app { display: flex; height: 100vh; padding: 16px; gap: 16px; background: var(--bg); }
-.side { width: 264px; flex: none; background: #fff; border-radius: 20px; display: flex; flex-direction: column; padding: 20px 16px 16px; gap: 20px; overflow-y: auto; transition: width .18s; }
+.side { width: 264px; flex: none; background: #fff; border-radius: 20px; display: flex; flex-direction: column; padding: 20px 16px 16px; gap: 14px; overflow-y: auto; transition: width .18s; }
 .app.collapsed .side { width: 80px; padding-inline: 12px; }
 .brand { display: flex; align-items: center; gap: 10px; min-height: 40px; padding: 0 4px; }
 .logo { width: 38px; height: 38px; border-radius: 50%; background: var(--primary); color: #fff; display: grid; place-items: center; flex: none; }
@@ -75,9 +75,11 @@ svg { flex: none; }
 .collapse-btn { width: 32px; height: 32px; border-radius: 8px; border: 1px solid #D5DBE8; background: #fff; display: grid; place-items: center; color: var(--text-2); margin-left: auto; flex: none; }
 .collapse-btn:hover { background: var(--fill); }
 .collapse-btn svg { width: 16px; height: 16px; }
-.nav-groups { display: flex; flex-direction: column; gap: 16px; }
-.nav-group { display: flex; flex-direction: column; gap: 4px; }
-.nav { display: flex; align-items: center; gap: 14px; height: 46px; padding: 0 14px; border-radius: 12px; color: var(--text-2); font-weight: 400; font-size: 16px; border: 0; background: none; width: 100%; text-align: left; transition: background .12s, color .12s; }
+.nav-groups { display: flex; flex-direction: column; gap: 12px; }
+.nav-sec { font-size: 12px; letter-spacing: .08em; text-transform: uppercase; color: var(--text-3); font-weight: 500; padding: 6px 14px 4px; }
+.app.collapsed .nav-sec { font-size: 0; padding: 0; height: 1px; background: var(--border); margin: 4px 10px 6px; }
+.nav-group { display: flex; flex-direction: column; gap: 2px; }
+.nav { display: flex; align-items: center; gap: 14px; height: 42px; padding: 0 14px; border-radius: 12px; color: var(--text-2); font-weight: 400; font-size: 16px; border: 0; background: none; width: 100%; text-align: left; transition: background .12s, color .12s; }
 .nav svg { width: 21px; height: 21px; color: #8A91A3; stroke-width: 1.6; }
 .nav:hover { background: var(--fill); color: var(--text); }
 .nav.active { background: var(--primary); color: #fff; font-weight: 500; } .nav.active svg { color: #fff; }
