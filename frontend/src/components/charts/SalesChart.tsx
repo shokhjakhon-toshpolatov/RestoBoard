@@ -33,7 +33,7 @@ export default function SalesChart({ data, height = 340, unit = 'money', curName
           </defs>
           <CartesianGrid stroke="var(--chart-grid)" strokeDasharray="3 4" />
           <XAxis dataKey="label" axisLine={false} tickLine={false} tick={{ fill: 'var(--chart-axis)', fontSize: 13 }} tickMargin={10} interval="preserveStartEnd" />
-          <YAxis axisLine={false} tickLine={false} tick={{ fill: 'var(--chart-axis)', fontSize: 13 }} width={48} tickFormatter={v => (unit === 'money' ? compactMoney(v) : String(v))} />
+          <YAxis axisLine={false} tickLine={false} tick={{ fill: 'var(--chart-axis)', fontSize: 13, width: 80 }} width={64} tickFormatter={v => (unit === 'money' ? compactMoney(v) : String(v))} />
           <Tooltip content={<Tip unit={unit} />} cursor={{ stroke: 'var(--chart-cursor)', strokeDasharray: '4 4', strokeWidth: 1 }} />
           <Area type="monotone" dataKey="prev" stroke={PREV} strokeWidth={2} fill="url(#gPrev)" dot={dot(PREV)} activeDot={{ r: 5, fill: 'var(--chart-dot)', stroke: PREV, strokeWidth: 2 }} isAnimationActive={false} />
           <Area type="monotone" dataKey="cur" stroke={CUR} strokeWidth={2} fill="url(#gCur)" dot={dot(CUR)} activeDot={{ r: 5, fill: 'var(--chart-dot)', stroke: CUR, strokeWidth: 2 }} isAnimationActive={false} />

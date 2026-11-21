@@ -19,17 +19,26 @@ export function time(iso?: string | null): string {
   if (!iso) return ''
   return new Date(iso).toLocaleTimeString(localeTag(), { hour: '2-digit', minute: '2-digit', hour12: false })
 }
+
+const UZ_MONTHS = ['yan', 'fev', 'mar', 'apr', 'may', 'iyn', 'iyl', 'avg', 'sen', 'okt', 'noy', 'dek']
+/** Day + short month; Intl's uz-UZ data prints "M11", so Uzbek uses its own month names. */
+function dayMonth(d: Date, day: '2-digit' | 'numeric' = '2-digit'): string {
+  if (currentLang() === 'uz') return `${day === '2-digit' ? String(d.getDate()).padStart(2, '0') : d.getDate()}-${UZ_MONTHS[d.getMonth()]}`
+  return d.toLocaleDateString(localeTag(), { day, month: 'short' })
+}
 export function dateTime(iso?: string | null): string {
   if (!iso) return ''
   const d = new Date(iso)
-  return `${d.toLocaleDateString(localeTag(), { day: '2-digit', month: 'short' })} ${time(iso)}`
+  return `${dayMonth(d)} ${time(iso)}`
 }
 /** "14 Nov" style short date from a yyyy-mm-dd string. */
 export function shortDate(iso: string): string {
-  return new Date(iso + 'T00:00:00').toLocaleDateString(localeTag(), { day: '2-digit', month: 'short' })
+  return dayMonth(new Date(iso + 'T00:00:00'))
 }
 export function longDate(iso: string): string {
-  return new Date(iso.length === 10 ? iso + 'T00:00:00' : iso).toLocaleDateString(localeTag(), { day: 'numeric', month: 'short', year: 'numeric' })
+  const d = new Date(iso.length === 10 ? iso + 'T00:00:00' : iso)
+  if (currentLang() === 'uz') return `${dayMonth(d, 'numeric')} ${d.getFullYear()}`
+  return d.toLocaleDateString(localeTag(), { day: 'numeric', month: 'short', year: 'numeric' })
 }
 export function isoDay(d: Date): string {
   const z = new Date(d.getTime() - d.getTimezoneOffset() * 60000)

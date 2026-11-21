@@ -540,3 +540,6 @@ svg { flex: none; }
 .nav .t { flex: 1; min-width: 0; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .nav svg, .nav .badge-n { flex-shrink: 0; }
 .nav-sec { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.kpi-top .lbl { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; min-width: 0; }
+.kpi-row > .chip-btn { align-self: flex-end; flex-shrink: 0; }
+.kpi-top { flex-wrap: nowrap; min-width: 0; } .kpi-top svg { flex-shrink: 0; }

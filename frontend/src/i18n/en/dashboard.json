@@ -10,7 +10,7 @@
     "profit": "Gross profit",
     "foodCost": "Food cost {{pct}}%",
     "foodCostNa": "Food cost n/a",
-    "low": "Low stock items",
+    "low": "Low stock",
     "restock": "Needs restocking"
   },
   "sales": {

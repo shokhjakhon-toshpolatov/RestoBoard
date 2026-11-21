@@ -13,13 +13,13 @@ export function TrendPill({ pct }: { pct: number | null | undefined }) {
 export default function KpiCard({ icon, label, value, pct, spark, warn, action, note }: { icon: ReactNode; label: string; value: string | null; pct?: number | null; spark?: number[]; warn?: boolean; action?: ReactNode; note?: string }) {
   return (
     <div className="kpi">
-      <div className="kpi-top">{icon}<span className="lbl">{label}</span>{action}</div>
+      <div className="kpi-top">{icon}<span className="lbl">{label}</span></div>
       <div className="kpi-row">
         <div>
           {value === null ? <Skeleton w={120} h={28} /> : <div className={`val${warn ? ' warn' : ''}`}>{value}</div>}
           {pct !== undefined ? <TrendPill pct={pct} /> : note ? <span className="kpi-note">{note}</span> : null}
         </div>
-        {spark && spark.length > 1 && <Sparkbars values={spark} />}
+        {spark && spark.length > 1 ? <Sparkbars values={spark} /> : action}
       </div>
     </div>
   )

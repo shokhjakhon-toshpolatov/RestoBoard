@@ -46,12 +46,6 @@ export default function Overview() {
 
   return (
     <>
-      <div className="dash-head">
-        <h1>{t('dashboard:title')}</h1>
-        {!!lowN && (
-          <div className="notice-inline"><i />{t('dashboard:lowNotice', { count: lowN })}<button onClick={() => nav('/manage/ingredients')}>{t('dashboard:viewInventory')}</button></div>
-        )}
-      </div>
       <div className="kpis kpis-5">
         <KpiCard icon={<LineChart />} label={t('dashboard:kpi.today')} value={s ? money(s.revenue) : null} pct={s && y ? pctChange(Number(s.revenue), Number(y.revenue)) : undefined} spark={sparkRev} />
         <KpiCard icon={<ShoppingBag />} label={t('dashboard:kpi.orders')} value={s ? String(s.orders) : null} pct={s && y ? pctChange(Number(s.orders), Number(y.orders)) : undefined} spark={sparkOrd} />
