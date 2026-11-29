@@ -39,7 +39,7 @@ def test_cancel_accepted_releases_reservation(anon, kitchen):
 
 
 def test_fk_rejects_nonexistent_menu_id(anon):
-    r = anon.post("/api/orders", json={"channel": "dine_in", "table_no": 1, "items": [{"menu_id": 999, "qty": 1}]})
+    r = anon.post("/api/orders", json={"channel": "dine_in", "table_no": 1, "table_token": "tok1", "items": [{"menu_id": 999, "qty": 1}]})
     assert r.status_code == 422
     with pytest.raises(pge.ForeignKeyViolation):                  # and the database itself refuses it
         with db.tx() as c:
@@ -120,7 +120,7 @@ def test_expired_batch_is_unusable(anon):
     assert balance(ing)["available"] == 0
     menu = anon.get("/api/menu").json()["items"]
     assert menu[0]["available_portions"] == 0
-    r = anon.post("/api/orders", json={"channel": "dine_in", "table_no": 1, "items": [{"menu_id": dish, "qty": 1}]})
+    r = anon.post("/api/orders", json={"channel": "dine_in", "table_no": 1, "table_token": "tok1", "items": [{"menu_id": dish, "qty": 1}]})
     assert r.status_code == 409 and "sold out" in r.json()["detail"]
 
 
@@ -129,7 +129,7 @@ def test_accept_is_all_or_nothing(anon, kitchen):
     add_batch(a, 1000); add_batch(b, 100)
     d1 = add_dish("Dish1", 1000, [(a, 100)])
     d2 = add_dish("Dish2", 1000, [(b, 80)])
-    o = anon.post("/api/orders", json={"channel": "dine_in", "table_no": 1, "items": [
+    o = anon.post("/api/orders", json={"channel": "dine_in", "table_no": 1, "table_token": "tok1", "items": [
         {"menu_id": d1, "qty": 1}, {"menu_id": d2, "qty": 1}]}).json()
     with db.tx() as c:                                     # someone wastes B meanwhile
         c.execute("INSERT INTO stock_movements (batch_id,on_hand_delta,reason) VALUES (2,-50,'waste')")
@@ -198,13 +198,13 @@ def test_invalid_transitions_and_quantities(anon, kitchen):
     assert kitchen.post(f"/api/kitchen/orders/{oid}/served").status_code == 409
     assert kitchen.post("/api/kitchen/orders/9999/accept").status_code == 404
     for bad in (0, -1, 51):
-        assert anon.post("/api/orders", json={"channel": "dine_in", "table_no": 1,
+        assert anon.post("/api/orders", json={"channel": "dine_in", "table_no": 1, "table_token": "tok1",
                                               "items": [{"menu_id": burger, "qty": bad}]}).status_code == 422
-    assert anon.post("/api/orders", json={"channel": "dine_in", "table_no": 1, "items": []}).status_code == 422
+    assert anon.post("/api/orders", json={"channel": "dine_in", "table_no": 1, "table_token": "tok1", "items": []}).status_code == 422
     assert anon.post("/api/orders", json={"channel": "dine_in", "table_no": 77,
                                           "items": [{"menu_id": burger, "qty": 1}]}).status_code == 404
     assert anon.post("/api/orders", json={"channel": "dine_in", "items": [{"menu_id": burger, "qty": 1}]}).status_code == 422
-    assert anon.post("/api/orders", json={"channel": "dine_in", "table_no": 1,
+    assert anon.post("/api/orders", json={"channel": "dine_in", "table_no": 1, "table_token": "tok1",
                                           "items": [{"menu_id": burger, "qty": 4}]}).status_code == 409   # only 3 left
 
 

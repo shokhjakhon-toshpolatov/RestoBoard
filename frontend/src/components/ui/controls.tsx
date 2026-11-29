@@ -8,7 +8,9 @@ import { longDate, monthName, weekdayShort } from '../../lib/format'
 /* ---------- shared dropdown positioning ---------- */
 function useDropdown(open: boolean, setOpen: (o: boolean) => void, minWidth?: number) {
   const f = useFloating({
-    open, onOpenChange: setOpen, placement: 'bottom-start', strategy: 'fixed', whileElementsMounted: autoUpdate,
+    // position with top/left, not transform: the pop-in animation animates transform, which would otherwise
+    // override the computed position and make the menu fly in from the screen's corner
+    open, onOpenChange: setOpen, placement: 'bottom-start', strategy: 'fixed', whileElementsMounted: autoUpdate, transform: false,
     middleware: [offset(6), flip({ padding: 12, fallbackPlacements: ['top-start'] }), shift({ padding: 12 }),
       size({ padding: 12, apply({ rects, elements, availableHeight }) {
         elements.floating.style.minWidth = `${Math.max(rects.reference.width, minWidth ?? 0)}px`
@@ -17,7 +19,9 @@ function useDropdown(open: boolean, setOpen: (o: boolean) => void, minWidth?: nu
   })
   const dismiss = useDismiss(f.context, { escapeKey: false })
   const ix = useInteractions([dismiss])
-  return { ...f, ix }
+  // hidden until measured, so the menu never flashes at the screen's corner on its first frame
+  const floatingStyles: React.CSSProperties = { ...f.floatingStyles, visibility: f.isPositioned ? undefined : 'hidden' }
+  return { ...f, floatingStyles, ix }
 }
 const stopEsc = (e: React.KeyboardEvent, close: () => void) => { if (e.key === 'Escape') { e.preventDefault(); e.stopPropagation(); close() } }
 

@@ -5,7 +5,6 @@
     "overview": "Обзор",
     "operations": "Операции",
     "stock": "Склад",
-    "channels": "Каналы",
     "dashboard": "Главная",
     "reports": "Отчёты",
     "assistant": "Ассистент",
@@ -21,7 +20,12 @@
     "stockCounts": "Инвентаризация",
     "tables": "QR-столы",
     "online": "Онлайн",
-    "settings": "Настройки"
+    "settings": "Настройки",
+    "promos": "Промокоды",
+    "money": "Деньги",
+    "finance": "Финансы",
+    "setup": "Настройка",
+    "channels": "Каналы"
   },
   "titles": {
     "dashboard": "Панель управления",
@@ -83,5 +87,15 @@
     "hideKey": "Скрыть ключ",
     "showKey": "Показать ключ",
     "connected": "Ассистент подключён"
+  },
+  "tabs": {
+    "allOrders": "Все заказы",
+    "dishes": "Блюда",
+    "purchaseOrders": "Заказы поставщикам",
+    "financeOverview": "Обзор",
+    "expenses": "Расходы",
+    "cashup": "Закрытие смены",
+    "budgets": "Бюджет",
+    "general": "Основные"
   }
 }

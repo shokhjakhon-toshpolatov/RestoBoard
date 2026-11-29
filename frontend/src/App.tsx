@@ -1,9 +1,12 @@
 import { lazy, Suspense } from 'react'
 import { Navigate, Route, Routes } from 'react-router-dom'
 import Home from './pages/Home'
+import Landing from './pages/landing/Landing'
 import Login from './pages/Login'
 import { RequireRole } from './auth'
+import { FinanceHub, InventoryHub, MenuHub, OrdersHub, PurchasingHub, SettingsHub } from './components/shell/Hub'
 import { t } from './i18n'
+import PageScrollbar from './components/ui/PageScrollbar'
 
 const Kitchen = lazy(() => import('./pages/Kitchen'))
 const OrderPage = lazy(() => import('./pages/order/OrderPage'))
@@ -12,6 +15,12 @@ const OnlinePage = lazy(() => import('./pages/online/OnlinePage'))
 const Checkout = lazy(() => import('./pages/online/Checkout'))
 const Account = lazy(() => import('./pages/online/Account'))
 const Pay = lazy(() => import('./pages/online/Pay'))
+// customer ordering v2
+const DineInShop = lazy(() => import('./shop/pages').then(m => ({ default: m.DineInShop })))
+const OnlineShop = lazy(() => import('./shop/pages').then(m => ({ default: m.OnlineShop })))
+const Tracking = lazy(() => import('./shop/Tracking').then(m => ({ default: m.Tracking })))
+const CheckoutV2 = lazy(() => import('./shop/Checkout').then(m => ({ default: m.Checkout })))
+const PayV2 = lazy(() => import('./shop/Checkout').then(m => ({ default: m.Pay })))
 const Shell = lazy(() => import('./pages/manage/Shell'))
 const Overview = lazy(() => import('./pages/manage/Overview'))
 const Orders = lazy(() => import('./pages/manage/Orders'))
@@ -24,42 +33,75 @@ const Suppliers = lazy(() => import('./pages/manage/Procurement').then(m => ({ d
 const PurchaseOrders = lazy(() => import('./pages/manage/Procurement').then(m => ({ default: m.PurchaseOrders })))
 const StockCounts = lazy(() => import('./pages/manage/Procurement').then(m => ({ default: m.StockCounts })))
 const ReportsPage = lazy(() => import('./pages/manage/Reports'))
+const FinanceOverview = lazy(() => import('./pages/manage/Finance').then(m => ({ default: m.FinanceOverview })))
+const FinanceExpenses = lazy(() => import('./pages/manage/Finance').then(m => ({ default: m.FinanceExpenses })))
+const FinanceCashup = lazy(() => import('./pages/manage/Finance').then(m => ({ default: m.FinanceCashup })))
+const FinanceBudgets = lazy(() => import('./pages/manage/Finance').then(m => ({ default: m.FinanceBudgets })))
 const TablesPage = lazy(() => import('./pages/manage/Tables'))
 const Assistant = lazy(() => import('./pages/manage/Assistant'))
 const SettingsPage = lazy(() => import('./pages/manage/Settings'))
+const PromosPage = lazy(() => import('./pages/manage/Promos'))
 
 export default function App() {
   return (
+    <>
+    <PageScrollbar />
     <Suspense fallback={<div className="state">{t('common:loading')}</div>}>
       <Routes>
-        <Route path="/" element={<Home />} />
+        <Route path="/" element={<Landing />} />
+        <Route path="/start" element={<Home />} />
         <Route path="/login" element={<Login />} />
-        <Route path="/order" element={<OrderPage />} />
-        <Route path="/order/track/:id" element={<Tracker base="/order" />} />
-        <Route path="/online" element={<OnlinePage />} />
-        <Route path="/online/checkout" element={<Checkout />} />
-        <Route path="/online/track/:id" element={<Tracker base="/online" />} />
+        <Route path="/order" element={<DineInShop />} />
+        <Route path="/order/track/:id" element={<Tracking base="/order" />} />
+        <Route path="/online" element={<OnlineShop />} />
+        <Route path="/online/checkout" element={<CheckoutV2 />} />
+        <Route path="/online/track/:id" element={<Tracking base="/online" />} />
         <Route path="/online/account" element={<Account />} />
-        <Route path="/online/pay/:id" element={<Pay />} />
+        <Route path="/online/pay/:id" element={<PayV2 />} />
+        {/* classic (v1) customer screens, kept for comparison */}
+        <Route path="/v1/order" element={<OrderPage />} />
+        <Route path="/v1/order/track/:id" element={<Tracker base="/v1/order" />} />
+        <Route path="/v1/online" element={<OnlinePage />} />
+        <Route path="/v1/online/checkout" element={<Checkout />} />
+        <Route path="/v1/online/track/:id" element={<Tracker base="/v1/online" />} />
+        <Route path="/v1/online/pay/:id" element={<Pay />} />
         <Route path="/kitchen" element={<RequireRole roles={['kitchen', 'manager']}><Kitchen /></RequireRole>} />
         <Route path="/manage" element={<RequireRole roles={['manager']}><Shell /></RequireRole>}>
           <Route index element={<Overview />} />
-          <Route path="orders" element={<Orders />} />
-          <Route path="menu" element={<MenuPage />} />
-          <Route path="ingredients" element={<Ingredients />} />
-          <Route path="batches" element={<Batches />} />
-          <Route path="movements" element={<Movements />} />
-          <Route path="sessions" element={<SessionsPage />} />
-          <Route path="suppliers" element={<Suppliers />} />
-          <Route path="purchase-orders" element={<PurchaseOrders />} />
-          <Route path="stock-counts" element={<StockCounts />} />
+          <Route element={<OrdersHub />}>
+            <Route path="orders" element={<Orders />} />
+            <Route path="sessions" element={<SessionsPage />} />
+          </Route>
+          <Route element={<MenuHub />}>
+            <Route path="menu" element={<MenuPage />} />
+            <Route path="promos" element={<PromosPage />} />
+          </Route>
+          <Route element={<InventoryHub />}>
+            <Route path="ingredients" element={<Ingredients />} />
+            <Route path="batches" element={<Batches />} />
+            <Route path="movements" element={<Movements />} />
+            <Route path="stock-counts" element={<StockCounts />} />
+          </Route>
+          <Route element={<PurchasingHub />}>
+            <Route path="purchase-orders" element={<PurchaseOrders />} />
+            <Route path="suppliers" element={<Suppliers />} />
+          </Route>
+          <Route path="finance" element={<FinanceHub />}>
+            <Route index element={<FinanceOverview />} />
+            <Route path="expenses" element={<FinanceExpenses />} />
+            <Route path="cashup" element={<FinanceCashup />} />
+            <Route path="budgets" element={<FinanceBudgets />} />
+          </Route>
           <Route path="reports" element={<ReportsPage />} />
-          <Route path="tables" element={<TablesPage />} />
           <Route path="assistant" element={<Assistant />} />
-          <Route path="settings" element={<SettingsPage />} />
+          <Route element={<SettingsHub />}>
+            <Route path="settings" element={<SettingsPage />} />
+            <Route path="tables" element={<TablesPage />} />
+          </Route>
         </Route>
         <Route path="*" element={<Navigate to="/" replace />} />
       </Routes>
     </Suspense>
+    </>
   )
 }

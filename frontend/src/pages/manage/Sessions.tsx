@@ -55,10 +55,9 @@ export default function SessionsPage() {
   const attention = rows?.filter(s => s.waiter_called_at || s.status === 'bill_requested').length ?? 0
   return (
     <>
-      <PageHeader title={t('ops:sessions.title')}>
-        {view === 'active' && attention > 0 && <div className="notice-inline" style={{ marginLeft: 0 }}><i />{t('ops:sessions.needs', { count: attention })}</div>}
-        <span className="spacer" />
+      <PageHeader>
         <SegmentedControl aria-label={t('ops:sessions.view')} value={view} onChange={setView} options={[{ value: 'active', label: t('ops:sessions.open') }, { value: 'closed', label: t('ops:sessions.closed') }]} />
+        {view === 'active' && attention > 0 && <div className="notice-inline" style={{ marginLeft: 0 }}><i />{t('ops:sessions.needs', { count: attention })}</div>}
       </PageHeader>
       {q.error && <div className="card"><EmptyState error text={q.error.message} action={<Button size="sm" onClick={() => void q.refetch()}>{t('common:actions.retry')}</Button>} /></div>}
       {q.isLoading && <div className="sess-grid">{[0, 1, 2].map(i => <Skeleton key={i} h={210} />)}</div>}

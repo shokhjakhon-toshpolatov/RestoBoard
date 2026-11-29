@@ -3,7 +3,7 @@ import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { Plus } from 'lucide-react'
 import { Admin } from '../../api'
 import type { Batch, Ingredient, Movement } from '../../api'
-import { Button, DataTable, Drawer, Field, Input, PageHeader, NumberInput, DatePicker, Pill, SegmentedControl, Select, useToast } from '../../components/ui'
+import { Button, DataTable, Drawer, Field, Input, Modal, NumberInput, DatePicker, Pill, SegmentedControl, Select, useToast } from '../../components/ui'
 import { dateTime, isoDay, longDate, money, qty, unitName } from '../../lib/format'
 import { t, usePageTitle } from '../../i18n'
 import TranslationFields, { cleanTranslations } from '../../i18n/TranslationFields'
@@ -15,6 +15,7 @@ export function Ingredients() {
   usePageTitle(t('stock:ing.title'))
   const [f, setF] = useState({ name: '', unit: '', low_level: '', purchase_unit: '', factor: '1', supplier: '' })
   const [tr, setTr] = useState<Translations>({})
+  const [del, setDel] = useState<Ingredient | null>(null)
   const sup = useQuery({ queryKey: ['suppliers'], queryFn: Admin.suppliers })
   const qc = useQueryClient(); const toast = useToast()
   const open = (i: Partial<Ingredient>) => { setEdit(i); setTr(i.translations ?? {}); setF({ name: i.name_en ?? i.name ?? '', unit: i.unit ?? '', low_level: i.low_level != null ? String(i.low_level) : '', purchase_unit: i.purchase_unit ?? '', factor: String(i.purchase_unit_factor ?? 1), supplier: i.default_supplier_id ? String(i.default_supplier_id) : '' }) }
@@ -23,12 +24,16 @@ export function Ingredients() {
     onSuccess: () => { toast(t('stock:ing.saved')); setEdit(null); void qc.invalidateQueries({ queryKey: ['admin-ings'] }) },
     onError: (e: Error) => toast(e.message, 'error'),
   })
+  const remove = useMutation({
+    mutationFn: (id: number) => Admin.deleteIngredient(id),
+    onSuccess: () => { toast(t('stock:ing.deleted')); setDel(null); void qc.invalidateQueries({ queryKey: ['admin-ings'] }) },
+    onError: (e: Error) => { toast(e.message, 'error'); setDel(null) },
+  })
   return (
     <>
-      <PageHeader title={t('stock:ing.title')}><Button variant="primary" onClick={() => open({})}><Plus />{t('stock:ing.new')}</Button></PageHeader>
-      <DataTable<Ingredient> title={t('stock:ing.table')} rows={q.data} loading={q.isLoading} error={q.error} onRetry={() => void q.refetch()} rowKey={i => i.id} onRowClick={open} empty={t('stock:ing.empty')}
-        search={i => i.name} checkboxes filters={[{ label: t('stock:ing.fLow'), test: i => i.is_low }, { label: t('stock:ing.fIn'), test: i => !i.is_low }]}
-        kebab={i => [{ label: t('common:actions.edit'), onClick: () => open(i) }]}
+      <DataTable<Ingredient> primary={<Button variant="primary" onClick={() => open({})}><Plus />{t('stock:ing.new')}</Button>} rows={q.data} loading={q.isLoading} error={q.error} onRetry={() => void q.refetch()} rowKey={i => i.id} onRowClick={open} empty={t('stock:ing.empty')}
+        search={i => i.name} filters={[{ label: t('stock:ing.fLow'), test: i => i.is_low }, { label: t('stock:ing.fIn'), test: i => !i.is_low }]}
+        kebab={i => [{ label: t('common:actions.edit'), onClick: () => open(i) }, { label: t('common:actions.delete'), danger: true, onClick: () => setDel(i) }]}
         columns={[
           { key: 'n', header: t('stock:ing.col.name'), sort: i => i.name, render: i => <b>{i.name}</b> },
           { key: 'h', header: t('stock:ing.col.onHand'), num: true, sort: i => Number(i.on_hand), render: i => `${qty(i.on_hand)} ${unitName(i.unit)}` },
@@ -40,6 +45,11 @@ export function Ingredients() {
           { key: 'uc', header: t('stock:ing.col.cost'), num: true, sort: i => Number(i.unit_cost ?? 0), render: i => i.unit_cost != null ? money(Math.round(i.unit_cost * 100) / 100) : <span className="faint">-</span> },
           { key: 's', header: t('stock:ing.col.status'), sort: i => (i.is_low ? 0 : 1), render: i => i.is_low ? <Pill tone="amber">{t('stock:ing.sLow')}</Pill> : <Pill tone="green">{t('stock:ing.sIn')}</Pill> },
         ]} />
+      {del && (
+        <Modal title={t('stock:ing.delTitle', { name: del.name })} onClose={() => setDel(null)} footer={<><Button onClick={() => setDel(null)}>{t('common:actions.keep')}</Button><Button variant="danger" disabled={remove.isPending} onClick={() => remove.mutate(del.id)}>{t('common:actions.delete')}</Button></>}>
+          <p>{t('stock:ing.delBody')}</p>
+        </Modal>
+      )}
       {edit && (
         <Drawer title={edit.id ? t('stock:ing.edit', { name: edit.name }) : t('stock:ing.new')} onClose={() => setEdit(null)}
           footer={<><Button onClick={() => setEdit(null)}>{t('common:actions.cancel')}</Button><Button variant="primary" disabled={!f.name.trim() || !f.unit.trim() || save.isPending} onClick={() => save.mutate()}>{t('common:actions.save')}</Button></>}>
@@ -64,13 +74,13 @@ export function Batches() {
   const ings = useQuery({ queryKey: ['admin-ings'], queryFn: Admin.ingredients })
   const [recv, setRecv] = useState(false)
   const [waste, setWaste] = useState<Batch | null>(null)
-  const [f, setF] = useState({ ingredient_id: '', qty: '', expires_on: isoDay(new Date(Date.now() + 7 * 86400000)) })
+  const [f, setF] = useState({ ingredient_id: '', qty: '', expires_on: isoDay(new Date(Date.now() + 7 * 86400000)), cost: '' })
   const [w, setW] = useState({ qty: '', note: '' })
   const qc = useQueryClient(); const toast = useToast()
   const done = () => { void qc.invalidateQueries({ queryKey: ['batches'] }); void qc.invalidateQueries({ queryKey: ['admin-ings'] }); void qc.invalidateQueries({ queryKey: ['movements'] }) }
   const receive = useMutation({
-    mutationFn: () => Admin.receive({ ingredient_id: Number(f.ingredient_id), received_qty: Number(f.qty), expires_on: f.expires_on }),
-    onSuccess: () => { toast(t('stock:batch.received')); setRecv(false); setF(x => ({ ...x, qty: '' })); done() },
+    mutationFn: () => Admin.receive({ ingredient_id: Number(f.ingredient_id), received_qty: Number(f.qty), expires_on: f.expires_on, unit_cost: Number(f.cost) > 0 && Number(f.qty) > 0 ? Number(f.cost) / Number(f.qty) : null }),
+    onSuccess: () => { toast(t('stock:batch.received')); setRecv(false); setF(x => ({ ...x, qty: '', cost: '' })); done() },
     onError: (e: Error) => toast(e.message, 'error'),
   })
   const wasteM = useMutation({
@@ -84,12 +94,8 @@ export function Batches() {
   const openWaste = (b: Batch) => { setWaste(b); setW({ qty: '', note: '' }) }
   return (
     <>
-      <PageHeader title={t('stock:batch.title')}>
-        <SegmentedControl aria-label={t('stock:batch.filterAria')} value={exp ? 'exp' : 'all'} onChange={v => setExp(v === 'exp')} options={[{ value: 'all', label: t('common:actions.all') }, { value: 'exp', label: t('stock:batch.expiring') }]} />
-        <Button variant="primary" onClick={() => setRecv(true)}><Plus />{t('stock:batch.receive')}</Button>
-      </PageHeader>
-      <DataTable<Batch> title={t('stock:batch.table')} rows={q.data} loading={q.isLoading} error={q.error} onRetry={() => void q.refetch()} rowKey={b => b.id} empty={exp ? t('stock:batch.emptyExp') : t('stock:batch.empty')}
-        search={b => ingName(b)} checkboxes
+      <DataTable<Batch> lead={<SegmentedControl aria-label={t('stock:batch.filterAria')} value={exp ? 'exp' : 'all'} onChange={v => setExp(v === 'exp')} options={[{ value: 'all', label: t('common:actions.all') }, { value: 'exp', label: t('stock:batch.expiring') }]} />} primary={<Button variant="primary" onClick={() => setRecv(true)}><Plus />{t('stock:batch.receive')}</Button>} rows={q.data} loading={q.isLoading} error={q.error} onRetry={() => void q.refetch()} rowKey={b => b.id} empty={exp ? t('stock:batch.emptyExp') : t('stock:batch.empty')}
+        search={b => ingName(b)}
         filters={[{ label: t('stock:batch.fExpired'), test: b => b.expires_on < today }, { label: t('stock:batch.fActive'), test: b => b.expires_on >= today && remaining(b) > 0 }]}
         kebab={b => [{ label: t('stock:batch.recordWaste'), onClick: () => openWaste(b), danger: true }]}
         columns={[
@@ -106,6 +112,7 @@ export function Batches() {
           footer={<><Button onClick={() => setRecv(false)}>{t('common:actions.cancel')}</Button><Button variant="primary" disabled={!f.ingredient_id || !(Number(f.qty) > 0) || !f.expires_on || receive.isPending} onClick={() => receive.mutate()}>{t('stock:batch.receiveBtn')}</Button></>}>
           <Field label={t('stock:batch.ingredient')}><Select searchable="auto" placeholder={t('stock:batch.choose')} value={f.ingredient_id} onChange={v => setF({ ...f, ingredient_id: v })} options={(ings.data ?? []).map(i => ({ value: String(i.id), label: `${i.name} (${unitName(i.unit)})` }))} /></Field>
           <Field label={t('stock:batch.qty')}><NumberInput min={0} step={1} value={f.qty} onChange={v => setF({ ...f, qty: v })} /></Field>
+          <Field label={t('stock:batch.totalCost', { cur: t('common:currency') })} hint={Number(f.cost) > 0 && Number(f.qty) > 0 ? t('stock:batch.perUnit', { cost: money(Math.round((Number(f.cost) / Number(f.qty)) * 100) / 100), unit: unitName(ings.data?.find(i => String(i.id) === f.ingredient_id)?.unit ?? '') }) : t('stock:batch.costHint')}><NumberInput min={0} step={1000} value={f.cost} onChange={v => setF({ ...f, cost: v })} /></Field>
           <Field label={t('stock:batch.expiresOn')}><DatePicker min={new Date().toISOString().slice(0, 10)} placeholder={t('common:ui.selectDate')} value={f.expires_on} onChange={v => setF({ ...f, expires_on: v })} /></Field>
         </Drawer>
       )}
@@ -130,10 +137,7 @@ export function Movements() {
   const name = (m: Movement) => m.ingredient_name ?? ings.data?.find(i => i.id === m.ingredient_id)?.name ?? `#${m.ingredient_id}`
   return (
     <>
-      <PageHeader title={t('stock:mov.title')}>
-        <Select searchable="auto" style={{ width: 240 }} value={ing} onChange={setIng} aria-label={t('stock:mov.ingredient')} options={[{ value: '', label: t('stock:mov.all') }, ...(ings.data ?? []).map(i => ({ value: String(i.id), label: i.name }))]} />
-      </PageHeader>
-      <DataTable<Movement> title={t('stock:mov.ledger')} rows={q.data} loading={q.isLoading} error={q.error} onRetry={() => void q.refetch()} rowKey={m => m.id} empty={t('stock:mov.empty')} search={m => `${name(m)} ${m.reason} ${m.note ?? ''}`}
+      <DataTable<Movement> lead={<Select searchable="auto" style={{ width: 240 }} value={ing} onChange={setIng} aria-label={t('stock:mov.ingredient')} options={[{ value: '', label: t('stock:mov.all') }, ...(ings.data ?? []).map(i => ({ value: String(i.id), label: i.name }))]} />} rows={q.data} loading={q.isLoading} error={q.error} onRetry={() => void q.refetch()} rowKey={m => m.id} empty={t('stock:mov.empty')} search={m => `${name(m)} ${m.reason} ${m.note ?? ''}`}
         columns={[
           { key: 't', header: t('stock:mov.col.time'), sort: m => m.created_at, render: m => dateTime(m.created_at) },
           { key: 'i', header: t('stock:mov.col.ing'), sort: name, render: m => <b>{name(m)}</b> },

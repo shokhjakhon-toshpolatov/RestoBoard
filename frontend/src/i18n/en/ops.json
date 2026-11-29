@@ -12,7 +12,14 @@
     "byCash": "Paid in cash",
     "delivery": "Delivery",
     "total": "Total",
-    "note": "Note: {{note}}"
+    "note": "Note: {{note}}",
+    "period": "Period",
+    "today": "Today",
+    "last7": "Last 7 days",
+    "last30": "Last 30 days",
+    "allTime": "All time",
+    "onTab": "This order is on {{table}}'s tab. Take payment for the whole table from Tables.",
+    "goTabs": "Open Tables"
   },
   "kitchen": {
     "title": "Kitchen",
@@ -113,6 +120,13 @@
     "labelHint": "Optional. Defaults to Table N",
     "created": "Table created",
     "printTitle": "Table QR codes",
-    "scan": "Scan to order"
+    "scan": "Scan to order",
+    "rename": "Rename",
+    "renameTitle": "Rename {{name}}",
+    "renameHint": "Guests see this name on their table page. The QR code stays the same.",
+    "saved": "Table saved",
+    "deleted": "Table deleted",
+    "delTitle": "Delete {{name}}?",
+    "delBody": "The table and its QR code will stop working. A table that already has orders can't be deleted."
   }
 }

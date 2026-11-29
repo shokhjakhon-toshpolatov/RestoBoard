@@ -19,7 +19,11 @@
     "since": "oldingi {{period}}ga nisbatan",
     "day": "kun",
     "week": "hafta",
-    "month": "oy"
+    "month": "oy",
+    "soFar": "hozirgacha",
+    "vs_daily": "bugun, kechagiga nisbatan",
+    "vs_weekly": "shu hafta, o'tgan haftaning shu kunlariga nisbatan",
+    "vs_monthly": "shu oy, o'tgan oyning shu kunlariga nisbatan"
   },
   "range": {
     "daily": "Kun",
@@ -62,6 +66,7 @@
     "tabSales": "Sotuvlar",
     "tabMargins": "Marja",
     "tabWaste": "Isrof",
+    "tabDiscounts": "Chegirmalar",
     "days_one": "{{count}} kun",
     "days_other": "{{count}} kun",
     "revenue": "Tushum",
@@ -100,6 +105,33 @@
     "noData": "Ma'lumot yo'q",
     "topOn": "{{date}} dagi eng yaxshi taomlar",
     "noSalesDay": "Bu kunda sotuvlar bo'lmagan",
-    "dateRange": "Sana oralig'i"
+    "dateRange": "Sana oralig'i",
+    "givenAway": "Berilgan chegirma",
+    "ofSales": "chegirmasiz savdoning {{pct}}%",
+    "withCode": "Kod bilan buyurtmalar",
+    "avgWithCode": "Kod bilan o'rtacha chek",
+    "avgAll": "Barcha buyurtmalar: {{amount}}",
+    "byCode": "Promokodlar bo'yicha",
+    "noDiscounts": "Bu davrda promokod ishlatilmadi",
+    "code": "Kod",
+    "offer": "Taklif",
+    "uses": "Ishlatilgan",
+    "salesWith": "Kod bilan savdo"
+  },
+  "setup": {
+    "title": "Kafeni sozlang",
+    "progress": "{{total}} tadan {{done}} bajarildi",
+    "hide": "Qo'llanmani yashirish",
+    "go": "O'tish",
+    "cats": "Menyu kategoriyalarini qo'shing",
+    "catsBody": "Sovuq taomlar, asosiy taomlar, ichimliklar. Taomlar kategoriya bo'yicha guruhlanadi.",
+    "ings": "Masalliqlarni qo'shing",
+    "ingsBody": "Nimani sotib olasiz va omborda saqlaysiz: o'lchov birligi va kam qolish chegarasi bilan.",
+    "dishes": "Retseptli taomlarni qo'shing",
+    "dishesBody": "Retsept tizimga har bir taom qaysi masalliqlardan tayyorlanishini aytadi.",
+    "stock": "Birinchi qoldiqni qabul qiling",
+    "stockBody": "Hozir javonda nima borligini kiriting, shunda taomlar mavjud bo'lib ko'rinadi.",
+    "tables": "Stollarni qo'shing va QR kodlarni chop eting",
+    "tablesBody": "Mehmonlar buyurtma berish uchun stolidagi kodni skanerlaydi."
   }
 }

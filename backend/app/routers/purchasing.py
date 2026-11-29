@@ -69,7 +69,7 @@ def delete_supplier(sid: int):
     try:
         with db.tx() as conn:
             n = conn.execute("DELETE FROM suppliers WHERE supplier_id = %s", (sid,)).rowcount
-    except pge.ForeignKeyViolation:
+    except (pge.ForeignKeyViolation, pge.RestrictViolation):
         raise ApiError(409, "supplier_has_orders", "Supplier has purchase orders")
     if not n:
         raise ApiError(404, "supplier_not_found", "Supplier not found")

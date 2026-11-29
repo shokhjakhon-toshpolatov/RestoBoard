@@ -131,12 +131,12 @@ def test_order_error_codes(anon, kitchen, manager):
     assert r.status_code == 409 and r.json()["code"] == "insufficient_stock"
     assert r.json()["params"]["ingredient"] == "Beef" and r.json()["params"]["unit"] == "g"
     # sold out / limited portions at order time
-    r = anon.post("/api/orders", json={"channel": "dine_in", "table_no": 1, "items": [{"menu_id": big, "qty": 1}]})
+    r = anon.post("/api/orders", json={"channel": "dine_in", "table_no": 1, "table_token": "tok1", "items": [{"menu_id": big, "qty": 1}]})
     assert r.status_code == 409 and r.json()["code"] == "sold_out" and r.json()["params"]["dish"] == "Steak"
     ing2 = add_ingredient("Rice", "g")
     add_batch(ing2, 250)
     rice = add_dish("Plov", 20000, [(ing2, 100)])
-    r = anon.post("/api/orders", json={"channel": "dine_in", "table_no": 1, "items": [{"menu_id": rice, "qty": 5}]})
+    r = anon.post("/api/orders", json={"channel": "dine_in", "table_no": 1, "table_token": "tok1", "items": [{"menu_id": rice, "qty": 5}]})
     assert r.json()["code"] == "insufficient_portions" and r.json()["params"]["left"] == 2
     # online / delivery rules
     body = {"channel": "delivery", "customer_name": "A", "customer_phone": "123", "delivery_address": "X",
@@ -147,7 +147,7 @@ def test_order_error_codes(anon, kitchen, manager):
                                              "min_delivery_order": 0, "online_ordering_enabled": False})
     r = anon.post("/api/orders", json=body)
     assert r.status_code == 403 and r.json()["code"] == "online_disabled"
-    r = anon.post("/api/orders", json={"channel": "dine_in", "table_no": 1, "items": [{"menu_id": 99999, "qty": 1}]})
+    r = anon.post("/api/orders", json={"channel": "dine_in", "table_no": 1, "table_token": "tok1", "items": [{"menu_id": 99999, "qty": 1}]})
     assert r.json()["code"] == "dish_not_on_menu"
     r = kitchen.post(f"/api/kitchen/orders/{ok['order_id']}/ready")                # accepted -> cannot mark ready
     assert r.status_code == 409 and r.json()["code"] == "invalid_transition" and r.json()["params"]["status"] == "accepted"

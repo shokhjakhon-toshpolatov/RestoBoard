@@ -13,7 +13,9 @@
     "margin": "Marja",
     "foodCost": "Tannarx ulushi",
     "portions": "Porsiyalar",
-    "status": "Holat"
+    "status": "Holat",
+    "shown": "Menyuda",
+    "shownAria": "{{name}} menyuda ko'rinsin"
   },
   "filter": {
     "onMenu": "Menyuda",
@@ -25,7 +27,6 @@
     "description": "Tavsif",
     "price": "Narx ({{cur}})",
     "category": "Toifa",
-    "image": "Rasm havolasi",
     "visibility": "Ko'rinishi",
     "shown": "Menyuda ko'rinadi",
     "hiddenOpt": "Yashirin",
@@ -53,8 +54,40 @@
   "statusOn": "Menyuda",
   "categories": {
     "btn": "Toifalar",
-    "title": "Toifa nomlari",
+    "title": "Kategoriyalar",
     "saved": "Toifalar saqlandi",
-    "hint": "Inglizcha nom asosiy hisoblanadi. O'zbek va rus tilidagi mehmonlar uchun tarjimalarni kiriting."
+    "hint": "Bu yerdagi tartib menyudagi tartib bo'ladi. Inglizcha nom asosiy; o'zbek va rus tilidagi mehmonlar uchun tarjima qo'shing.",
+    "add": "Kategoriya qo'shish",
+    "none": "Hali kategoriya yo'q. Menyuni boshlash uchun bittasini qo'shing.",
+    "station": "Oshxona bo'limi",
+    "stationHint": "Bu kategoriyadagi taomlar oshxona taxtasida bitta bo'limga yo'naltiriladi.",
+    "noStation": "Bo'limsiz",
+    "up": "Yuqoriga",
+    "down": "Pastga",
+    "remove": "Kategoriyani o'chirish",
+    "hasDishes": "Avval undagi taomlarni boshqa joyga ko'chiring yoki o'chiring",
+    "newName": "Yangi kategoriya",
+    "delTitle": "{{name}} o'chirilsinmi?",
+    "delBody": "Kategoriya o'chiriladi. Buni qaytarib bo'lmaydi.",
+    "deleted": "Kategoriya o'chirildi",
+    "icon": "Mijozlar menyusidagi belgi",
+    "iconHint": "«Avto» belgini toifa nomiga qarab tanlaydi.",
+    "iconAuto": "Avto"
+  },
+  "photo": {
+    "upload": "Rasm yuklash",
+    "replace": "Rasmni almashtirish",
+    "remove": "Olib tashlash",
+    "none": "Hali rasm yo'q",
+    "uploading": "Yuklanmoqda",
+    "hint": "JPG, PNG yoki WebP, 5 MB gacha"
+  },
+  "nowShown": "{{name}} menyuda ko'rinadi",
+  "nowHidden": "{{name}} menyudan yashirildi",
+  "del": {
+    "kebab": "O'chirish",
+    "title": "{{name}} o'chirilsinmi?",
+    "body": "Taom va uning retsepti o'chiriladi. Avval buyurtma qilingan taomni o'chirib bo'lmaydi, uni yashiring.",
+    "done": "Taom o'chirildi"
   }
 }

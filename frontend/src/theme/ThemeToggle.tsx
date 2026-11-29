@@ -1,5 +1,4 @@
 import { Check, Monitor, Moon, Sun } from 'lucide-react'
-import { Popover } from '../components/ui'
 import { THEME_LABELS } from './labels'
 import { useTheme } from './theme'
 import type { ThemeMode } from './theme'
@@ -10,17 +9,11 @@ const OPTS: { m: ThemeMode; icon: typeof Sun }[] = [
   { m: 'dark', icon: Moon },
 ]
 
-/** Staff top bar: icon button opening a custom popover menu (System / Light / Dark). */
+/** Staff top bar: one tap flips light <-> dark. "System" lives only in the account menu (settings). */
 export function ThemeMenu() {
-  const { mode, resolved, setMode } = useTheme()
-  return (
-    <Popover trigger={(_, t) => <button className="icon-btn" onClick={t} aria-label={THEME_LABELS.toggle} title={THEME_LABELS.toggle}>{resolved === 'dark' ? <Moon /> : <Sun />}</button>}>
-      {close => <>
-        <div className="ph">{THEME_LABELS.menuTitle}</div>
-        {OPTS.map(o => <button key={o.m} className={mode === o.m ? 'on' : ''} onClick={() => { setMode(o.m); close() }}><o.icon />{THEME_LABELS[o.m]}{mode === o.m && <Check className="theme-check" />}</button>)}
-      </>}
-    </Popover>
-  )
+  const { resolved, setMode } = useTheme()
+  const label = resolved === 'dark' ? THEME_LABELS.light : THEME_LABELS.dark
+  return <button className="icon-btn" onClick={() => setMode(resolved === 'dark' ? 'light' : 'dark')} aria-label={label} title={label}>{resolved === 'dark' ? <Sun /> : <Moon />}</button>
 }
 
 /** Inline list of the three modes (for the user menu). */
@@ -34,8 +27,7 @@ export function ThemeOptions({ onDone }: { onDone?: () => void }) {
 
 /** Customer pages: small icon toggle cycling System -> Light -> Dark. */
 export function ThemeIconToggle() {
-  const { mode, resolved, setMode } = useTheme()
-  const next: ThemeMode = mode === 'system' ? 'light' : mode === 'light' ? 'dark' : 'system'
-  const label = `${THEME_LABELS.toggle}: ${THEME_LABELS[mode]}`
-  return <button className="icon-btn theme-ico" onClick={() => setMode(next)} aria-label={label} title={label}>{mode === 'system' ? <Monitor /> : resolved === 'dark' ? <Moon /> : <Sun />}</button>
+  const { resolved, setMode } = useTheme()
+  const label = resolved === 'dark' ? THEME_LABELS.light : THEME_LABELS.dark
+  return <button className="icon-btn theme-ico" onClick={() => setMode(resolved === 'dark' ? 'light' : 'dark')} aria-label={label} title={label}>{resolved === 'dark' ? <Sun /> : <Moon />}</button>
 }

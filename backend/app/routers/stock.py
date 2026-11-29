@@ -85,7 +85,7 @@ def delete_ingredient(iid: int):
         with db.tx() as conn:
             n = conn.execute("DELETE FROM ingredients WHERE ingredient_id=%s", (iid,)).rowcount
             conn.execute("DELETE FROM translations WHERE entity='ingredient' AND entity_id=%s", (iid,))
-    except pge.ForeignKeyViolation:
+    except (pge.ForeignKeyViolation, pge.RestrictViolation):
         raise ApiError(409, "ingredient_in_use", "Ingredient is used by recipes or has stock batches")
     if not n:
         raise ApiError(404, "ingredient_not_found", "Ingredient not found")

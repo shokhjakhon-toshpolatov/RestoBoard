@@ -25,12 +25,16 @@ router = APIRouter(dependencies=[Depends(auth.require_manager)])
 
 @router.get("/admin/orders")
 def admin_orders(channel: Literal["dine_in", "pickup", "delivery"] | None = None, status: str | None = None,
-                 limit: int = 100):
+                 date_from: date_t | None = None, date_to: date_t | None = None, limit: int = 100):
     where, params = [], []
     if channel:
         where.append("o.channel = %s"); params.append(channel)
     if status:
         where.append("o.status = %s"); params.append(status)
+    if date_from:
+        where.append("(o.created_at AT TIME ZONE 'Asia/Tashkent')::date >= %s"); params.append(date_from)
+    if date_to:
+        where.append("(o.created_at AT TIME ZONE 'Asia/Tashkent')::date <= %s"); params.append(date_to)
     with db.tx() as conn:
         rows = osvc.fetch_orders(conn, " AND ".join(where), tuple(params), order_by="o.created_at DESC, o.order_id DESC",
                                  limit=max(1, min(limit, 500)))
@@ -59,8 +63,8 @@ def summary(date: date_t | None = Query(default=None), until_now: bool = Query(d
     with db.tx() as conn:
         if until_now:
             tot = conn.execute(
-                "SELECT COUNT(*)::int AS orders, COALESCE(SUM(t.s + o.delivery_fee), 0) AS revenue, "
-                "COALESCE(ROUND(AVG(t.s + o.delivery_fee), 2), 0) AS avg_ticket "
+                "SELECT COUNT(*)::int AS orders, COALESCE(SUM(t.s - o.discount + o.delivery_fee), 0) AS revenue, "
+                "COALESCE(ROUND(AVG(t.s - o.discount + o.delivery_fee), 2), 0) AS avg_ticket "
                 "FROM orders o JOIN (SELECT order_id, SUM(qty*unit_price) AS s FROM order_items GROUP BY order_id) t USING (order_id) "
                 "WHERE o.status='served' AND o.paid AND (o.served_at AT TIME ZONE 'Asia/Tashkent')::date = %s "
                 "AND (o.served_at AT TIME ZONE 'Asia/Tashkent')::time <= (now() AT TIME ZONE 'Asia/Tashkent')::time", (day,)).fetchone()
@@ -74,7 +78,7 @@ def summary(date: date_t | None = Query(default=None), until_now: bool = Query(d
             "WHERE o.status='served' AND o.paid AND (o.served_at AT TIME ZONE 'Asia/Tashkent')::date = %s "
             "GROUP BY m.menu_id, m.name ORDER BY qty DESC, revenue DESC, m.name LIMIT 10", (day,)).fetchall()
         chan = conn.execute(
-            "SELECT o.channel, COUNT(*) AS orders, SUM(t.s + o.delivery_fee) AS revenue FROM orders o "
+            "SELECT o.channel, COUNT(*) AS orders, SUM(t.s - o.discount + o.delivery_fee) AS revenue FROM orders o "
             "JOIN (SELECT order_id, SUM(qty*unit_price) AS s FROM order_items GROUP BY order_id) t USING (order_id) "
             "WHERE o.status='served' AND o.paid AND (o.served_at AT TIME ZONE 'Asia/Tashkent')::date = %s "
             "GROUP BY o.channel ORDER BY o.channel", (day,)).fetchall()
@@ -137,3 +141,4 @@ def waste(days: int = Query(default=30, ge=1, le=3650)):
         out = costing.waste_report(conn, days)
         localize(conn, out["items"], "ingredient", id_key="ingredient_id")
         return out
+

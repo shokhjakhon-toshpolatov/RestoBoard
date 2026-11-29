@@ -31,7 +31,7 @@ def _with_margin(row: dict) -> dict:
 
 
 def _categories(conn) -> list[dict]:
-    return localize(conn, conn.execute("SELECT category_id AS id, name, station FROM categories ORDER BY sort_order, name").fetchall(),
+    return localize(conn, conn.execute("SELECT category_id AS id, name, station, icon FROM categories ORDER BY sort_order, name").fetchall(),
                     "category")
 
 
@@ -71,7 +71,8 @@ def table_by_token(qr_token: str):
 
 def _settings(conn) -> dict:
     return conn.execute("SELECT name, address, phone, opening_hours, delivery_fee, min_delivery_order, "
-                        "online_ordering_enabled FROM cafe_settings WHERE id = 1").fetchone()
+                        "online_ordering_enabled, latitude, longitude, dine_in_radius_m, dine_in_prepay "
+                        "FROM cafe_settings WHERE id = 1").fetchone()
 
 
 @router.get("/settings")
@@ -88,10 +89,16 @@ class SettingsIn(BaseModel):
     delivery_fee: float = Field(ge=0)
     min_delivery_order: float = Field(ge=0)
     online_ordering_enabled: bool
+    latitude: float | None = Field(default=None, ge=-90, le=90)
+    longitude: float | None = Field(default=None, ge=-180, le=180)
+    dine_in_radius_m: int = Field(default=150, ge=30, le=2000)
+    dine_in_prepay: bool = True
 
 
 @router.put("/admin/settings", dependencies=[admin])
 def put_settings(b: SettingsIn):
+    if (b.latitude is None) != (b.longitude is None):
+        raise ApiError(422, "location_incomplete", "Set both latitude and longitude, or neither")
     with db.tx() as conn:
         conn.execute(
             "INSERT INTO cafe_settings (id, name, address, phone, opening_hours, delivery_fee, min_delivery_order, "
@@ -101,6 +108,8 @@ def put_settings(b: SettingsIn):
             "online_ordering_enabled=EXCLUDED.online_ordering_enabled",
             (b.name, b.address, b.phone, Jsonb(b.opening_hours), b.delivery_fee, b.min_delivery_order,
              b.online_ordering_enabled))
+        conn.execute("UPDATE cafe_settings SET latitude=%s, longitude=%s, dine_in_radius_m=%s, dine_in_prepay=%s WHERE id = 1",
+                     (b.latitude, b.longitude, b.dine_in_radius_m, b.dine_in_prepay))
         return _settings(conn)
 
 
@@ -109,11 +118,12 @@ class CategoryIn(BaseModel):
     name: str = Field(min_length=1, max_length=60)
     sort_order: int = 0
     station: str | None = Field(default=None, pattern=r"^[a-z][a-z_]{1,19}$")
+    icon: str | None = Field(default=None, pattern=r"^[a-z]{2,20}$")   # customer menu chip icon; None = from the name
     translations: Translations | None = None        # {"uz": {"name": ...}, "ru": {...}}
 
 
 def _admin_categories(conn, where: str = "", params: tuple = ()) -> list[dict]:
-    rows = conn.execute("SELECT category_id AS id, name, sort_order, station FROM categories" + where +
+    rows = conn.execute("SELECT category_id AS id, name, sort_order, station, icon FROM categories" + where +
                         " ORDER BY sort_order, name", params).fetchall()
     attach_admin_translations(conn, rows, "category")
     return localize(conn, rows, "category")
@@ -128,8 +138,8 @@ def list_categories():
 def create_category(b: CategoryIn):
     try:
         with db.tx() as conn:
-            cid = conn.execute("INSERT INTO categories (name, sort_order, station) VALUES (%s,%s,%s) RETURNING category_id",
-                               (b.name.strip(), b.sort_order, b.station)).fetchone()["category_id"]
+            cid = conn.execute("INSERT INTO categories (name, sort_order, station, icon) VALUES (%s,%s,%s,%s) RETURNING category_id",
+                               (b.name.strip(), b.sort_order, b.station, b.icon)).fetchone()["category_id"]
             save_translations(conn, "category", cid, b.translations)
             return _admin_categories(conn, " WHERE category_id = %s", (cid,))[0]
     except pge.UniqueViolation:
@@ -140,8 +150,8 @@ def create_category(b: CategoryIn):
 def update_category(cid: int, b: CategoryIn):
     try:
         with db.tx() as conn:
-            row = conn.execute("UPDATE categories SET name=%s, sort_order=%s, station=%s WHERE category_id=%s "
-                               "RETURNING category_id", (b.name.strip(), b.sort_order, b.station, cid)).fetchone()
+            row = conn.execute("UPDATE categories SET name=%s, sort_order=%s, station=%s, icon=%s WHERE category_id=%s "
+                               "RETURNING category_id", (b.name.strip(), b.sort_order, b.station, b.icon, cid)).fetchone()
             if row is not None:
                 save_translations(conn, "category", cid, b.translations)
                 row = _admin_categories(conn, " WHERE category_id = %s", (cid,))[0]
@@ -158,7 +168,7 @@ def delete_category(cid: int):
         with db.tx() as conn:
             n = conn.execute("DELETE FROM categories WHERE category_id=%s", (cid,)).rowcount
             conn.execute("DELETE FROM translations WHERE entity='category' AND entity_id=%s", (cid,))
-    except pge.ForeignKeyViolation:
+    except (pge.ForeignKeyViolation, pge.RestrictViolation):
         raise ApiError(409, "category_in_use", "Category still has dishes")
     if not n:
         raise ApiError(404, "category_not_found", "Category not found")
@@ -278,6 +288,19 @@ def update_menu(mid: int, b: MenuIn):
     return out
 
 
+class ActiveIn(BaseModel):
+    active: bool
+
+
+@router.patch("/admin/menu/{mid}/active", dependencies=[admin])
+def set_menu_active(mid: int, b: ActiveIn):
+    with db.tx() as conn:
+        n = conn.execute("UPDATE menu_items SET active=%s WHERE menu_id=%s", (b.active, mid)).rowcount
+    if not n:
+        raise ApiError(404, "dish_not_found", "Dish not found")
+    return {"id": mid, "active": b.active}
+
+
 @router.delete("/admin/menu/{mid}", dependencies=[admin])
 def delete_menu(mid: int):
     try:
@@ -285,7 +308,7 @@ def delete_menu(mid: int):
             conn.execute("DELETE FROM recipe_ingredients WHERE menu_id=%s", (mid,))
             n = conn.execute("DELETE FROM menu_items WHERE menu_id=%s", (mid,)).rowcount
             conn.execute("DELETE FROM translations WHERE entity='menu_item' AND entity_id=%s", (mid,))
-    except pge.ForeignKeyViolation:
+    except (pge.ForeignKeyViolation, pge.RestrictViolation):
         raise ApiError(409, "dish_has_orders", "Dish has been ordered before; deactivate it instead")
     if not n:
         raise ApiError(404, "dish_not_found", "Dish not found")
@@ -330,3 +353,25 @@ def create_table(b: TableIn):
                                 (no, (b.label or f"Table {no}").strip(), secrets.token_urlsafe(9))).fetchone()
     except pge.UniqueViolation:
         raise ApiError(409, "table_exists", "This table already exists")
+
+
+@router.put("/admin/tables/{table_no}", dependencies=[admin])
+def update_table(table_no: int, b: TableIn):
+    with db.tx() as conn:
+        row = conn.execute("UPDATE dining_tables SET label=%s WHERE table_no=%s RETURNING table_no, label, qr_token",
+                           ((b.label or f"Table {table_no}").strip(), table_no)).fetchone()
+    if row is None:
+        raise ApiError(404, "table_not_found", "Table not found")
+    return row
+
+
+@router.delete("/admin/tables/{table_no}", dependencies=[admin])
+def delete_table(table_no: int):
+    try:
+        with db.tx() as conn:
+            n = conn.execute("DELETE FROM dining_tables WHERE table_no=%s", (table_no,)).rowcount
+    except (pge.ForeignKeyViolation, pge.RestrictViolation):
+        raise ApiError(409, "table_in_use", "This table has order history and cannot be deleted")
+    if not n:
+        raise ApiError(404, "table_not_found", "Table not found")
+    return {"ok": True}

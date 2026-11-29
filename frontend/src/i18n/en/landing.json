@@ -1,0 +1,119 @@
+{
+  "brand": "Dastyor",
+  "nav": {
+    "label": "Sections",
+    "workflow": "How it works",
+    "features": "Features",
+    "telegram": "Telegram bot",
+    "login": "Staff login",
+    "start": "Get started",
+    "signin": "Log in",
+    "why": "Why Dastyor",
+    "faq": "FAQ"
+  },
+  "hero": {
+    "title": "Orders and stock for cafes and restaurants",
+    "sub": "Orders, kitchen and stock in one simple system, with a Telegram bot your guests already use.",
+    "cta": "Try the live demo",
+    "how": "See how it works",
+    "h": "Run your cafe\nfrom one screen"
+  },
+  "demo": {
+    "cafe": "Choyxona 77",
+    "owner": "Aziza Karimova",
+    "dish1": "Plov",
+    "dish2": "Lagman",
+    "dish3": "Samsa"
+  },
+  "tg": {
+    "bot": "bot",
+    "m1": "Hi! What would you like today?",
+    "m2": "Two plov and one lagman, please",
+    "total": "Total",
+    "pay": "Pay with Click",
+    "track": "Track order"
+  },
+  "menu": {
+    "c1": "Mains",
+    "c2": "Soups",
+    "c3": "Drinks",
+    "cart": "Cart · {{n}}"
+  },
+  "kitchen": {
+    "table": "Table {{n}}",
+    "tg": "Telegram",
+    "online": "Delivery",
+    "new": "New",
+    "cook": "Cooking",
+    "ready": "Ready"
+  },
+  "foot": {
+    "tagline": "Orders, kitchen and stock for cafes and restaurants.",
+    "product": "Product",
+    "start": "Get started",
+    "made": "© {{year}} Dastyor · Made in Tashkent"
+  },
+  "tour": {
+    "kg": "{{n}} kg",
+    "g": "{{n}} g",
+    "table": "Table {{n}}",
+    "tea": "Green tea",
+    "onion": "Onions",
+    "flour": "Flour",
+    "rice": "Rice",
+    "beef": "Beef",
+    "carrot": "Carrots",
+    "oil": "Cotton oil",
+    "sup": "Agro Supply",
+    "sup2": "Fresh Market",
+    "lowToast": "Rice is running low: 4 kg left",
+    "recvT": "Delivery received",
+    "recvD": "+25 kg rice and 10 kg oil added to stock"
+  },
+  "feat": {
+    "title": "Built for a busy service",
+    "sub": "The screens your team uses all day, running on real data.",
+    "b1T": "Live kitchen board",
+    "b1D": "New, queue, cooking, ready. Cooks move each ticket along and guests see every change.",
+    "b2T": "Stock that counts itself",
+    "b2D": "Available stock drops with every sale and turns amber before anything runs out.",
+    "b4T": "Purchasing",
+    "b4D": "Draft an order from low stock, send it to your supplier and receive it straight into stock."
+  },
+  "flow": {
+    "title": "How Dastyor works",
+    "sub": "Set it up once. After that, orders, cooking and stock run together.",
+    "h1T": "Menu and recipes",
+    "h1D": "Add dishes, prices and the recipe for each portion. Costs work themselves out.",
+    "h2T": "Orders from every channel",
+    "h2D": "Telegram, your website and table QR codes all feed one kitchen queue.",
+    "h3T": "Stock and profit",
+    "h3D": "Every sale writes off its ingredients and shows what you actually earned."
+  },
+  "faq": {
+    "title": "Questions, answered",
+    "sub": "Can't find the answer? Open the demo and try it yourself.",
+    "q1": "What do I need to get started?",
+    "a1": "A phone, tablet or computer with a web browser. The kitchen screen runs on any tablet, and there is nothing to install.",
+    "q2": "How do guests place orders?",
+    "a2": "Through your Telegram bot, your ordering website or a QR code on the table. Every order lands in the same kitchen queue.",
+    "q3": "How does stock tracking work?",
+    "a3": "You enter each dish's recipe per portion once. Every sale then writes off those ingredients, and you get a warning when one drops below its low level.",
+    "q4": "Can I see the profit on each dish?",
+    "a4": "Yes. Dastyor works out plate cost, margin and food-cost percentage from your recipes and current ingredient prices.",
+    "q5": "Can I order from suppliers in Dastyor?",
+    "a5": "Yes. Create purchase orders from low-stock items, send them to suppliers and receive deliveries straight into stock.",
+    "q6": "Is there an assistant I can ask?",
+    "a6": "Yes. Ask about sales or stock in plain words, for example what sold best yesterday, and get an answer from your own data."
+  },
+  "final": {
+    "title": "See it with your own menu",
+    "sub": "Open the live demo and click through the guest, kitchen and manager screens."
+  },
+  "statement": {
+    "meta1": "Built for cafes and restaurants",
+    "meta2": "Tashkent, 2026",
+    "s1": "Dastyor keeps your orders, kitchen and stock in one place,",
+    "s2": "so you spend the day running your cafe, not chasing numbers."
+  }
+}

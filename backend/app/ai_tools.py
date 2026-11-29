@@ -8,11 +8,11 @@ from decimal import Decimal
 from zoneinfo import ZoneInfo
 
 from . import db
-from .services import costing
+from .services import costing, finance
 
 TZ = ZoneInfo("Asia/Tashkent")
 LOCAL_DAY = "(o.served_at AT TIME ZONE 'Asia/Tashkent')::date"
-ORDER_TOTAL = "(SELECT SUM(qty*unit_price) FROM order_items WHERE order_id = o.order_id) + o.delivery_fee"
+ORDER_TOTAL = "(SELECT SUM(qty*unit_price) FROM order_items WHERE order_id = o.order_id) - o.discount + o.delivery_fee"
 
 
 def today() -> date:
@@ -170,6 +170,31 @@ def get_waste(days: int = 30) -> dict:
             "by_ingredient": [{"name": i["name"], "unit": i["unit"], "qty": i["qty"], "value_uzs": i["value"]} for i in r["items"][:30]]}
 
 
+def get_profit_and_loss(date_from: str | None = None, date_to: str | None = None) -> dict:
+    """Profit & loss for a date range (default: this month so far), with the same-length period before it."""
+    b = date.fromisoformat(date_to) if date_to else costing.today()
+    a = date.fromisoformat(date_from) if date_from else b.replace(day=1)
+    if a > b:
+        return {"error": "date_from is after date_to"}
+    with db.tx() as conn:
+        p = finance.profit_and_loss(conn, a, b)
+    keys = ("revenue", "discounts", "delivery_fees", "cogs", "gross_profit", "waste", "count_variance", "expenses_total", "net_profit")
+    return {"from": a, "to": b, **{f"{k}_uzs": p[k] for k in keys}, "food_cost_pct": p["food_cost_pct"], "net_margin_pct": p["net_margin_pct"],
+            "expenses_by_category_uzs": {k: v for k, v in p["expenses"].items() if v}, "budgets_uzs": p["budgets"],
+            "cash_spent_on_stock_uzs": p["stock_purchases"],
+            "previous_period": {"from": p["prev_from"], "to": p["prev_to"], **{f"{k}_uzs": p["prev"][k] for k in keys}}}
+
+
+def get_cashup(date_: str | None = None) -> dict:
+    """End-of-day money: takings by payment method, cash paid out of the till, expected vs counted cash."""
+    day = date.fromisoformat(date_) if date_ else costing.today()
+    with db.tx() as conn:
+        c = finance.cashup(conn, day)
+    return {"day": day, "takings_by_method_uzs": {m["method"]: m["amount"] for m in c["methods"]}, "orders": c["orders"],
+            "till_expenses_uzs": c["till_total"], "opening_float_uzs": c["opening_float"], "expected_cash_uzs": c["expected_cash"],
+            "counted_cash_uzs": c["counted_cash"], "variance_uzs": c["variance"], "unpaid_served_orders": c["unpaid_orders"]}
+
+
 def _tool(name, label, description, props, fn, required=()):
     return {"name": name, "label": label, "fn": fn, "description": description,
             "input_schema": {"type": "object", "properties": props, "required": list(required)}}
@@ -203,6 +228,16 @@ TOOLS = [
           {"days": {**_D, "description": "default 30"}, "limit": {**_D, "description": "rows in each list, default 10"}}, get_margins),
     _tool("get_waste", "Checking waste", "Stock written off as waste over the last N days, with its value in UZS per ingredient.",
           {"days": {**_D, "description": "default 30"}}, get_waste),
+    _tool("get_profit_and_loss", "Working out profit and loss",
+          "Profit & loss in UZS for a date range (default: this month so far): revenue, discounts, cost of goods sold, gross profit, waste, "
+          "stock-count losses, operating expenses by category (rent, salaries, ...), net profit and margins, monthly budgets scaled to the "
+          "period, and the same figures for the previous period of equal length.",
+          {"date_from": {"type": "string", "description": "YYYY-MM-DD"}, "date_to": {"type": "string", "description": "YYYY-MM-DD"}},
+          get_profit_and_loss),
+    _tool("get_cashup", "Checking the cash-up",
+          "End-of-day takings for one day (default today) by payment method (cash, card, online), cash paid out of the till, "
+          "expected cash in the drawer, counted cash and the difference if the day has been closed.",
+          {"date_": {"type": "string", "description": "YYYY-MM-DD"}}, get_cashup),
 ]
 BY_NAME = {t["name"]: t for t in TOOLS}
 

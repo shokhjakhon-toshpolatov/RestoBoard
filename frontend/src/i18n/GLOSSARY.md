@@ -44,6 +44,17 @@ neutral professional restaurant-software wording. Keep to this table when adding
 | sold out | Sold out | Tugagan | Закончилось |
 | settings | Settings | Sozlamalar | Настройки |
 | Cafe Assistant | Cafe Assistant | Kafe yordamchisi | Ассистент кафе |
+| finance | Finance | Moliya | Финансы |
+| revenue | Revenue | Tushum | Выручка |
+| expense / running cost | Expense | Xarajat | Расход |
+| recurring cost | Recurring cost | Doimiy xarajat | Регулярный расход |
+| net profit | Net profit | Sof foyda | Чистая прибыль |
+| profit & loss | Profit & loss | Foyda va zarar | Прибыли и убытки |
+| budget | Budget | Byudjet | Бюджет |
+| cash-up (end of day) | Cash-up | Kassa yopish | Закрытие смены |
+| till / cash drawer | Till, cash drawer | Kassa | Касса |
+| opening float | Opening float | Boshlang'ich naqd | Размен |
+| discount | Discount | Chegirma | Скидка |
 
 ## Formats
 - Money: `48,200 UZS` (en) / `48 200 so'm` (uz) / `48 200 сум` (ru), thousands separated by a no-break space for uz/ru.

@@ -29,6 +29,7 @@ export const Public = {
   callWaiter: (token: string) => api.post<T.MyTab>(`/tables/${encodeURIComponent(token)}/call-waiter`),
   cancel: (id: number, token: string) => api.post<unknown>(`/orders/${id}/cancel`, {}, { token }),
   payMock: (id: number, token: string) => api.post<unknown>(`/orders/${id}/pay_mock`, {}, { token }),
+  checkPromo: (b: { code: string; channel: T.Channel; items: { menu_id: number; qty: number }[] }) => api.post<T.PromoCheck>('/promo/check', b),
 }
 export const Kitchen = {
   queue: () => api.get<T.KitchenQueue>('/kitchen/queue'),
@@ -36,19 +37,27 @@ export const Kitchen = {
     api.post<unknown>(`/kitchen/orders/${id}/${action}`),
 }
 export const Admin = {
-  orders: (q?: { channel?: string; status?: string; limit?: number }) => api.get<T.Order[]>('/admin/orders', q),
+  promos: () => api.get<T.PromoCode[]>('/admin/promos'),
+  savePromo: (id: number | null, b: T.PromoInput) => id ? api.put<T.PromoCode>(`/admin/promos/${id}`, b) : api.post<T.PromoCode>('/admin/promos', b),
+  deletePromo: (id: number) => api.del<unknown>(`/admin/promos/${id}`),
+  orders: (q?: { channel?: string; status?: string; date_from?: string; date_to?: string; limit?: number }) => api.get<T.Order[]>('/admin/orders', q),
   pay: (id: number, method: 'cash' | 'card') => api.post<unknown>(`/admin/orders/${id}/pay`, { method }),
   menu: () => api.get<T.AdminMenuItem[]>('/admin/menu'),
   saveMenu: (id: number | null, b: Partial<T.AdminMenuItem>) => id ? api.put<T.AdminMenuItem>(`/admin/menu/${id}`, b) : api.post<T.AdminMenuItem>('/admin/menu', b),
   deleteMenu: (id: number) => api.del<unknown>(`/admin/menu/${id}`),
+  setMenuActive: (id: number, active: boolean) => api.patch<{ id: number; active: boolean }>(`/admin/menu/${id}/active`, { active }),
+  uploadImage: (file: File) => api.upload<{ url: string }>('/admin/upload-image', file),
   recipe: (id: number) => api.get<T.RecipeLine[]>(`/admin/menu/${id}/recipe`),
   saveRecipe: (id: number, lines: T.RecipeLine[]) => api.put<unknown>(`/admin/menu/${id}/recipe`, lines),
   categories: () => api.get<T.Category[]>('/admin/categories'),
-  saveCategory: (id: number, b: { name: string; sort_order?: number; station?: string | null; translations?: T.Translations }) => api.put<T.Category>(`/admin/categories/${id}`, b),
+  createCategory: (b: { name: string; sort_order?: number; station?: string | null; icon?: string | null; translations?: T.Translations }) => api.post<T.Category>('/admin/categories', b),
+  deleteCategory: (id: number) => api.del<unknown>(`/admin/categories/${id}`),
+  saveCategory: (id: number, b: { name: string; sort_order?: number; station?: string | null; icon?: string | null; translations?: T.Translations }) => api.put<T.Category>(`/admin/categories/${id}`, b),
   ingredients: () => api.get<T.Ingredient[]>('/admin/ingredients'),
+  deleteIngredient: (id: number) => api.del<unknown>(`/admin/ingredients/${id}`),
   saveIngredient: (id: number | null, b: Partial<T.Ingredient>) => id ? api.put<T.Ingredient>(`/admin/ingredients/${id}`, b) : api.post<T.Ingredient>('/admin/ingredients', b),
   batches: (expiringDays?: number) => api.get<T.Batch[]>('/admin/batches', { expiring_days: expiringDays }),
-  receive: (b: { ingredient_id: number; received_qty: number; expires_on: string }) => api.post<T.Batch>('/admin/batches', b),
+  receive: (b: { ingredient_id: number; received_qty: number; expires_on: string; unit_cost?: number | null }) => api.post<T.Batch>('/admin/batches', b),
   waste: (b: { batch_id: number; qty: number; note: string }) => api.post<unknown>('/admin/waste', b),
   movements: (ingredientId?: number, limit = 200) => api.get<T.Movement[]>('/admin/movements', { ingredient_id: ingredientId, limit }),
   tables: () => api.get<T.DiningTable[]>('/admin/tables'),
@@ -71,6 +80,8 @@ export const Admin = {
   startCount: () => api.post<T.StockCount>('/admin/stock-counts'),
   saveCountLines: (id: number, lines: { ingredient_id: number; counted_qty: number | null }[]) => api.put<T.StockCount>(`/admin/stock-counts/${id}/lines`, { lines }),
   applyCount: (id: number) => api.post<T.StockCount>(`/admin/stock-counts/${id}/apply`),
+  updateTable: (no: number, b: { label: string }) => api.put<T.DiningTable>(`/admin/tables/${no}`, b),
+  deleteTable: (no: number) => api.del<unknown>(`/admin/tables/${no}`),
   createTable: (b: { table_no: number; label: string }) => api.post<T.DiningTable>('/admin/tables', b),
   saveSettings: (b: T.CafeSettings) => api.put<T.CafeSettings>('/admin/settings', b),
 }
@@ -80,7 +91,25 @@ export const Reports = {
   lowStock: () => api.get<T.Ingredient[]>('/reports/low_stock'),
   margins: (days: number) => api.get<T.Margins>('/reports/margins', { days }),
   waste: (days: number) => api.get<T.WasteReport>('/reports/waste', { days }),
+  discounts: (days: number) => api.get<T.DiscountReport>('/reports/discounts', { days }),
   expiring: (days = 3) => api.get<T.Batch[]>('/reports/expiring', { days }),
+}
+
+export const Finance = {
+  pnl: (from: string, to: string, prev?: [string, string]) => api.get<T.Pnl>('/finance/pnl', { from, to, prev_from: prev?.[0], prev_to: prev?.[1] }),
+  calendar: (year: number) => api.get<T.MoneyCalendar>('/finance/calendar', { year }),
+  cashup: (date: string) => api.get<T.Cashup>('/finance/cashup', { date }),
+  cashupHistory: (days = 30) => api.get<T.CashupDay[]>('/finance/cashup/history', { days }),
+  closeDay: (day: string, b: { opening_float: number; counted_cash: number; note: string }) => api.put<T.Cashup>(`/finance/cashup/${day}`, b),
+  reopenDay: (day: string) => api.del<unknown>(`/finance/cashup/${day}`),
+  expenses: (q: { from?: string; to?: string; category?: string }) => api.get<T.Expense[]>('/finance/expenses', q),
+  saveExpense: (id: number | null, b: T.ExpenseInput) => id ? api.put<T.Expense>(`/finance/expenses/${id}`, b) : api.post<T.Expense>('/finance/expenses', b),
+  deleteExpense: (id: number) => api.del<unknown>(`/finance/expenses/${id}`),
+  recurring: () => api.get<T.RecurringCost[]>('/finance/recurring'),
+  saveRecurring: (id: number | null, b: T.RecurringInput) => id ? api.put<T.RecurringCost>(`/finance/recurring/${id}`, b) : api.post<T.RecurringCost>('/finance/recurring', b),
+  deleteRecurring: (id: number) => api.del<unknown>(`/finance/recurring/${id}`),
+  budgets: () => api.get<T.Budget[]>('/finance/budgets'),
+  saveBudgets: (lines: T.Budget[]) => api.put<T.Budget[]>('/finance/budgets', { lines }),
 }
 
 export const Ai = {

@@ -31,7 +31,10 @@
     "perUnitDefault": "xarid birligi",
     "perHint": "masalan, 1 kg da 1000 {{unit}}",
     "defSupplier": "Asosiy yetkazib beruvchi",
-    "defHint": "\"Tavsiyalardan yaratish\" funksiyasida ishlatiladi"
+    "defHint": "\"Tavsiyalardan yaratish\" funksiyasida ishlatiladi",
+    "deleted": "Masalliq o'chirildi",
+    "delTitle": "{{name}} o'chirilsinmi?",
+    "delBody": "Buni qaytarib bo'lmaydi. Retseptda ishlatilgan yoki ombor tarixi bor masalliqni o'chirib bo'lmaydi."
   },
   "batch": {
     "title": "Partiyalar va isrof",
@@ -67,7 +70,10 @@
     "reasonPh": "Buzilgan, tushib ketgan, muddati o'tgan",
     "received": "Tovar qabul qilindi",
     "wasteSaved": "Isrof qayd etildi",
-    "filterAria": "Filtr"
+    "filterAria": "Filtr",
+    "totalCost": "To'langan jami summa ({{cur}})",
+    "costHint": "Ixtiyoriy. Taom tannarxi aniq bo'lishi uchun hisob-fakturadan yozing.",
+    "perUnit": "{{unit}} uchun {{cost}}"
   },
   "mov": {
     "title": "Harakatlar",

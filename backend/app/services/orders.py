@@ -6,6 +6,7 @@ transaction (db.tx()). Lifecycle:
 """
 from __future__ import annotations
 
+import math
 import secrets
 from datetime import datetime, timedelta, timezone
 from decimal import Decimal
@@ -17,15 +18,16 @@ from ..errors import ApiError
 
 from .. import state
 from ..i18n import localize
-from . import stock
+from . import promos, stock
 
 TZ = ZoneInfo("Asia/Tashkent")
 
 ORDER_SQL = """
 SELECT o.order_id AS id, o.table_no, o.session_id, o.channel, o.status, o.created_at, o.accepted_at, o.ready_at, o.served_at,
        o.note, o.customer_name, o.customer_phone, o.delivery_address, o.pickup_at, o.delivery_fee,
+       o.discount, (SELECT code FROM promo_codes p WHERE p.promo_id = o.promo_id) AS promo_code,
        o.paid, o.paid_at, o.payment_method, o.user_id,
-       COALESCE((SELECT SUM(qty * unit_price) FROM order_items WHERE order_id = o.order_id), 0) + o.delivery_fee AS total
+       COALESCE((SELECT SUM(qty * unit_price) FROM order_items WHERE order_id = o.order_id), 0) - o.discount + o.delivery_fee AS total
 FROM orders o
 """
 
@@ -91,18 +93,57 @@ def get_order(conn, order_id: int) -> dict:
     return rows[0]
 
 
+def distance_m(lat1: float, lon1: float, lat2: float, lon2: float) -> float:
+    """Great-circle distance in metres (haversine)."""
+    r = 6_371_000.0
+    p1, p2 = math.radians(lat1), math.radians(lat2)
+    dp, dl = p2 - p1, math.radians(lon2 - lon1)
+    a = math.sin(dp / 2) ** 2 + math.cos(p1) * math.cos(p2) * math.sin(dl / 2) ** 2
+    return 2 * r * math.asin(math.sqrt(a))
+
+
+def check_location(st: dict, loc: dict | None) -> None:
+    """Guests must be at the restaurant to order from a table QR code (off until the location is set)."""
+    if st is None or st.get("latitude") is None or st.get("longitude") is None:
+        return
+    if not loc:
+        raise ApiError(403, "location_required", "Share your location to order from the table")
+    acc = float(loc.get("accuracy") or 0)
+    if acc > 1000:
+        raise ApiError(422, "location_inaccurate", "Your location is not precise enough", accuracy=round(acc))
+    d = distance_m(st["latitude"], st["longitude"], float(loc["lat"]), float(loc["lon"]))
+    radius = st["dine_in_radius_m"]
+    if d - min(acc, 150) > radius:   # give the phone's stated accuracy (up to 150 m) the benefit of the doubt
+        raise ApiError(403, "too_far_from_restaurant", "You need to be at the restaurant to order from a table",
+                       distance=round(d), radius=radius)
+
+
 def create_order(conn, data: dict, user_id: int | None) -> dict:
     channel = data["channel"]
     st = conn.execute("SELECT * FROM cafe_settings WHERE id = 1").fetchone()
     if channel != "dine_in" and not (st and st["online_ordering_enabled"]):
         raise ApiError(403, "online_disabled", "Online ordering is currently disabled")
     table_no = None
+    paid_with = data.get("payment")
     if channel == "dine_in":
         table_no = data.get("table_no")
+        code = (data.get("table_token") or "").strip()
+        if code:
+            t = conn.execute("SELECT table_no FROM dining_tables WHERE qr_token = %s", (code,)).fetchone()
+            if t is None:
+                raise ApiError(403, "unknown_table_code", "Unknown table code")
+            if table_no is not None and table_no != t["table_no"]:
+                raise ApiError(403, "table_code_mismatch", "This QR code belongs to another table")
+            table_no = t["table_no"]
         if table_no is None:
             raise ApiError(422, "table_required", "table_no is required for dine-in orders")
         if conn.execute("SELECT 1 FROM dining_tables WHERE table_no = %s", (table_no,)).fetchone() is None:
             raise ApiError(404, "table_not_found", f"Table {table_no} does not exist", table=table_no)
+        if not data.get("_staff"):
+            # guests: the table's QR code, being at the restaurant, and paying up front
+            if not code:
+                raise ApiError(403, "table_code_required", "Scan the QR code on your table to order")
+            check_location(st, data.get("location"))
     else:
         if not (data.get("customer_name") or "").strip() or not (data.get("customer_phone") or "").strip():
             raise ApiError(422, "customer_details_required", "customer_name and customer_phone are required for online orders")
@@ -136,12 +177,18 @@ def create_order(conn, data: dict, user_id: int | None) -> dict:
             raise ApiError(409, "insufficient_portions", f"Only {d['portions']} x {d['name']} left", dish=d["name"],
                            menu_id=mid, left=d["portions"])
     items_total = sum((found[m]["price"] * q for m, q in qty_by_menu.items()), Decimal(0))
+    if channel == "dine_in" and not data.get("_staff") and st["dine_in_prepay"] and not paid_with:
+        raise ApiError(402, "payment_required", "Table orders are paid when you place them")
     fee = Decimal(0)
     if channel == "delivery":
         fee = st["delivery_fee"]
         if items_total < st["min_delivery_order"]:
             raise ApiError(422, "min_order_not_met", f"Minimum delivery order is {st['min_delivery_order']:.0f} so'm",
                            min=int(st["min_delivery_order"]))
+    promo_id, discount = None, Decimal(0)
+    if (data.get("promo_code") or "").strip():
+        promo, discount = promos.evaluate(conn, data["promo_code"], channel, items_total, lock=True)
+        promo_id = promo["promo_id"]
 
     session_id = None
     if channel == "dine_in":
@@ -153,18 +200,21 @@ def create_order(conn, data: dict, user_id: int | None) -> dict:
     token = secrets.token_urlsafe(24)
     row = conn.execute(
         "INSERT INTO orders (user_id, session_id, guest_token, channel, table_no, note, customer_name, customer_phone, "
-        "delivery_address, pickup_at, delivery_fee) VALUES (%s,%s,%s,%s,%s,%s,%s,%s,%s,%s,%s) RETURNING order_id",
+        "delivery_address, pickup_at, delivery_fee, promo_id, discount) VALUES (%s,%s,%s,%s,%s,%s,%s,%s,%s,%s,%s,%s,%s) "
+        "RETURNING order_id",
         (user_id, session_id, token, channel, table_no, (data.get("note") or "").strip(),
          (data.get("customer_name") or "").strip() or None, (data.get("customer_phone") or "").strip() or None,
          (data.get("delivery_address") or "").strip() or None if channel == "delivery" else None,
-         pickup_at, fee)).fetchone()
+         pickup_at, fee, promo_id, discount)).fetchone()
     oid = row["order_id"]
+    if paid_with:
+        conn.execute("UPDATE orders SET paid = TRUE, paid_at = now(), payment_method = %s WHERE order_id = %s", (paid_with, oid))
     with conn.cursor() as cur:
         cur.executemany("INSERT INTO order_items (order_id, line_no, menu_id, qty, unit_price) VALUES (%s,%s,%s,%s,%s)",
                         [(oid, n, m, q, found[m]["price"]) for n, (m, q) in enumerate(qty_by_menu.items(), 1)])
     est = fetch_orders(conn, "o.order_id = %s", (oid,))[0]["estimated_ready_at"]
     return {"order_id": oid, "guest_token": token, "status": "pending", "channel": channel,
-            "delivery_fee": fee, "total": items_total + fee, "estimated_ready_at": est}
+            "delivery_fee": fee, "discount": discount, "total": items_total - discount + fee, "estimated_ready_at": est}
 
 
 def _lock(conn, order_id: int) -> dict:
@@ -194,6 +244,9 @@ def accept(conn, order_id: int) -> None:
 def start(conn, order_id: int) -> None:
     row = _lock(conn, order_id)
     _need(row, ("accepted",), "start")
+    # snapshot the plate cost before consuming (consumption shifts the weighted-average ingredient cost)
+    conn.execute("UPDATE order_items oi SET unit_cost = dc.cost FROM dish_cost dc "
+                 "WHERE dc.menu_id = oi.menu_id AND oi.order_id = %s", (order_id,))
     stock.consume_order(conn, order_id)
     conn.execute("UPDATE orders SET status = 'preparing' WHERE order_id = %s", (order_id,))
 

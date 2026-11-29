@@ -5,7 +5,6 @@
     "overview": "Umumiy ko'rinish",
     "operations": "Operatsiyalar",
     "stock": "Ombor",
-    "channels": "Kanallar",
     "dashboard": "Bosh sahifa",
     "reports": "Hisobotlar",
     "assistant": "Yordamchi",
@@ -21,7 +20,12 @@
     "stockCounts": "Sanoq",
     "tables": "QR stollar",
     "online": "Onlayn",
-    "settings": "Sozlamalar"
+    "settings": "Sozlamalar",
+    "promos": "Promokodlar",
+    "money": "Pul",
+    "finance": "Moliya",
+    "setup": "Sozlash",
+    "channels": "Kanallar"
   },
   "titles": {
     "dashboard": "Boshqaruv paneli",
@@ -79,5 +83,15 @@
     "hideKey": "Kalitni yashirish",
     "showKey": "Kalitni ko'rsatish",
     "connected": "Yordamchi ulandi"
+  },
+  "tabs": {
+    "allOrders": "Barcha buyurtmalar",
+    "dishes": "Taomlar",
+    "purchaseOrders": "Xarid buyurtmalari",
+    "financeOverview": "Umumiy",
+    "expenses": "Xarajatlar",
+    "cashup": "Kassa yopish",
+    "budgets": "Byudjet",
+    "general": "Asosiy"
   }
 }

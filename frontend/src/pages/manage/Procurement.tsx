@@ -3,7 +3,7 @@ import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { ClipboardCheck, PackageCheck, Plus, Send, Trash2, Wand2 } from 'lucide-react'
 import { Admin } from '../../api'
 import type { CountLine, Ingredient, PoDetail, PoLineInput, PurchaseOrder, StockCount, Supplier } from '../../api'
-import { Button, DataTable, DatePicker, Drawer, EmptyState, Field, IconButton, Input, Modal, NumberInput, PageHeader, Pill, SegmentedControl, Select, Skeleton, Textarea, useToast } from '../../components/ui'
+import { Button, DataTable, DatePicker, Drawer, EmptyState, Field, IconButton, Input, Modal, NumberInput, Pill, Select, Skeleton, Textarea, useToast } from '../../components/ui'
 import { dateTime, isoDay, longDate, money, poLabel, PO_TONE, qty, signed, unitName } from '../../lib/format'
 import { t, usePageTitle } from '../../i18n'
 
@@ -28,8 +28,7 @@ export function Suppliers() {
   })
   return (
     <>
-      <PageHeader title={t('procurement:sup.title')}><Button variant="primary" onClick={() => open({})}><Plus />{t('procurement:sup.new')}</Button></PageHeader>
-      <DataTable<Supplier> title={t('procurement:sup.title')} rows={q.data} loading={q.isLoading} error={q.error} onRetry={() => void q.refetch()} rowKey={s => s.id} onRowClick={open} empty={t('procurement:sup.empty')} search={s => `${s.name} ${s.email ?? ''}`}
+      <DataTable<Supplier> primary={<Button variant="primary" onClick={() => open({})}><Plus />{t('procurement:sup.new')}</Button>} rows={q.data} loading={q.isLoading} error={q.error} onRetry={() => void q.refetch()} rowKey={s => s.id} onRowClick={open} empty={t('procurement:sup.empty')} search={s => `${s.name} ${s.email ?? ''}`}
         kebab={s => [{ label: t('common:actions.edit'), onClick: () => open(s) }, { label: t('common:actions.delete'), danger: true, onClick: () => setDel(s) }]}
         columns={[
           { key: 'n', header: t('procurement:sup.col.name'), sort: s => s.name, render: s => <b>{s.name}</b> },
@@ -204,13 +203,8 @@ export function PurchaseOrders() {
   })
   return (
     <>
-      <PageHeader title={t('procurement:po.title')}>
-        <SegmentedControl aria-label={t('procurement:po.status')} value={status} onChange={setStatus} options={filters()} />
-        <span className="spacer" />
-        <Button onClick={() => { setSupplier(''); setNewPo(true) }}><Plus />{t('procurement:po.newOrder')}</Button>
-        <Button variant="primary" disabled={sugg.isPending} onClick={() => sugg.mutate()}><Wand2 />{sugg.isPending ? t('procurement:po.working') : t('procurement:po.suggest')}</Button>
-      </PageHeader>
-      <DataTable<PurchaseOrder> title={t('procurement:po.table')} rows={q.data} loading={q.isLoading} error={q.error} onRetry={() => void q.refetch()} rowKey={p => p.id} onRowClick={p => setOpenId(p.id)}
+      <DataTable<PurchaseOrder> lead={<Select style={{ width: 230 }} aria-label={t('procurement:po.status')} value={status} onChange={v => setStatus(v as typeof status)} options={filters()} />} primary={<><Button onClick={() => { setSupplier(''); setNewPo(true) }}><Plus />{t('procurement:po.newOrder')}</Button>
+        <Button variant="primary" disabled={sugg.isPending} onClick={() => sugg.mutate()}><Wand2 />{sugg.isPending ? t('procurement:po.working') : t('procurement:po.suggest')}</Button></>} rows={q.data} loading={q.isLoading} error={q.error} onRetry={() => void q.refetch()} rowKey={p => p.id} onRowClick={p => setOpenId(p.id)}
         empty={status ? t('procurement:po.emptyStatus') : t('procurement:po.empty')} search={p => `${p.supplier_name} ${p.id}`}
         columns={[
           { key: 'id', header: t('procurement:po.col.po'), sort: p => p.id, render: p => <b>#{p.id}</b> },
@@ -270,13 +264,13 @@ function CountSheet({ id, onBack }: { id: number; onBack: () => void }) {
   const changed = c ? c.lines.filter(l => (localVar(l) ?? 0) !== 0).length : 0
   return (
     <>
-      <PageHeader title={c ? t('procurement:count.sheetTitle', { id: c.id }) : t('procurement:count.sheetLoading')}>
+      <div className="page-head"><h1>{c ? t('procurement:count.sheetTitle', { id: c.id }) : t('procurement:count.sheetLoading')}</h1><div className="spacer" />
         <Button onClick={onBack}>{t('procurement:count.all')}</Button>
         <span className="spacer" />
         {open && <span className="muted">{saving === 'saving' ? t('procurement:count.saving') : saving === 'saved' ? t('procurement:count.saved') : t('procurement:count.progress', { counted, total: c?.lines.length ?? 0 })}</span>}
         {open && <Button variant="primary" disabled={counted === 0 || apply.isPending} onClick={() => setConfirm(true)}><ClipboardCheck />{t('procurement:count.apply')}</Button>}
         {c && !open && <Pill tone="green">{t('procurement:count.applied', { date: dateTime(c.applied_at) })}</Pill>}
-      </PageHeader>
+      </div>
       {c && (
         <div className="count-sum">
           <div><span>{t('procurement:count.sCounted')}</span><b>{counted} / {c.lines.length}</b></div>
@@ -286,7 +280,7 @@ function CountSheet({ id, onBack }: { id: number; onBack: () => void }) {
           <div><span>{t('procurement:count.sNet')}</span><b className={varCls(c.total_variance_value)}>{money(c.total_variance_value)}</b></div>
         </div>
       )}
-      <DataTable<CountLine> title={t('procurement:count.sheet')} rows={c?.lines} loading={q.isLoading} error={q.error} onRetry={() => void q.refetch()} rowKey={l => l.ingredient_id} search={l => l.ingredient_name} empty={t('procurement:count.noIng')} compact
+      <DataTable<CountLine> rows={c?.lines} loading={q.isLoading} error={q.error} onRetry={() => void q.refetch()} rowKey={l => l.ingredient_id} search={l => l.ingredient_name} empty={t('procurement:count.noIng')} compact
         filters={[{ label: t('procurement:count.fNot'), test: l => (open ? vals[l.ingredient_id] === undefined || vals[l.ingredient_id] === '' : l.counted_qty == null) }, { label: t('procurement:count.fVar'), test: l => (localVar(l) ?? 0) !== 0 }]}
         columns={[
           { key: 'n', header: t('procurement:count.col.ing'), sort: l => l.ingredient_name, render: l => <b>{l.ingredient_name}</b> },
@@ -319,10 +313,7 @@ export function StockCounts() {
   const openOne = q.data?.find(c => c.status === 'open')
   return (
     <>
-      <PageHeader title={t('procurement:count.title')}>
-        {openOne ? <Button variant="primary" onClick={() => setOpenId(openOne.id)}><ClipboardCheck />{t('procurement:count.continue', { id: openOne.id })}</Button> : <Button variant="primary" disabled={start.isPending} onClick={() => start.mutate()}><ClipboardCheck />{start.isPending ? t('procurement:count.starting') : t('procurement:count.start')}</Button>}
-      </PageHeader>
-      <DataTable title={t('procurement:count.table')} rows={q.data} loading={q.isLoading} error={q.error} onRetry={() => void q.refetch()} rowKey={c => c.id} onRowClick={c => setOpenId(c.id)} empty={t('procurement:count.empty')}
+      <DataTable primary={<>{openOne ? <Button variant="primary" onClick={() => setOpenId(openOne.id)}><ClipboardCheck />{t('procurement:count.continue', { id: openOne.id })}</Button> : <Button variant="primary" disabled={start.isPending} onClick={() => start.mutate()}><ClipboardCheck />{start.isPending ? t('procurement:count.starting') : t('procurement:count.start')}</Button>}</>} rows={q.data} loading={q.isLoading} error={q.error} onRetry={() => void q.refetch()} rowKey={c => c.id} onRowClick={c => setOpenId(c.id)} empty={t('procurement:count.empty')}
         columns={[
           { key: 'id', header: t('procurement:count.cCount'), sort: c => c.id, render: c => <b>#{c.id}</b> },
           { key: 's', header: t('procurement:count.cStatus'), render: c => c.status === 'open' ? <Pill tone="amber">{t('procurement:count.inProgress')}</Pill> : <Pill tone="green">{t('procurement:count.statusApplied')}</Pill> },

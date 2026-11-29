@@ -106,10 +106,15 @@ export function Kebab({ items }: { items: { label: string; onClick: () => void; 
 
 export interface Column<T> { key: string; header: string; num?: boolean; render: (row: T) => ReactNode; width?: string; sort?: (row: T) => string | number }
 export interface FilterOption<T> { label: string; test: (row: T) => boolean }
-export function DataTable<T>({ rows, columns, rowKey, loading, error, empty = t('common:table.nothing'), onRowClick, onRetry, title, actions, search, filters, checkboxes, kebab, footer, compact }: {
+export function DataTable<T>({ rows, columns, rowKey, loading, error, empty = t('common:table.nothing'), onRowClick, onRetry, title, actions, lead, primary, search, filters, checkboxes, kebab, footer, compact }: {
   rows: T[] | undefined; columns: Column<T>[]; rowKey: (r: T) => string | number
   loading?: boolean; error?: Error | null; empty?: string; onRowClick?: (r: T) => void; onRetry?: () => void
-  title?: string; actions?: ReactNode; search?: (r: T) => string; filters?: FilterOption<T>[]; checkboxes?: boolean
+  title?: string; actions?: ReactNode
+  /** Left side of the toolbar: view filters (segmented controls, selects). */
+  lead?: ReactNode
+  /** Far right of the toolbar: the page's main buttons ("+ New …"). */
+  primary?: ReactNode
+  search?: (r: T) => string; filters?: FilterOption<T>[]; checkboxes?: boolean
   kebab?: (r: T) => { label: string; onClick: () => void; danger?: boolean }[]; footer?: ReactNode; compact?: boolean
 }) {
   const [q, setQ] = useState(''); const [fi, setFi] = useState(-1); const [sk, setSk] = useState<string>(''); const [dir, setDir] = useState<1 | -1>(1)
@@ -123,7 +128,7 @@ export function DataTable<T>({ rows, columns, rowKey, loading, error, empty = t(
     if (col?.sort) { const f = col.sort; r = [...r].sort((a, b) => { const x = f(a), y = f(b); return (x < y ? -1 : x > y ? 1 : 0) * dir }) }
     return r
   }, [rows, q, fi, filters, sk, dir, columns, search])
-  const hasBar = !!(title || actions || search || filters || sortable.length)
+  const hasBar = !!(title || actions || lead || primary || search || filters || sortable.length)
   const allSel = shown.length > 0 && shown.every(r => sel.has(rowKey(r)))
   let body: ReactNode
   if (error) body = <EmptyState error text={error.message} action={onRetry && <Button size="sm" onClick={onRetry}>{t('common:actions.retry')}</Button>} />
@@ -157,11 +162,10 @@ export function DataTable<T>({ rows, columns, rowKey, loading, error, empty = t(
       {hasBar && (
         <div className="tbl-toolbar">
           {title && <h2 className="card-title">{title}</h2>}
-          <div className="spacer" />
-          {actions}
+          {lead && <div className="tbl-lead">{lead}</div>}
           {search && <SearchInput value={q} onChange={setQ} />}
           {filters && (
-            <Popover trigger={(_, tg) => <Button onClick={tg}><Filter />{fi >= 0 ? filters[fi].label : t('common:table.filter')}</Button>}>
+            <Popover align="left" trigger={(_, tg) => <Button onClick={tg}><Filter />{fi >= 0 ? filters[fi].label : t('common:table.filter')}</Button>}>
               {close => <>
                 <button onClick={() => { setFi(-1); close() }}>{t('common:actions.all')}</button>
                 {filters.map((f, i) => <button key={f.label} onClick={() => { setFi(i); close() }}>{f.label}</button>)}
@@ -169,10 +173,13 @@ export function DataTable<T>({ rows, columns, rowKey, loading, error, empty = t(
             </Popover>
           )}
           {sortable.length > 0 && (
-            <Popover trigger={(_, tg) => <Button onClick={tg}><ArrowUpDown />{t('common:table.sortBy')}</Button>}>
+            <Popover align="left" trigger={(_, tg) => <Button onClick={tg}><ArrowUpDown />{t('common:table.sortBy')}</Button>}>
               {close => <>{sortable.map(c => <button key={c.key} onClick={() => { if (sk === c.key) setDir(d => (d === 1 ? -1 : 1)); else { setSk(c.key); setDir(1) } close() }}>{c.header}{sk === c.key ? (dir === 1 ? ' ↑' : ' ↓') : ''}</button>)}</>}
             </Popover>
           )}
+          <div className="spacer" />
+          {actions}
+          {primary && <div className="tbl-primary">{primary}</div>}
         </div>
       )}
       {body}
@@ -207,8 +214,14 @@ export function ToastProvider({ children }: { children: ReactNode }) {
   )
 }
 
-export function PageHeader({ title, children }: { title: string; children?: ReactNode }) {
-  return <div className="page-head"><h1>{title}</h1><div className="spacer" />{children}</div>
+// The shell's top bar is the page header: its title is the page's h1, and a page's
+// actions (tabs, filters, buttons) are portalled into this slot.
+/**
+ * Page-level controls for pages WITHOUT a data table (view tabs, a date range). The page name lives in the shell's top
+ * bar only, so this renders no title. Pages with a table put their filters / main buttons in DataTable `lead` / `primary`.
+ */
+export function PageHeader({ children }: { title?: string; children?: ReactNode }) {
+  return children ? <div className="page-bar">{children}</div> : null
 }
 export function Card({ title, right, children, className = '' }: { title?: string; right?: ReactNode; children: ReactNode; className?: string }) {
   return <section className={`card ${className}`}>{title && <div className="card-h"><h2>{title}</h2><div className="spacer" />{right}</div>}{children}</section>

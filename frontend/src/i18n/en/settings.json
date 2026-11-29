@@ -28,5 +28,19 @@
     "disconnect": "Disconnect",
     "disconnectTip": "Set by the server environment; remove it there",
     "disconnected": "Assistant disconnected"
+  },
+  "tables": {
+    "title": "Table QR orders",
+    "prepay": "Guests pay when they order from a table",
+    "offHint": "Location check is off. Set the restaurant location so table QR codes only work inside.",
+    "onHint": "Guests must be within {{r}} m of the restaurant to order from a table.",
+    "lat": "Latitude",
+    "lon": "Longitude",
+    "here": "Use this device's location",
+    "locating": "Locating…",
+    "clear": "Turn location check off",
+    "radius": "Allowed distance (m)",
+    "located": "Location set (±{{acc}} m). Save to apply.",
+    "locateFailed": "Could not get this device's location."
   }
 }

@@ -320,7 +320,7 @@ def test_reorder_filters_unavailable(anon):
     add_batch(ing, 300, 10)
     a = add_dish("Steak", 80000, [(ing, 100)])
     b = add_dish("Water", 5000)
-    o = anon.post("/api/orders", json={"table_no": 1, "items": [{"menu_id": a, "qty": 2}, {"menu_id": b, "qty": 1}]}).json()
+    o = anon.post("/api/orders", json={"table_no": 1, "table_token": "tok1", "items": [{"menu_id": a, "qty": 2}, {"menu_id": b, "qty": 1}]}).json()
     r = anon.post(f"/api/orders/{o['order_id']}/reorder", params={"token": o["guest_token"]})
     assert r.status_code == 200 and sorted((i["menu_id"], i["qty"]) for i in r.json()["items"]) == [(a, 2), (b, 1)]
     with db.tx() as c:
@@ -330,3 +330,4 @@ def test_reorder_filters_unavailable(anon):
     assert r["items"] == [{"menu_id": a, "qty": 1}] and r["unavailable"] == [{"menu_id": b, "name": "Water"}]
     assert anon.post(f"/api/orders/{o['order_id']}/reorder", params={"token": "bad"}).status_code == 403
     assert anon.get(f"/api/orders/{o['order_id']}", params={"token": o["guest_token"]}).json()["items"][0]["menu_id"] == a
+

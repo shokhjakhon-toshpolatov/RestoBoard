@@ -6,9 +6,9 @@ import { ApiError } from '../../api'
 import { MenuBrowser, useMenu, cartTotals } from '../../components/menu/MenuBrowser'
 import { useCart } from '../../components/menu/useCart'
 import { saveToken } from '../../lib/orderTokens'
-import CustomerTop from '../../components/menu/CustomerTop'
 import TabSheet, { useTab } from './TabSheet'
-import { ReceiptText } from 'lucide-react'
+import { Armchair, BellRing, UtensilsCrossed } from 'lucide-react'
+import { useToast } from '../../components/ui'
 import { money, tableName } from '../../lib/format'
 import { t, usePageTitle } from '../../i18n'
 
@@ -29,6 +29,12 @@ export default function OrderPage() {
   const [busy, setBusy] = useState(false)
   const [error, setError] = useState<string | null>(null)
   const settings = useQuery({ queryKey: ['settings'], queryFn: Public.settings, retry: false })
+  const toast = useToast()
+  const callWaiter = async () => {
+    if (!tabToken) { setTabOpen(true); return }
+    try { await Public.callWaiter(tabToken); void tab.refetch(); toast(t('customer:tab.waiterToast')) }
+    catch (e) { toast(e instanceof Error ? e.message : t('customer:order.couldNot'), 'error') }
+  }
 
   usePageTitle(tableLabel ? `${t('customer:order.title')} · ${tableLabel}` : t('customer:order.title'), settings.data?.name)
   const place = async () => {
@@ -55,7 +61,15 @@ export default function OrderPage() {
     <div className="customer"><div className="c-wrap">
       <MenuBrowser
         cart={cart}
-        header={<CustomerTop name={settings.data?.name} right={tableLabel ? <button className="table-pill tab-btn" onClick={() => setTabOpen(true)} aria-label={t('customer:order.tabAria')}><ReceiptText />{tableLabel}{tab.data?.session ? ` · ${money(tab.data.session.total)}` : ` · ${t('customer:order.tab')}`}</button> : undefined} />}
+        place={{
+          icon: <Armchair />,
+          label: tableLabel ? `${tableLabel} · ${tab.data?.session ? money(tab.data.session.total) : t('customer:order.tab')}` : t('customer:menu.welcome'),
+          onClick: tableLabel ? () => setTabOpen(true) : undefined,
+          ariaLabel: t('customer:order.tabAria'),
+        }}
+        service={{ icon: <UtensilsCrossed />, text: tableLabel ?? t('common:channel.dine_in') }}
+        track={{ label: t('customer:order.tabAria'), onClick: () => setTabOpen(true) }}
+        headerExtra={tableLabel ? <button className="c-round" onClick={() => void callWaiter()} aria-label={t('customer:tab.call')} title={t('customer:tab.call')}><BellRing /></button> : undefined}
         cartAction={{ label: tableNo ? t('customer:order.placeFor', { n: tableNo }) : t('customer:order.place'), onClick: place, busy, error, disabledReason: noTable }}
       />
       {tabOpen && <TabSheet token={tabToken} label={tableLabel ?? ''} onClose={() => setTabOpen(false)} />}

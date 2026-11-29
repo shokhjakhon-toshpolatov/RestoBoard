@@ -13,7 +13,9 @@
     "margin": "Margin",
     "foodCost": "Food cost",
     "portions": "Portions",
-    "status": "Status"
+    "status": "Status",
+    "shown": "On menu",
+    "shownAria": "Show {{name}} on the menu"
   },
   "filter": {
     "onMenu": "On menu",
@@ -25,7 +27,6 @@
     "description": "Description",
     "price": "Price ({{cur}})",
     "category": "Category",
-    "image": "Image URL",
     "visibility": "Visibility",
     "shown": "Shown on menu",
     "hiddenOpt": "Hidden",
@@ -53,8 +54,40 @@
   "statusOn": "On menu",
   "categories": {
     "btn": "Categories",
-    "title": "Category names",
+    "title": "Categories",
     "saved": "Categories saved",
-    "hint": "English is the default name. Add Uzbek and Russian names for guests who use those languages."
+    "hint": "The order here is the order on the menu. English is the default name; add Uzbek and Russian names for guests who use those languages.",
+    "add": "Add category",
+    "none": "No categories yet. Add one to start building your menu.",
+    "station": "Kitchen station",
+    "stationHint": "Sends this category's dishes to one station on the kitchen board.",
+    "noStation": "No station",
+    "up": "Move up",
+    "down": "Move down",
+    "remove": "Delete category",
+    "hasDishes": "Move or delete its dishes first",
+    "newName": "New category",
+    "delTitle": "Delete {{name}}?",
+    "delBody": "The category will be removed. This can't be undone.",
+    "deleted": "Category deleted",
+    "icon": "Icon on the customer menu",
+    "iconHint": "Auto picks an icon from the category name.",
+    "iconAuto": "Auto"
+  },
+  "photo": {
+    "upload": "Upload photo",
+    "replace": "Replace photo",
+    "remove": "Remove",
+    "none": "No photo yet",
+    "uploading": "Uploading",
+    "hint": "JPG, PNG or WebP, up to 5 MB"
+  },
+  "nowShown": "{{name}} is now on the menu",
+  "nowHidden": "{{name}} is hidden from the menu",
+  "del": {
+    "kebab": "Delete",
+    "title": "Delete {{name}}?",
+    "body": "This removes the dish and its recipe. A dish that was already ordered can't be deleted, so hide it instead.",
+    "done": "Dish deleted"
   }
 }

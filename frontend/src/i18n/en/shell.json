@@ -5,7 +5,6 @@
     "overview": "Overview",
     "operations": "Operations",
     "stock": "Stock",
-    "channels": "Channels",
     "dashboard": "Dashboard",
     "reports": "Reports",
     "assistant": "Assistant",
@@ -21,7 +20,12 @@
     "stockCounts": "Stock counts",
     "tables": "QR tables",
     "online": "Online orders",
-    "settings": "Settings"
+    "settings": "Settings",
+    "promos": "Promo codes",
+    "money": "Money",
+    "finance": "Finance",
+    "setup": "Setup",
+    "channels": "Channels"
   },
   "titles": {
     "dashboard": "Manager Dashboard",
@@ -79,5 +83,15 @@
     "hideKey": "Hide key",
     "showKey": "Show key",
     "connected": "Assistant connected"
+  },
+  "tabs": {
+    "allOrders": "All orders",
+    "dishes": "Dishes",
+    "purchaseOrders": "Purchase orders",
+    "financeOverview": "Overview",
+    "expenses": "Expenses",
+    "cashup": "Cash-up",
+    "budgets": "Budgets",
+    "general": "General"
   }
 }

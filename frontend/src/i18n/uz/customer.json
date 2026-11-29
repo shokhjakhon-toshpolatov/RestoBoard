@@ -22,7 +22,30 @@
     "note": "Oshxona uchun izoh",
     "notePh": "Allergiya, piyozsiz va hokazo",
     "total": "Jami",
-    "working": "Bajarilmoqda"
+    "working": "Bajarilmoqda",
+    "welcome": "Xush kelibsiz",
+    "heroA": "Bugun",
+    "heroB": "nima",
+    "heroC": "yegingiz keladi?",
+    "category": "Toifalar",
+    "popular": "Ommabop",
+    "open": "{{name}} haqida",
+    "back": "Orqaga",
+    "available_one": "{{count}} porsiya",
+    "available_other": "{{count}} porsiya",
+    "description": "Tavsif",
+    "oftenWith": "Ko'pincha birga buyurtma qilinadi",
+    "addToCart": "Savatga qo'shish",
+    "orderNow": "Buyurtma",
+    "summary": "Buyurtma xulosasi",
+    "subtotal": "Mahsulotlar summasi:",
+    "removeAll": "{{name}}ni olib tashlash",
+    "cart": "Savat",
+    "nav": "Navigatsiya",
+    "home": "Menyu",
+    "free": "Bepul",
+    "options": "Boshqa amallar",
+    "settings": "Sozlamalar"
   },
   "order": {
     "table": "{{n}}-stol",
@@ -94,7 +117,10 @@
     "paused": "Onlayn buyurtmalar hozir to'xtatilgan. Menyuni ko'rishingiz mumkin.",
     "pausedShort": "Onlayn buyurtmalar hozir to'xtatilgan.",
     "continue": "Rasmiylashtirishga o'tish",
-    "title": "Onlayn buyurtma"
+    "title": "Onlayn buyurtma",
+    "switchMode": "{{mode}}. Olib ketish va yetkazib berish o'rtasida almashtirish uchun bosing",
+    "freeDelivery": "Bepul yetkazib berish",
+    "deliveryFee": "Yetkazib berish {{fee}}"
   },
   "checkout": {
     "title": "Buyurtmani rasmiylashtirish",

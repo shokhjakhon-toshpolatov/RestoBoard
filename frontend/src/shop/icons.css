@@ -1,0 +1,9 @@
+/* ---------- drawn icon set (icons.tsx) ---------- */
+.s-ico { --i-ink: #263129; --i-k: #263129; --i-a: #79C77C; --i-b: #F6B84B; --i-c: #EE6B4E; --i-d: #FFF1D6; --i-e: #9A5A37; --i-w: #FFFFFF;
+  display: block; width: 1em; height: 1em; flex: none; overflow: visible;
+  fill: none; stroke: var(--i-ink); stroke-width: 1.5; stroke-linecap: round; stroke-linejoin: round; }
+.s-ico .a { fill: var(--i-a); } .s-ico .b { fill: var(--i-b); } .s-ico .c { fill: var(--i-c); } .s-ico .d { fill: var(--i-d); }
+.s-ico .e { fill: var(--i-e); } .s-ico .k { fill: var(--i-k); } .s-ico .w { fill: var(--i-w); }
+@media screen {
+  :root[data-theme="dark"] .s-ico { --i-ink: #D9E2DB; --i-k: #2B342D; --i-d: #F3E3C0; --i-w: #F2F4F2; }
+}

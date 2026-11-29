@@ -7,7 +7,8 @@ import { LANGS, LANG_NAME, LANG_SHORT, setLang, t, useLang } from './index'
 import type { Lang } from './index'
 
 /** Custom language dropdown ("O'z / Ру / En"). Persists to localStorage and, when signed in, to the account. */
-export default function LangSwitcher({ align }: { align?: 'left' }) {
+/** Switch language: persists locally and, when signed in, to the account; refetches lists. */
+export function usePickLang() {
   const lang = useLang()
   const qc = useQueryClient()
   const { user } = useAuth()
@@ -21,6 +22,11 @@ export default function LangSwitcher({ align }: { align?: 'left' }) {
     }
     void qc.invalidateQueries({ predicate: x => x.queryKey[0] !== 'me' })   // refetch lists in the new language
   }
+  return { lang, pick }
+}
+
+export default function LangSwitcher({ align }: { align?: 'left' }) {
+  const { lang, pick } = usePickLang()
   return (
     <Popover align={align} trigger={(open, tg) => (
       <button type="button" className="btn btn-sm lang-btn" onClick={tg} aria-haspopup="listbox" aria-expanded={open} aria-label={t('common:language.label')} title={t('common:language.label')}>

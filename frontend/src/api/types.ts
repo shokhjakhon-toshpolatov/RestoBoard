@@ -6,7 +6,7 @@ export type OrderStatus = 'pending' | 'accepted' | 'preparing' | 'ready' | 'out_
 /** {uz: {name, description}, ru: {...}} overrides; English lives in the base fields. */
 export type Translations = Partial<Record<'uz' | 'ru', Partial<Record<'name' | 'description', string>>>>
 export type Station = 'hot' | 'cold' | 'bar'
-export interface Category { id: number; name: string; name_en?: string; translations?: Translations; station?: string | null; sort_order?: number }
+export interface Category { id: number; name: string; name_en?: string; translations?: Translations; station?: string | null; sort_order?: number; icon?: string | null }
 export interface MenuItem {
   id: number; name: string; description: string | null; price: number
   category_id: number | null; image_url: string | null; available_portions: number; active: boolean
@@ -34,6 +34,8 @@ export interface Order {
   delivery_address?: string | null
   pickup_at?: string | null
   delivery_fee?: number
+  discount?: number
+  promo_code?: string | null
   estimated_ready_at?: string | null
   session_id?: number | null
   bill_requested?: boolean
@@ -52,14 +54,29 @@ export interface MyTab { table_no: number; label: string; session: TableSession 
 export interface PlaceOrderBody {
   channel: Channel
   table_no?: number
+  /** The table's QR code: required for guests ordering at a table. */
+  table_token?: string
+  location?: { lat: number; lon: number; accuracy?: number }
+  payment?: 'online_mock'
   customer_name?: string
   customer_phone?: string
   delivery_address?: string
   pickup_at?: string | null
   items: { menu_id: number; qty: number }[]
   note: string
+  promo_code?: string
 }
-export interface PlaceOrderResult { order_id: number; guest_token: string; status: OrderStatus; total: number; channel?: Channel; delivery_fee?: number }
+export interface PlaceOrderResult { order_id: number; guest_token: string; status: OrderStatus; total: number; channel?: Channel; delivery_fee?: number; discount?: number }
+
+export type PromoKind = 'percent' | 'amount'
+/** Result of checking a code against the cart (amounts in so'm). */
+export interface PromoCheck { code: string; kind: PromoKind; value: number; min_order: number; discount: number }
+export interface PromoCode {
+  id: number; code: string; kind: PromoKind; value: number; min_order: number; max_uses: number | null
+  starts_on: string | null; ends_on: string | null; channels: Channel[]; active: boolean; created_at: string
+  uses: number; discount_given: number
+}
+export type PromoInput = Omit<PromoCode, 'id' | 'created_at' | 'uses' | 'discount_given'>
 
 export interface Ingredient {
   id: number; name: string; name_en?: string; translations?: Translations; unit: string; low_level: number
@@ -82,6 +99,8 @@ export interface CafeSettings {
   name: string; address: string; phone: string
   opening_hours: OpeningHours
   delivery_fee: number; min_delivery_order: number; online_ordering_enabled: boolean
+  /** Restaurant location for the table-order check (null = check off), radius in metres, pay-when-ordering at tables. */
+  latitude?: number | null; longitude?: number | null; dine_in_radius_m?: number; dine_in_prepay?: boolean
 }
 
 export interface AiStatus { enabled: boolean; model: string; source: 'env' | 'app' | null; key_hint: string | null }
@@ -107,5 +126,52 @@ export interface StockCountHead { id: number; status: 'open' | 'applied'; create
 export interface StockCount { id: number; status: 'open' | 'applied'; created_at: string; applied_at: string | null; created_by_name: string | null; lines: CountLine[]; shrink_value: number; surplus_value: number; total_variance_value: number }
 export interface MarginItem { id: number; name: string; sold: number; revenue: number; cost_per_portion: number; cost: number; profit: number; food_cost_pct: number | null }
 export interface Margins { days: number; since: string; revenue: number; cost: number; profit: number; food_cost_pct: number | null; items: MarginItem[] }
+/** Cash in (served + paid sales) and cash out (costed stock receipts + operating expenses) per local day of one year. */
+export interface MoneyDay { day: string; earned: number; spent: number; spent_stock: number; spent_expenses: number }
+export interface MoneyCalendar {
+  year: number; days: MoneyDay[]; earned: number; spent: number; spent_stock: number; spent_expenses: number; net: number; spent_pct: number | null
+  /** Same stretch of the previous year (to today's date for the current year); compare_to null for a future year. */
+  prev_earned: number; prev_spent: number; compare_to: string | null
+  /** Yearly amounts from the monthly budgets (null = not set). */
+  revenue_target: number | null; spend_budget: number | null
+  uncosted_receipts: number
+}
+export type ExpenseCategory = 'rent' | 'salaries' | 'utilities' | 'supplies' | 'marketing' | 'maintenance' | 'taxes' | 'other'
+export type BudgetLine = ExpenseCategory | 'stock' | 'revenue'
+export type PaidFrom = 'till' | 'bank'
+export interface PnlNumbers {
+  orders: number; sales: number; discounts: number; delivery_fees: number; revenue: number; cogs: number; gross_profit: number
+  food_cost_pct: number | null; waste: number; count_variance: number; expenses: Record<ExpenseCategory, number>; expenses_total: number
+  net_profit: number; net_margin_pct: number | null
+}
+export interface Pnl extends PnlNumbers {
+  from: string; to: string; prev_from: string; prev_to: string; months: number; prev: PnlNumbers
+  budgets: Partial<Record<BudgetLine, number>>
+  stock_purchases: number; stock_by_supplier: { supplier_id: number; name: string; amount: number }[]; cash_out: number
+}
+export interface Expense {
+  id: number; spent_on: string; category: ExpenseCategory; amount: number; description: string; paid_from: PaidFrom
+  supplier_id: number | null; supplier_name: string | null; template_id: number | null; created_at: string
+}
+export interface ExpenseInput { spent_on: string; category: ExpenseCategory; amount: number; description: string; paid_from: PaidFrom; supplier_id: number | null }
+export interface RecurringCost {
+  id: number; name: string; category: ExpenseCategory; amount: number; day_of_month: number; paid_from: PaidFrom
+  starts_on: string; active: boolean; generated_through: string | null
+}
+export type RecurringInput = Omit<RecurringCost, 'id' | 'generated_through' | 'starts_on'> & { starts_on?: string | null }
+export interface Budget { category: BudgetLine; monthly_amount: number | null }
+export type PayMethod = 'cash' | 'card' | 'online_mock'
+export interface Cashup {
+  day: string; methods: { method: PayMethod; orders: number; amount: number }[]; total: number; orders: number
+  discounts: number; delivery_fees: number
+  till_expenses: { id: number; category: ExpenseCategory; amount: number; description: string }[]; till_total: number
+  opening_float: number; expected_cash: number; counted_cash: number | null; variance: number | null
+  note: string; counted_by: string | null; counted_at: string | null; unpaid_orders: number; unpaid_amount: number
+}
+export interface CashupDay { day: string; cash: number; card: number; online: number; total: number; till_total: number; expected_cash: number; counted_cash: number | null; variance: number | null }
+export interface DiscountReport {
+  days: number; since: string; total_discount: number; orders_with_code: number; orders: number; revenue: number; discount_pct: number | null
+  items: { id: number; code: string; kind: 'percent' | 'amount'; value: number; uses: number; discount: number; revenue: number; avg_order: number }[]
+}
 export interface WasteReport { days: number; since: string; total_value: number; items: { ingredient_id: number; name: string; unit: string; qty: number; value: number }[] }
 export interface Reorder { items: { menu_id: number; qty: number }[]; unavailable: { menu_id: number; name: string }[] }

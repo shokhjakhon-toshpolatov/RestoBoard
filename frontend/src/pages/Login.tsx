@@ -30,7 +30,7 @@ export default function Login() {
         <Field label={t('shell:login.password')}><Input type="password" value={pw} onChange={e => setPw(e.target.value)} required /></Field>
         {err && <p className="err-text">{err}</p>}
         <Button variant="primary" size="lg" block type="submit" disabled={busy}>{busy ? t('shell:login.busy') : t('shell:login.submit')}</Button>
-        <p className="hint" style={{ textAlign: 'center' }}><Link to="/">{t('shell:login.back')}</Link></p>
+        <p className="hint" style={{ textAlign: 'center' }}><Link to="/start">{t('shell:login.back')}</Link></p>
       </form>
     </div>
   )

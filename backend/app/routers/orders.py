@@ -16,6 +16,12 @@ class ItemIn(BaseModel):
     qty: int = Field(gt=0, le=50)
 
 
+class LocationIn(BaseModel):
+    lat: float = Field(ge=-90, le=90)
+    lon: float = Field(ge=-180, le=180)
+    accuracy: float = Field(default=0, ge=0, le=100_000)
+
+
 class OrderIn(BaseModel):
     channel: Literal["dine_in", "pickup", "delivery"] = "dine_in"
     table_no: int | None = Field(default=None, gt=0)
@@ -25,6 +31,10 @@ class OrderIn(BaseModel):
     pickup_at: datetime | None = None
     items: list[ItemIn] = Field(min_length=1, max_length=40)
     note: str = Field(default="", max_length=300)
+    promo_code: str | None = Field(default=None, max_length=40)
+    table_token: str | None = Field(default=None, max_length=64)   # the table's QR code (required for guests at a table)
+    location: LocationIn | None = None                              # guest's position, checked against the restaurant
+    payment: Literal["online_mock"] | None = None                   # pay while ordering (no real provider yet)
 
 
 class PayIn(BaseModel):
@@ -46,14 +56,16 @@ def _check_access(order: dict, token: str | None, user: dict | None) -> None:
 def public_view(o: dict) -> dict:
     return {k: o[k] for k in ("id", "table_no", "channel", "status", "created_at", "accepted_at", "ready_at",
                               "served_at", "pickup_at", "customer_name", "customer_phone", "delivery_address",
-                              "delivery_fee", "note", "items", "total", "paid", "payment_method", "estimated_ready_at")}
+                              "delivery_fee", "discount", "promo_code", "note", "items", "total", "paid", "payment_method", "estimated_ready_at")}
 
 
 @router.post("/orders", status_code=201)
 def place_order(body: OrderIn, user: dict | None = Depends(auth.current_user_optional)):
     uid = user["user_id"] if user and user["role"] == "customer" else None
+    data = body.model_dump()
+    data["_staff"] = bool(user and user["role"] in ("kitchen", "manager"))   # staff can key in table orders directly
     with db.tx() as conn:
-        res = osvc.create_order(conn, body.model_dump(), uid)
+        res = osvc.create_order(conn, data, uid)
     state.bump()
     return res
 

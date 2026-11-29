@@ -5,6 +5,7 @@ import { Boxes, Coins, LineChart, RefreshCw, ShoppingBag, Receipt } from 'lucide
 import { Admin, Public, Reports } from '../../api'
 import type { Order } from '../../api'
 import KpiCard from '../../components/KpiCard'
+import SetupChecklist from '../../components/SetupChecklist'
 import SalesChart, { ChartLegend } from '../../components/charts/SalesChart'
 import { Card, DataTable, DishPlaceholder, EmptyState, IconButton, Pill, SegmentedControl, Skeleton, statusTone } from '../../components/ui'
 import { channelLabel, dateTime, isoDay, money, orderCode, pctChange, statusLabel } from '../../lib/format'
@@ -41,11 +42,11 @@ export default function Overview() {
     return [...m.values()].sort((a, b) => b.qty - a.qty).slice(0, 3)
   }, [s, sYestFull.data])
   const byName = (n: string) => menu.data?.items.find(i => i.name === n)
-  const chg = pctChange(series.total, series.prevTotal)
-  const periodWord = t(`dashboard:sales.${range === 'daily' ? 'day' : range === 'weekly' ? 'week' : 'month'}`)
+  const chg = series.prevTotal ? pctChange(series.total, series.prevTotal) : null   // nothing to compare with: no %
 
   return (
     <>
+      <SetupChecklist />
       <div className="kpis kpis-5">
         <KpiCard icon={<LineChart />} label={t('dashboard:kpi.today')} value={s ? money(s.revenue) : null} pct={s && y ? pctChange(Number(s.revenue), Number(y.revenue)) : undefined} spark={sparkRev} />
         <KpiCard icon={<ShoppingBag />} label={t('dashboard:kpi.orders')} value={s ? String(s.orders) : null} pct={s && y ? pctChange(Number(s.orders), Number(y.orders)) : undefined} spark={sparkOrd} />
@@ -60,7 +61,7 @@ export default function Overview() {
           <div className="chart-sum" style={{ paddingTop: 14 }}>
             {series.points ? <span className="big">{money(series.total)}</span> : <Skeleton w={160} h={30} />}
             {chg !== null && <span className={chg >= 0 ? 'up' : 'down'}>{chg >= 0 ? '↑' : '↓'} {Math.abs(chg).toFixed(0)}%</span>}
-            <span className="since">{t('dashboard:sales.since', { period: periodWord })}</span>
+            <span className="since">{t(`dashboard:sales.vs_${range}`)}</span>
             
           </div>
           {series.q.error ? <EmptyState error text={series.q.error.message} /> : series.points ? <SalesChart data={series.points} height={380} /> : <div style={{ padding: 20 }}><Skeleton h={340} /></div>}
@@ -83,7 +84,7 @@ export default function Overview() {
         </Card>
       </div>
       <DataTable<Order> title={t('dashboard:recent.title')} rows={orders.data} loading={orders.isLoading} error={orders.error} onRetry={() => void orders.refetch()} rowKey={o => o.id}
-        search={o => `${orderCode(o.id)} ${o.customer_name ?? ''} ${productOf(o)}`} checkboxes
+        search={o => `${orderCode(o.id)} ${o.customer_name ?? ''} ${productOf(o)}`}
         filters={[{ label: t('dashboard:recent.pending'), test: o => o.status === 'pending' }, { label: t('dashboard:recent.progress'), test: o => ['accepted', 'preparing'].includes(o.status) }, { label: t('dashboard:recent.done'), test: o => o.status === 'served' }]}
         kebab={() => [{ label: t('dashboard:recent.inOrders'), onClick: () => nav('/manage/orders') }, { label: t('dashboard:recent.openKitchen'), onClick: () => nav('/kitchen') }]}
         columns={[

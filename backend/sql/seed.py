@@ -26,6 +26,7 @@ from psycopg.types.json import Jsonb
 sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
 from app import auth  # noqa: E402
 from app.services import orders as osvc  # noqa: E402
+from app.services import finance as fsvc  # noqa: E402
 from app.services import purchasing as psvc  # noqa: E402
 import seed_i18n  # noqa: E402  (sql/ is on sys.path when run as a script)
 
@@ -346,7 +347,7 @@ def profile_fraction(until: float) -> float:
 def seed(conn, small: bool) -> dict:
     rng = random.Random(SEED)
     cur = conn.cursor()
-    cur.execute("TRUNCATE translations, stock_count_lines, stock_counts, purchase_order_lines, purchase_orders, table_sessions, suppliers, "
+    cur.execute("TRUNCATE cash_counts, budgets, expenses, expense_templates, translations, stock_count_lines, stock_counts, purchase_order_lines, purchase_orders, table_sessions, suppliers, "
                 "stock_movements, stock_batches, order_items, orders, recipe_ingredients, ingredients, "
                 "menu_items, categories, dining_tables, cafe_settings, users RESTART IDENTITY CASCADE")
 
@@ -498,12 +499,14 @@ def seed(conn, small: bool) -> dict:
 
     seed_purchasing(conn, sup_id)
     conn.commit()
+    seed_finance(conn, rng, days)
+    conn.commit()
     live = seed_live_orders(conn, rng)
     conn.commit()
     counts = {t: conn.execute(f"SELECT COUNT(*) AS n FROM {t}").fetchone()["n"]
               for t in ("menu_items", "ingredients", "stock_batches", "orders", "order_items", "stock_movements", "dining_tables")}
     counts["live_orders"] = live
-    for t in ("suppliers", "purchase_orders", "stock_counts", "table_sessions"):
+    for t in ("suppliers", "purchase_orders", "stock_counts", "table_sessions", "expenses", "cash_counts"):
         counts[t] = conn.execute(f"SELECT COUNT(*) AS n FROM {t}").fetchone()["n"]
     return counts
 
@@ -624,10 +627,53 @@ def seed_purchasing(conn, sup_id: dict[str, int]) -> None:
                  "WHERE count_id = %s", (cid,))
 
 
+def seed_finance(conn, rng: random.Random, days: int) -> None:
+    """Running costs for the history window: recurring rent / salaries / utilities, one-off supplies, marketing,
+    repairs and monthly tax, standing budgets, and closed cash-ups for the last two weeks."""
+    start = (TODAY - timedelta(days=days)).replace(day=1)
+    for name, cat, amount, dom, src in (("Rent", "rent", 12_000_000, 1, "bank"), ("Salaries", "salaries", 28_000_000, 5, "bank"),
+                                        ("Electricity, gas, water", "utilities", 3_800_000, 10, "bank"),
+                                        ("Internet and phone", "utilities", 450_000, 15, "bank")):
+        conn.execute("INSERT INTO expense_templates (name, category, amount, day_of_month, paid_from, starts_on) VALUES (%s,%s,%s,%s,%s,%s)",
+                     (name, cat, amount, dom, src, start))
+    fsvc.materialize_recurring(conn, TODAY)
+    rows = []
+    d = TODAY - timedelta(days=days)
+    while d <= TODAY:
+        if d.weekday() == 0:
+            rows.append((d, "supplies", rng.randrange(250_000, 900_000, 10_000), rng.choice(["Cleaning supplies", "Takeaway boxes and cups", "Napkins and paper"]),
+                         rng.choice(["till", "till", "bank"])))
+        if d.day == 12:
+            rows.append((d, "marketing", rng.randrange(1_000_000, 3_000_000, 50_000), rng.choice(["Instagram ads", "Flyers", "Delivery app promotion"]), "bank"))
+        if rng.random() < 0.025:
+            rows.append((d, "maintenance", rng.randrange(400_000, 4_000_000, 50_000), rng.choice(["Coffee machine service", "Fridge repair", "Plumber"]), "bank"))
+        if d.day == 20:
+            prev_end = d.replace(day=1) - timedelta(days=1)
+            rev = conn.execute("SELECT COALESCE(SUM(revenue), 0) AS v FROM daily_sales WHERE day BETWEEN %s AND %s",
+                               (prev_end.replace(day=1), prev_end)).fetchone()["v"]
+            if rev:
+                rows.append((d, "taxes", (Decimal(rev) * Decimal("0.04")).quantize(Decimal(1)), "Turnover tax (4%)", "bank"))
+        d += timedelta(days=1)
+    with conn.cursor() as c:
+        c.executemany("INSERT INTO expenses (spent_on, category, amount, description, paid_from) VALUES (%s,%s,%s,%s,%s)", rows)
+    for cat, amount in (("rent", 12_000_000), ("salaries", 28_000_000), ("utilities", 4_500_000), ("supplies", 3_000_000),
+                        ("marketing", 2_500_000), ("maintenance", 2_000_000), ("taxes", 5_000_000), ("stock", 35_000_000), ("revenue", 110_000_000)):
+        conn.execute("INSERT INTO budgets (category, monthly_amount) VALUES (%s,%s)", (cat, amount))
+    for k in range(14, 0, -1):
+        day = TODAY - timedelta(days=k)
+        c = fsvc.cashup(conn, day)
+        if not c["orders"]:
+            continue
+        expected = Decimal(500_000) + c["methods"][0]["amount"] - c["till_total"]
+        drift = Decimal(rng.choice([0, 0, 0, 0, -5_000, -10_000, 2_000, -20_000]))
+        conn.execute("INSERT INTO cash_counts (day, opening_float, counted_cash, note, counted_at) VALUES (%s, 500000, %s, %s, %s)",
+                     (day, max(Decimal(0), expected + drift), "" if not drift else "Small difference", datetime.combine(day, datetime.min.time(), TZ) + timedelta(hours=23)))
+
+
 def seed_live_orders(conn, rng: random.Random) -> int:
     """Create current orders via the real service layer so stock reservations/consumption are genuine."""
     def mk(channel, items, minutes_ago, **kw):
-        data = dict(channel=channel, items=[{"menu_id": m, "qty": q} for m, q in items], note=kw.pop("note", ""), **kw)
+        data = dict(channel=channel, items=[{"menu_id": m, "qty": q} for m, q in items], note=kw.pop("note", ""), _staff=True, **kw)
         with conn.transaction():
             res = osvc.create_order(conn, data, None)
             conn.execute("UPDATE orders SET created_at = now() - make_interval(mins => %s) WHERE order_id = %s",

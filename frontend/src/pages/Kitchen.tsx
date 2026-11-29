@@ -132,14 +132,13 @@ export default function Kitchen() {
 
   return (
     <AppShell defaultCollapsed>
-      <div className="page-head">
-        <h1>{t('ops:kitchen.title')}</h1>
+      <div className="page-bar k-bar">
+        <div className="k-filter"><SegmentedControl aria-label={t('ops:kitchen.station')} value={station} onChange={setStation} options={[{ value: 'all', label: t('ops:kitchen.allStations') }, { value: 'hot', label: stationLabel('hot') }, { value: 'cold', label: stationLabel('cold') }, { value: 'bar', label: stationLabel('bar') }]} /></div>
         <div className="kbd-row"><span><kbd>J</kbd> <kbd>K</kbd> {t('ops:kitchen.select')}</span><span><kbd>A</kbd> {t('ops:kitchen.accept')}</span><span><kbd>S</kbd> {t('ops:kitchen.start')}</span><span><kbd>R</kbd> {t('ops:kitchen.ready')}</span><span><kbd>D</kbd> {t('ops:kitchen.served')}</span><span><kbd>X</kbd> {t('ops:kitchen.cancel')}</span></div>
         <span className="spacer" />
         <button className={`btn btn-sm${sound ? '' : ' off'}`} onClick={toggleSound} aria-pressed={sound} title={t('ops:kitchen.soundTip')}>{sound ? <Bell /> : <BellOff />}{sound ? t('ops:kitchen.soundOn') : t('ops:kitchen.soundOff')}</button>
         {q.isError && <span className="err-text row"><AlertCircle size={14} />{t('ops:kitchen.lost')}</span>}
       </div>
-      <div className="k-filter"><SegmentedControl aria-label={t('ops:kitchen.station')} value={station} onChange={setStation} options={[{ value: 'all', label: t('ops:kitchen.allStations') }, { value: 'hot', label: stationLabel('hot') }, { value: 'cold', label: stationLabel('cold') }, { value: 'bar', label: stationLabel('bar') }]} /></div>
       {alerts.length > 0 && (
         <div className="alerts" role="alert">
           {alerts.map(a => (

@@ -1,9 +1,11 @@
-import { useEffect, useState } from 'react'
+import { FOOD_KINDS, FoodIcon } from '../../shop/icons'
+import { foodFor } from '../../shop/kit'
+import { useEffect, useRef, useState } from 'react'
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
-import { Plus, Tags, Trash2 } from 'lucide-react'
+import { ArrowDown, ArrowUp, ImagePlus, Plus, Tags, Trash2, Upload } from 'lucide-react'
 import { Admin } from '../../api'
 import type { AdminMenuItem, Category, RecipeLine, Translations } from '../../api'
-import { Button, DataTable, DishPlaceholder, Drawer, Field, IconButton, Input, PageHeader, NumberInput, Pill, Select, Skeleton, useToast } from '../../components/ui'
+import { Button, DataTable, DishPlaceholder, Drawer, Field, IconButton, Modal, NumberInput, Pill, Select, Skeleton, Switch, useToast } from '../../components/ui'
 import { foodCostTone, money } from '../../lib/format'
 import { ALLERGENS, DIETARY, DishTags, MultiChips } from '../../components/ops/tags'
 import { t, usePageTitle } from '../../i18n'
@@ -18,6 +20,8 @@ function Editor({ item, onClose }: { item: Partial<AdminMenuItem> | null; onClos
   const [recipe, setRecipe] = useState<RecipeLine[]>([])
   const [tr, setTr] = useState<Translations>({})
   const id = item?.id ?? null
+  const fileRef = useRef<HTMLInputElement>(null)
+  const [uploading, setUploading] = useState(false)
   const rq = useQuery({ queryKey: ['recipe', id], queryFn: () => Admin.recipe(id!), enabled: !!id && !item?.recipe })
   useEffect(() => {
     if (!item) return
@@ -38,20 +42,32 @@ function Editor({ item, onClose }: { item: Partial<AdminMenuItem> | null; onClos
     onError: (e: Error) => toast(e.message, 'error'),
   })
   const set = (k: string, v: string | boolean) => setF(x => ({ ...x, [k]: v }))
+  const pickPhoto = async (file?: File) => {
+    if (!file) return
+    setUploading(true)
+    try { const r = await Admin.uploadImage(file); set('image_url', r.url) } catch (e) { toast((e as Error).message, 'error') } finally { setUploading(false); if (fileRef.current) fileRef.current.value = '' }
+  }
   const upd = (i: number, p: Partial<RecipeLine>) => setRecipe(r => r.map((x, j) => j === i ? { ...x, ...p } : x))
   const cost = recipe.reduce((a, r) => a + r.qty * Number(ings.data?.find(x => x.id === r.ingredient_id)?.unit_cost ?? 0), 0)
   const price = Number(f.price) || 0
   const fc = price > 0 ? Math.round((cost / price) * 1000) / 10 : null
-  const valid = f.name.trim() && Number(f.price) >= 0 && f.price !== ''
+  const valid = f.name.trim() && Number(f.price) >= 0 && f.price !== '' && f.category_id !== ''
   return (
     <Drawer title={id ? t('menu:editDish', { name: item?.name_en ?? item?.name }) : t('menu:newDish')} onClose={onClose}
       footer={<><Button onClick={onClose}>{t('common:actions.cancel')}</Button><Button variant="primary" disabled={!valid || save.isPending} onClick={() => save.mutate()}>{save.isPending ? t('common:actions.saving') : t('common:actions.save')}</Button></>}>
-      {f.image_url && <img src={f.image_url} alt="" style={{ width: '100%', height: 160, objectFit: 'cover', borderRadius: 12 }} />}
+      <div className="photo-field">
+        {f.image_url ? <img src={f.image_url} alt="" /> : <div className="photo-empty"><ImagePlus />{t('menu:photo.none')}</div>}
+        <div className="row">
+          <Button size="sm" disabled={uploading} onClick={() => fileRef.current?.click()}><Upload />{uploading ? t('menu:photo.uploading') : f.image_url ? t('menu:photo.replace') : t('menu:photo.upload')}</Button>
+          {f.image_url && <Button size="sm" variant="ghost" disabled={uploading} onClick={() => set('image_url', '')}>{t('menu:photo.remove')}</Button>}
+          <span className="hint">{t('menu:photo.hint')}</span>
+        </div>
+        <input ref={fileRef} type="file" hidden accept="image/jpeg,image/png,image/webp,image/gif" aria-label={t('menu:photo.upload')} onChange={e => void pickPhoto(e.target.files?.[0])} />
+      </div>
       <TranslationFields keys={['name', 'description']} en={f} onEn={(k, v) => set(k, v)} tr={tr} onTr={(l, k, v) => setTr(x => ({ ...x, [l]: { ...x[l], [k]: v } }))} />
       <div className="form-grid">
         <Field label={t('menu:f.price', { cur: t('common:currency') })}><NumberInput min={0} step={500} value={f.price} onChange={v => set('price', v)} /></Field>
         <Field label={t('menu:f.category')}><Select searchable="auto" placeholder={t('common:actions.none')} value={f.category_id} onChange={v => set('category_id', v)} options={[{ value: '', label: t('common:actions.none') }, ...(cats.data ?? []).map(c => ({ value: String(c.id), label: c.name }))]} /></Field>
-        <Field label={t('menu:f.image')}><Input value={f.image_url} onChange={e => set('image_url', e.target.value)} placeholder="/img/dishes/..." /></Field>
         <Field label={t('menu:f.visibility')}><Select value={f.active ? '1' : '0'} onChange={v => set('active', v === '1')} options={[{ value: '1', label: t('menu:f.shown') }, { value: '0', label: t('menu:f.hiddenOpt') }]} /></Field>
       </div>
       <Field label={t('menu:f.prep')} hint={t('menu:f.prepHint')}><NumberInput min={1} max={240} step={1} value={tags.prep} onChange={v => setTags(t => ({ ...t, prep: v }))} /></Field>
@@ -83,23 +99,74 @@ function Editor({ item, onClose }: { item: Partial<AdminMenuItem> | null; onClos
   )
 }
 
+type CatRow = { key: string; id: number | null; en: string; tr: Translations; station: string; icon: string }
+const STATIONS = ['hot', 'cold', 'bar']
+
 function CategoriesDrawer({ onClose }: { onClose: () => void }) {
   const qc = useQueryClient(); const toast = useToast()
   const cats = useQuery({ queryKey: ['admin-cats'], queryFn: Admin.categories })
-  const [state, setState] = useState<Record<number, { en: string; tr: Translations }>>({})
-  useEffect(() => { if (cats.data) setState(Object.fromEntries(cats.data.map((c: Category) => [c.id, { en: c.name_en ?? c.name, tr: c.translations ?? {} }]))) }, [cats.data])
+  const menu = useQuery({ queryKey: ['admin-menu'], queryFn: Admin.menu })
+  const [rows, setRows] = useState<CatRow[] | null>(null)
+  const [del, setDel] = useState<CatRow | null>(null)
+  useEffect(() => { if (cats.data && !rows) setRows(cats.data.map((c: Category) => ({ key: `c${c.id}`, id: c.id, en: c.name_en ?? c.name, tr: c.translations ?? {}, station: c.station ?? '', icon: c.icon ?? '' }))) }, [cats.data, rows])
+  const dishes = (r: CatRow) => (r.id == null ? 0 : (menu.data ?? []).filter(i => i.category_id === r.id).length)
+  const patch = (key: string, p: Partial<CatRow>) => setRows(x => x && x.map(r => r.key === key ? { ...r, ...p } : r))
+  const move = (i: number, d: -1 | 1) => setRows(x => { if (!x) return x; const n = [...x]; [n[i], n[i + 1 * d]] = [n[i + 1 * d], n[i]]; return n })
+  const refresh = () => { void qc.invalidateQueries({ queryKey: ['admin-cats'] }); void qc.invalidateQueries({ queryKey: ['menu'] }) }
   const save = useMutation({
-    mutationFn: async () => { for (const c of cats.data ?? []) { const s = state[c.id]; if (s) await Admin.saveCategory(c.id, { name: s.en.trim() || c.name_en || c.name, sort_order: c.sort_order, station: c.station, translations: cleanTranslations(s.tr) }) } },
-    onSuccess: () => { toast(t('menu:categories.saved')); void qc.invalidateQueries({ queryKey: ['admin-cats'] }); void qc.invalidateQueries({ queryKey: ['menu'] }); onClose() },
-    onError: (e: Error) => toast(e.message, 'error'),
+    mutationFn: async () => {
+      for (const [i, r] of (rows ?? []).entries()) {
+        const body = { name: r.en.trim(), sort_order: i, station: r.station || null, icon: r.icon || null, translations: cleanTranslations(r.tr) }
+        if (r.id == null) await Admin.createCategory(body); else await Admin.saveCategory(r.id, body)
+      }
+    },
+    onSuccess: () => { toast(t('menu:categories.saved')); refresh(); onClose() },
+    onError: (e: Error) => { toast(e.message, 'error'); refresh() },
   })
+  const remove = useMutation({
+    mutationFn: (r: CatRow) => Admin.deleteCategory(r.id!),
+    onSuccess: (_, r) => { toast(t('menu:categories.deleted')); setRows(x => x && x.filter(y => y.key !== r.key)); setDel(null); refresh() },
+    onError: (e: Error) => { toast(e.message, 'error'); setDel(null) },
+  })
+  const bad = !rows || rows.some(r => !r.en.trim())
   return (
-    <Drawer title={t('menu:categories.title')} onClose={onClose} footer={<><Button onClick={onClose}>{t('common:actions.cancel')}</Button><Button variant="primary" disabled={save.isPending} onClick={() => save.mutate()}>{save.isPending ? t('common:actions.saving') : t('common:actions.save')}</Button></>}>
+    <Drawer title={t('menu:categories.title')} onClose={onClose} footer={<><Button onClick={onClose}>{t('common:actions.cancel')}</Button><Button variant="primary" disabled={bad || save.isPending} onClick={() => save.mutate()}>{save.isPending ? t('common:actions.saving') : t('common:actions.save')}</Button></>}>
       <p className="hint">{t('menu:categories.hint')}</p>
-      {(cats.data ?? []).map((c: Category) => state[c.id] && (
-        <TranslationFields key={c.id} keys={['name']} en={{ name: state[c.id].en }} onEn={(_, v) => setState(x => ({ ...x, [c.id]: { ...x[c.id], en: v } }))} tr={state[c.id].tr}
-          onTr={(l, k, v) => setState(x => ({ ...x, [c.id]: { ...x[c.id], tr: { ...x[c.id].tr, [l]: { ...x[c.id].tr[l], [k]: v } } } }))} />
-      ))}
+      {!rows && <Skeleton h={120} />}
+      {rows && rows.length === 0 && <p className="hint">{t('menu:categories.none')}</p>}
+      {rows?.map((r, i) => {
+        const n = dishes(r)
+        const stations = r.station && !STATIONS.includes(r.station) ? [...STATIONS, r.station] : STATIONS
+        return (
+          <div className="cat-row" key={r.key}>
+            <div className="cat-ctl">
+              <b>{r.en.trim() || t('menu:categories.newName')}</b>
+              <span className="spacer" />
+              <IconButton className="sm flat" disabled={i === 0} onClick={() => move(i, -1)} aria-label={t('menu:categories.up')}><ArrowUp /></IconButton>
+              <IconButton className="sm flat" disabled={i === rows.length - 1} onClick={() => move(i, 1)} aria-label={t('menu:categories.down')}><ArrowDown /></IconButton>
+              <IconButton className="sm flat" disabled={n > 0} title={n > 0 ? t('menu:categories.hasDishes') : undefined} onClick={() => (r.id == null ? setRows(x => x && x.filter(y => y.key !== r.key)) : setDel(r))} aria-label={t('menu:categories.remove')}><Trash2 /></IconButton>
+            </div>
+            <TranslationFields keys={['name']} en={{ name: r.en }} onEn={(_, v) => patch(r.key, { en: v })} tr={r.tr} onTr={(l, k, v) => patch(r.key, { tr: { ...r.tr, [l]: { ...r.tr[l], [k]: v } } })} />
+            <Field label={t('menu:categories.station')} hint={t('menu:categories.stationHint')}>
+              <Select value={r.station} onChange={v => patch(r.key, { station: v })} options={[{ value: '', label: t('menu:categories.noStation') }, ...stations.map(s => ({ value: s, label: t(`ops:kitchen.${s}`, { defaultValue: s }) }))]} />
+            </Field>
+            <Field label={t('menu:categories.icon')} hint={t('menu:categories.iconHint')}>
+              <div className="icon-pick" role="radiogroup" aria-label={t('menu:categories.icon')}>
+                <button type="button" role="radio" aria-checked={!r.icon} className={!r.icon ? 'on' : ''} onClick={() => patch(r.key, { icon: '' })} title={t('menu:categories.iconAuto')}>
+                  <FoodIcon kind={foodFor(r.en)} /><small>{t('menu:categories.iconAuto')}</small>
+                </button>
+                {FOOD_KINDS.map(k => <button key={k} type="button" role="radio" aria-checked={r.icon === k} aria-label={k} className={r.icon === k ? 'on' : ''} onClick={() => patch(r.key, { icon: k })}><FoodIcon kind={k} /></button>)}
+              </div>
+            </Field>
+          </div>
+        )
+      })}
+      <Button onClick={() => setRows(x => [...(x ?? []), { key: `n${Date.now()}`, id: null, en: '', tr: {}, station: '', icon: '' }])}><Plus />{t('menu:categories.add')}</Button>
+      {del && (
+        <Modal title={t('menu:categories.delTitle', { name: del.en })} onClose={() => setDel(null)} footer={<><Button onClick={() => setDel(null)}>{t('common:actions.keep')}</Button><Button variant="danger" disabled={remove.isPending} onClick={() => remove.mutate(del)}>{t('common:actions.delete')}</Button></>}>
+          <p>{t('menu:categories.delBody')}</p>
+        </Modal>
+      )}
     </Drawer>
   )
 }
@@ -110,14 +177,26 @@ export default function MenuPage() {
   const q = useQuery({ queryKey: ['admin-menu'], queryFn: Admin.menu })
   const cats = useQuery({ queryKey: ['admin-cats'], queryFn: Admin.categories })
   const [edit, setEdit] = useState<Partial<AdminMenuItem> | null>(null)
+  const [del, setDel] = useState<AdminMenuItem | null>(null)
+  const qc = useQueryClient(); const toast = useToast()
+  const refresh = () => { void qc.invalidateQueries({ queryKey: ['admin-menu'] }); void qc.invalidateQueries({ queryKey: ['menu'] }) }
+  const toggle = useMutation({
+    mutationFn: (v: { item: AdminMenuItem; active: boolean }) => Admin.setMenuActive(v.item.id, v.active),
+    onSuccess: (_, v) => { toast(t(v.active ? 'menu:nowShown' : 'menu:nowHidden', { name: v.item.name })); refresh() },
+    onError: (e: Error) => { toast(e.message, 'error'); refresh() },
+  })
+  const remove = useMutation({
+    mutationFn: (id: number) => Admin.deleteMenu(id),
+    onSuccess: () => { toast(t('menu:del.done')); setDel(null); refresh() },
+    onError: (e: Error) => { toast(e.message, 'error'); setDel(null) },
+  })
   const catName = (i: AdminMenuItem) => cats.data?.find(c => c.id === i.category_id)?.name ?? ''
   return (
     <>
-      <PageHeader title={t('menu:title')}><Button onClick={() => setCatsOpen(true)}><Tags />{t('menu:categories.btn')}</Button><Button variant="primary" onClick={() => setEdit({})}><Plus />{t('menu:newDish')}</Button></PageHeader>
-      <DataTable<AdminMenuItem> title={t('menu:dishes')} rows={q.data} loading={q.isLoading} error={q.error} onRetry={() => void q.refetch()} rowKey={i => i.id} onRowClick={setEdit} empty={t('menu:none')}
-        search={i => `${i.name} ${catName(i)}`} checkboxes
+      <DataTable<AdminMenuItem> primary={<><Button onClick={() => setCatsOpen(true)}><Tags />{t('menu:categories.btn')}</Button><Button variant="primary" onClick={() => setEdit({})}><Plus />{t('menu:newDish')}</Button></>} rows={q.data} loading={q.isLoading} error={q.error} onRetry={() => void q.refetch()} rowKey={i => i.id} onRowClick={setEdit} empty={t('menu:none')}
+        search={i => `${i.name} ${catName(i)}`}
         filters={[{ label: t('menu:filter.onMenu'), test: i => i.active && i.available_portions > 0 }, { label: t('menu:filter.soldOut'), test: i => i.active && i.available_portions <= 0 }, { label: t('menu:filter.hidden'), test: i => !i.active }]}
-        kebab={i => [{ label: t('menu:editKebab'), onClick: () => setEdit(i) }]}
+        kebab={i => [{ label: t('menu:editKebab'), onClick: () => setEdit(i) }, { label: t('menu:del.kebab'), danger: true, onClick: () => setDel(i) }]}
         columns={[
           { key: 'n', header: t('menu:col.dish'), sort: i => i.name, render: i => <div className="cell-dish">{i.image_url ? <img className="photo-thumb" src={i.image_url} alt="" loading="lazy" /> : <DishPlaceholder />}<div><b>{i.name}</b><DishTags dietary={i.dietary} allergens={i.allergens} max={3} /></div></div> },
           { key: 'c', header: t('menu:col.category'), sort: catName, render: i => catName(i) || <span className="faint">-</span> },
@@ -126,9 +205,15 @@ export default function MenuPage() {
           { key: 'mg', header: t('menu:col.margin'), num: true, sort: i => Number(i.margin ?? 0), render: i => i.margin != null ? money(i.margin) : <span className="faint">-</span> },
           { key: 'fc', header: t('menu:col.foodCost'), num: true, sort: i => Number(i.food_cost_pct ?? 0), render: i => i.food_cost_pct != null ? <Pill tone={foodCostTone(i.food_cost_pct)} plain>{i.food_cost_pct}%</Pill> : <span className="faint">-</span> },
           { key: 'a', header: t('menu:col.portions'), num: true, sort: i => i.available_portions, render: i => i.available_portions ?? '-' },
+          { key: 'v', header: t('menu:col.shown'), render: i => <span onClick={e => e.stopPropagation()}><Switch checked={i.active} disabled={toggle.isPending} aria-label={t('menu:col.shownAria', { name: i.name })} onChange={v => toggle.mutate({ item: i, active: v })} /></span> },
           { key: 's', header: t('menu:col.status'), render: i => !i.active ? <Pill>{t('menu:statusHidden')}</Pill> : i.available_portions <= 0 ? <Pill tone="red">{t('menu:statusSold')}</Pill> : <Pill tone="green">{t('menu:statusOn')}</Pill> },
         ]} />
       {edit && <Editor item={edit} onClose={() => setEdit(null)} />}
+      {del && (
+        <Modal title={t('menu:del.title', { name: del.name })} onClose={() => setDel(null)} footer={<><Button onClick={() => setDel(null)}>{t('common:actions.keep')}</Button><Button variant="danger" disabled={remove.isPending} onClick={() => remove.mutate(del.id)}>{t('common:actions.delete')}</Button></>}>
+          <p>{t('menu:del.body')}</p>
+        </Modal>
+      )}
       {catsOpen && <CategoriesDrawer onClose={() => setCatsOpen(false)} />}
     </>
   )

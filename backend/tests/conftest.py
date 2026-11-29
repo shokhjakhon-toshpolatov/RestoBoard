@@ -26,7 +26,7 @@ from fastapi.testclient import TestClient  # noqa: E402
 from app import auth, db, state  # noqa: E402
 from app.main import app  # noqa: E402
 
-TABLES = ("translations, stock_count_lines, stock_counts, purchase_order_lines, purchase_orders, table_sessions, suppliers, ai_messages, ai_conversations, stock_movements, stock_batches, order_items, orders, recipe_ingredients, ingredients, menu_items, "
+TABLES = ("cash_counts, budgets, expenses, expense_templates, promo_codes, translations, stock_count_lines, stock_counts, purchase_order_lines, purchase_orders, table_sessions, suppliers, ai_messages, ai_conversations, stock_movements, stock_batches, order_items, orders, recipe_ingredients, ingredients, menu_items, "
           "categories, dining_tables, cafe_settings, users")
 _HASH = {}
 
@@ -51,8 +51,10 @@ def clean(_schema):
                 _HASH[pw] = auth.hash_password(pw)
             h = _HASH[pw]
             conn.execute("INSERT INTO users (name,email,password_hash,role) VALUES (%s,%s,%s,%s)", (name, email, h, role))
+        # baseline: pay-later tables and no location set; test_dine_in_guard.py covers prepay + the location check
         conn.execute("INSERT INTO cafe_settings (id,name,address,phone,opening_hours,delivery_fee,min_delivery_order,"
-                     "online_ordering_enabled) VALUES (1,'Test Cafe','Somewhere 1','+998 71 000 00 00','{}',10000,30000,true)")
+                     "online_ordering_enabled,dine_in_prepay) VALUES (1,'Test Cafe','Somewhere 1','+998 71 000 00 00','{}',"
+                     "10000,30000,true,false)")
         for n in (1, 2, 3):
             conn.execute("INSERT INTO dining_tables (table_no,label,qr_token) VALUES (%s,%s,%s)", (n, f"Table {n}", f"tok{n}"))
         conn.execute("INSERT INTO categories (name) VALUES ('Mains')")
@@ -114,7 +116,8 @@ def balance(ing_id: int) -> dict:
 
 
 def place(client, menu_id, qty=1, table_no=1, **extra) -> dict:
-    body = {"channel": "dine_in", "table_no": table_no, "items": [{"menu_id": menu_id, "qty": qty}], "note": ""}
+    body = {"channel": "dine_in", "table_no": table_no, "table_token": f"tok{table_no}",
+            "items": [{"menu_id": menu_id, "qty": qty}], "note": ""}
     body.update(extra)
     r = client.post("/api/orders", json=body)
     assert r.status_code == 201, r.text

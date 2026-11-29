@@ -19,7 +19,11 @@
     "since": "since last {{period}}",
     "day": "day",
     "week": "week",
-    "month": "month"
+    "month": "month",
+    "soFar": "so far",
+    "vs_daily": "today, vs yesterday",
+    "vs_weekly": "this week, vs the same days last week",
+    "vs_monthly": "this month, vs the same days last month"
   },
   "range": {
     "daily": "Daily",
@@ -62,6 +66,7 @@
     "tabSales": "Sales",
     "tabMargins": "Margins",
     "tabWaste": "Waste",
+    "tabDiscounts": "Discounts",
     "days_one": "{{count}} day",
     "days_other": "{{count}} days",
     "revenue": "Revenue",
@@ -100,6 +105,33 @@
     "noData": "No data",
     "topOn": "Top dishes on {{date}}",
     "noSalesDay": "No sales on this day",
-    "dateRange": "Date range"
+    "dateRange": "Date range",
+    "givenAway": "Given away",
+    "ofSales": "{{pct}}% of sales before discounts",
+    "withCode": "Orders with a code",
+    "avgWithCode": "Average order with a code",
+    "avgAll": "All orders: {{amount}}",
+    "byCode": "By promo code",
+    "noDiscounts": "No promo codes were used in this period",
+    "code": "Code",
+    "offer": "Offer",
+    "uses": "Uses",
+    "salesWith": "Sales with code"
+  },
+  "setup": {
+    "title": "Set up your cafe",
+    "progress": "{{done}} of {{total}} done",
+    "hide": "Hide this guide",
+    "go": "Go",
+    "cats": "Add menu categories",
+    "catsBody": "Starters, mains, drinks. Dishes are grouped by category.",
+    "ings": "Add your ingredients",
+    "ingsBody": "What you buy and stock, with a unit and a low-stock level.",
+    "dishes": "Add dishes with recipes",
+    "dishesBody": "A recipe tells the system which ingredients each dish uses.",
+    "stock": "Receive your first stock",
+    "stockBody": "Record what is on the shelf now so dishes show as available.",
+    "tables": "Add tables and print QR codes",
+    "tablesBody": "Guests scan the code at their table to order."
   }
 }

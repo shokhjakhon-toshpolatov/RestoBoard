@@ -28,5 +28,19 @@
     "disconnect": "Uzish",
     "disconnectTip": "Server muhitida o'rnatilgan; uni o'sha yerdan olib tashlang",
     "disconnected": "Yordamchi uzildi"
+  },
+  "tables": {
+    "title": "Stol QR buyurtmalari",
+    "prepay": "Mehmonlar stoldan buyurtma berganda darhol to'laydi",
+    "offHint": "Joylashuv tekshiruvi o'chiq. Stol QR kodlari faqat restoran ichida ishlashi uchun restoran joylashuvini kiriting.",
+    "onHint": "Stoldan buyurtma berish uchun mehmon restorandan {{r}} m ichida bo'lishi kerak.",
+    "lat": "Kenglik",
+    "lon": "Uzunlik",
+    "here": "Shu qurilma joylashuvi",
+    "locating": "Aniqlanmoqda…",
+    "clear": "Tekshiruvni o'chirish",
+    "radius": "Ruxsat etilgan masofa (m)",
+    "located": "Joylashuv belgilandi (±{{acc}} m). Qo'llash uchun saqlang.",
+    "locateFailed": "Qurilma joylashuvini aniqlab bo'lmadi."
   }
 }

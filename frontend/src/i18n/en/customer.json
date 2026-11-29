@@ -22,7 +22,30 @@
     "note": "Note for the kitchen",
     "notePh": "Allergies, no onion, and so on",
     "total": "Total",
-    "working": "Working"
+    "working": "Working",
+    "welcome": "Welcome to",
+    "heroA": "What's",
+    "heroB": "Your Craving",
+    "heroC": "Today?",
+    "category": "Category",
+    "popular": "Popular",
+    "open": "Open {{name}}",
+    "back": "Back",
+    "available_one": "{{count}} portion",
+    "available_other": "{{count}} portions",
+    "description": "Description",
+    "oftenWith": "Often ordered with",
+    "addToCart": "Add to cart",
+    "orderNow": "Order",
+    "summary": "Order summary",
+    "subtotal": "Subtotal for products:",
+    "removeAll": "Remove {{name}}",
+    "cart": "Cart",
+    "nav": "Navigation",
+    "home": "Menu",
+    "free": "Free",
+    "options": "More options",
+    "settings": "Settings"
   },
   "order": {
     "table": "Table {{n}}",
@@ -94,7 +117,10 @@
     "paused": "Online ordering is paused right now. You can still browse the menu.",
     "pausedShort": "Online ordering is paused right now.",
     "continue": "Continue to checkout",
-    "title": "Online ordering"
+    "title": "Online ordering",
+    "switchMode": "{{mode}}. Tap to switch between pickup and delivery",
+    "freeDelivery": "Free delivery",
+    "deliveryFee": "Delivery {{fee}}"
   },
   "checkout": {
     "title": "Checkout",

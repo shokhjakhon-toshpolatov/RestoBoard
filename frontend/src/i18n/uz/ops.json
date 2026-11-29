@@ -12,7 +12,14 @@
     "byCash": "Naqd to'landi",
     "delivery": "Yetkazib berish",
     "total": "Jami",
-    "note": "Izoh: {{note}}"
+    "note": "Izoh: {{note}}",
+    "period": "Davr",
+    "today": "Bugun",
+    "last7": "Oxirgi 7 kun",
+    "last30": "Oxirgi 30 kun",
+    "allTime": "Hammasi",
+    "onTab": "Bu buyurtma {{table}} hisobiga kiradi. To'lovni butun stol uchun «Stollar» bo'limida qabul qiling.",
+    "goTabs": "Stollarni ochish"
   },
   "kitchen": {
     "title": "Oshxona",
@@ -113,6 +120,13 @@
     "labelHint": "Ixtiyoriy. Odatda: N-stol",
     "created": "Stol yaratildi",
     "printTitle": "Stollar QR-kodlari",
-    "scan": "Buyurtma berish uchun skanerlang"
+    "scan": "Buyurtma berish uchun skanerlang",
+    "rename": "Nomini o'zgartirish",
+    "renameTitle": "{{name}} nomini o'zgartirish",
+    "renameHint": "Mehmonlar bu nomni stol sahifasida ko'radi. QR kod o'zgarmaydi.",
+    "saved": "Stol saqlandi",
+    "deleted": "Stol o'chirildi",
+    "delTitle": "{{name}} o'chirilsinmi?",
+    "delBody": "Stol va uning QR kodi ishlamay qoladi. Buyurtmalari bor stolni o'chirib bo'lmaydi."
   }
 }

@@ -27,14 +27,14 @@ function qs(q?: Query): string {
   return s ? `?${s}` : ''
 }
 
-async function request<T>(method: string, path: string, opts: { query?: Query; body?: unknown } = {}): Promise<T> {
+async function request<T>(method: string, path: string, opts: { query?: Query; body?: unknown; raw?: Blob } = {}): Promise<T> {
   let res: Response
   try {
     res = await fetch(`/api${path}${qs(opts.query)}`, {
       method,
       credentials: 'same-origin',
-      headers: { 'Accept-Language': currentLang(), ...(opts.body !== undefined ? { 'Content-Type': 'application/json' } : {}) },
-      body: opts.body !== undefined ? JSON.stringify(opts.body) : undefined,
+      headers: { 'Accept-Language': currentLang(), ...(opts.body !== undefined ? { 'Content-Type': 'application/json' } : opts.raw ? { 'Content-Type': opts.raw.type || 'application/octet-stream' } : {}) },
+      body: opts.raw ?? (opts.body !== undefined ? JSON.stringify(opts.body) : undefined),
     })
   } catch {
     throw new ApiError(0, 'Cannot reach the server', 'network')
@@ -57,5 +57,7 @@ export const api = {
   get: <T,>(path: string, query?: Query) => request<T>('GET', path, { query }),
   post: <T,>(path: string, body?: unknown, query?: Query) => request<T>('POST', path, { body: body ?? {}, query }),
   put: <T,>(path: string, body?: unknown) => request<T>('PUT', path, { body: body ?? {} }),
+  patch: <T,>(path: string, body?: unknown) => request<T>('PATCH', path, { body: body ?? {} }),
   del: <T,>(path: string) => request<T>('DELETE', path),
+  upload: <T,>(path: string, file: Blob) => request<T>('POST', path, { raw: file }),
 }

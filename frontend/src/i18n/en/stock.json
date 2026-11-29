@@ -31,7 +31,10 @@
     "perUnitDefault": "purchase unit",
     "perHint": "e.g. 1000 {{unit}} per kg",
     "defSupplier": "Default supplier",
-    "defHint": "Used by 'Create from suggestions'"
+    "defHint": "Used by 'Create from suggestions'",
+    "deleted": "Ingredient deleted",
+    "delTitle": "Delete {{name}}?",
+    "delBody": "This can't be undone. An ingredient used in a recipe or with stock history can't be deleted."
   },
   "batch": {
     "title": "Batches & waste",
@@ -67,7 +70,10 @@
     "reasonPh": "Spoiled, dropped, expired",
     "received": "Stock received",
     "wasteSaved": "Waste recorded",
-    "filterAria": "Filter"
+    "filterAria": "Filter",
+    "totalCost": "Total cost paid ({{cur}})",
+    "costHint": "Optional. Copy it from the invoice so dish costs stay accurate.",
+    "perUnit": "{{cost}} per {{unit}}"
   },
   "mov": {
     "title": "Movements",

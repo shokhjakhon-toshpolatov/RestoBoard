@@ -1,9 +1,9 @@
 import { useState } from 'react'
 import { useQuery } from '@tanstack/react-query'
-import { Banknote, Receipt, ShoppingBag, CalendarDays, Coins, Percent, Trash2, TrendingUp } from 'lucide-react'
+import { Banknote, Receipt, ShoppingBag, CalendarDays, Coins, Percent, Trash2, TrendingUp, TicketPercent } from 'lucide-react'
 import { Bar, BarChart, CartesianGrid, ResponsiveContainer, Tooltip, XAxis, YAxis } from 'recharts'
 import { Reports as R } from '../../api'
-import type { DailySale, MarginItem } from '../../api'
+import type { DailySale, DiscountReport, MarginItem } from '../../api'
 import KpiCard from '../../components/KpiCard'
 import SalesChart, { ChartLegend } from '../../components/charts/SalesChart'
 import type { Point } from '../../components/charts/SalesChart'
@@ -94,22 +94,48 @@ function WasteTab() {
   )
 }
 
+function DiscountsTab() {
+  const [days, setDays] = useState('30')
+  const q = useQuery({ queryKey: ['discounts', days], queryFn: () => R.discounts(Number(days)) })
+  const d = q.data
+  return (
+    <div className="stack" style={{ gap: 16 }}>
+      <div className="row"><SegmentedControl aria-label={t('dashboard:sales.period')} value={days} onChange={setDays} options={periods()} /></div>
+      <div className="kpis" style={{ gridTemplateColumns: 'repeat(3, 1fr)' }}>
+        <KpiCard icon={<TicketPercent />} label={t('dashboard:reports.givenAway')} value={d ? money(d.total_discount) : null} note={d?.discount_pct != null ? t('dashboard:reports.ofSales', { pct: d.discount_pct }) : undefined} />
+        <KpiCard icon={<ShoppingBag />} label={t('dashboard:reports.withCode')} value={d ? `${d.orders_with_code} / ${d.orders}` : null} />
+        <KpiCard icon={<Receipt />} label={t('dashboard:reports.avgWithCode')} value={d ? money(d.orders_with_code ? d.items.reduce((a, i) => a + Number(i.revenue), 0) / d.orders_with_code : 0) : null} note={d && d.orders ? t('dashboard:reports.avgAll', { amount: money(Number(d.revenue) / d.orders) }) : undefined} />
+      </div>
+      <DataTable<DiscountReport['items'][number]> title={t('dashboard:reports.byCode')} rows={d?.items} loading={q.isLoading} error={q.error} onRetry={() => void q.refetch()} rowKey={i => i.id} empty={t('dashboard:reports.noDiscounts')}
+        columns={[
+          { key: 'c', header: t('dashboard:reports.code'), sort: i => i.code, render: i => <b style={{ fontFamily: 'ui-monospace, monospace', letterSpacing: '.04em' }}>{i.code}</b> },
+          { key: 'v', header: t('dashboard:reports.offer'), render: i => i.kind === 'percent' ? `${Number(i.value)}%` : money(i.value) },
+          { key: 'u', header: t('dashboard:reports.uses'), num: true, sort: i => i.uses, render: i => i.uses },
+          { key: 'd', header: t('dashboard:reports.givenAway'), num: true, sort: i => Number(i.discount), render: i => <b>{money(i.discount)}</b> },
+          { key: 'r', header: t('dashboard:reports.salesWith'), num: true, sort: i => Number(i.revenue), render: i => money(i.revenue) },
+          { key: 'a', header: t('dashboard:reports.avg'), num: true, sort: i => Number(i.avg_order), render: i => money(i.avg_order) },
+        ]} />
+    </div>
+  )
+}
+
 export default function ReportsPage() {
   usePageTitle(t('dashboard:reports.title'))
-  const [tab, setTab] = useState<'sales' | 'margins' | 'waste'>('sales')
+  const [tab, setTab] = useState<'sales' | 'margins' | 'waste' | 'discounts'>('sales')
+  const [from, setFrom] = useState(isoDay(new Date(Date.now() - 13 * 86400000)))
+  const [to, setTo] = useState(isoDay(new Date()))
   return (
     <>
-      <PageHeader title={t('dashboard:reports.title')}>
-        <SegmentedControl aria-label={t('dashboard:reports.report')} value={tab} onChange={setTab} options={[{ value: 'sales', label: t('dashboard:reports.tabSales') }, { value: 'margins', label: t('dashboard:reports.tabMargins') }, { value: 'waste', label: t('dashboard:reports.tabWaste') }]} />
+      <PageHeader>
+        <SegmentedControl aria-label={t('dashboard:reports.report')} value={tab} onChange={setTab} options={[{ value: 'sales', label: t('dashboard:reports.tabSales') }, { value: 'margins', label: t('dashboard:reports.tabMargins') }, { value: 'waste', label: t('dashboard:reports.tabWaste') }, { value: 'discounts', label: t('dashboard:reports.tabDiscounts') }]} />
+        {tab === 'sales' && <><span className="spacer" /><DateRangePicker style={{ width: 300 }} aria-label={t('dashboard:reports.dateRange')} max={isoDay(new Date())} from={from} to={to} onChange={(a, b) => { setFrom(a); setTo(b) }} /></>}
       </PageHeader>
-      {tab === 'sales' ? <SalesTab /> : tab === 'margins' ? <MarginsTab /> : <WasteTab />}
+      {tab === 'sales' ? <SalesTab from={from} to={to} /> : tab === 'margins' ? <MarginsTab /> : tab === 'waste' ? <WasteTab /> : <DiscountsTab />}
     </>
   )
 }
 
-function SalesTab() {
-  const [from, setFrom] = useState(isoDay(new Date(Date.now() - 13 * 86400000)))
-  const [to, setTo] = useState(isoDay(new Date()))
+function SalesTab({ from, to }: { from: string; to: string }) {
   const days = Math.max(1, Math.round((new Date(to).getTime() - new Date(from).getTime()) / 86400000) + 1)
   const pFrom = isoDay(new Date(new Date(from).getTime() - days * 86400000)); const pTo = isoDay(new Date(new Date(from).getTime() - 86400000))
   const daily = useQuery({ queryKey: ['daily', from, to], queryFn: () => R.daily(from, to), enabled: !!from && !!to && days < 400 })
@@ -120,9 +146,6 @@ function SalesTab() {
   const mk = (k: 'revenue' | 'orders'): Point[] | undefined => daily.data?.map((d, i) => ({ label: short(d.day), cur: Number(d[k]), prev: Number(prev.data?.[i]?.[k] ?? 0), curLabel: short(d.day), prevLabel: prev.data?.[i] ? short(prev.data[i].day) : t('dashboard:chart.prev') }))
   return (
     <>
-      <div className="row" style={{ marginBottom: 16 }}>
-        <DateRangePicker style={{ width: 300 }} aria-label={t('dashboard:reports.dateRange')} max={isoDay(new Date())} from={from} to={to} onChange={(a, b) => { setFrom(a); setTo(b) }} />
-      </div>
       <div className="kpis" style={{ gridTemplateColumns: 'repeat(4, 1fr)' }}>
         <KpiCard icon={<Banknote />} label={t('dashboard:reports.revRange')} value={daily.data ? money(total) : null} pct={prev.data ? pctChange(total, tot(prev.data)) : undefined} spark={daily.data?.slice(-10).map(d => Number(d.revenue))} />
         <KpiCard icon={<ShoppingBag />} label={t('dashboard:reports.ordRange')} value={daily.data ? String(orders) : null} pct={prev.data ? pctChange(orders, tot(prev.data, 'orders')) : undefined} spark={daily.data?.slice(-10).map(d => Number(d.orders))} />

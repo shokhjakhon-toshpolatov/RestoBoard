@@ -94,8 +94,18 @@ export function ago(iso: string | null | undefined, now = Date.now()): string {
   return m < 60 ? rtf.format(-m, 'minute') : m < 1440 ? rtf.format(-Math.floor(m / 60), 'hour') : rtf.format(-Math.floor(m / 1440), 'day')
 }
 /** Month names / weekday initials for the calendar. */
+const UZ_MONTHS_LONG = ['Yanvar', 'Fevral', 'Mart', 'Aprel', 'May', 'Iyun', 'Iyul', 'Avgust', 'Sentabr', 'Oktabr', 'Noyabr', 'Dekabr']
+/** Month name; Uzbek is spelled out here because browsers often lack it (they print "M06"). */
 export function monthName(m: number, y = 2024): string {
-  return new Date(y, m, 1).toLocaleDateString(localeTag(), { month: 'long' })
+  if (currentLang() === 'uz') return UZ_MONTHS_LONG[m]
+  const s = new Date(y, m, 1).toLocaleDateString(localeTag(), { month: 'long' })
+  return s.charAt(0).toUpperCase() + s.slice(1)
+}
+/** "Jan", "Янв.", "Yan" (Uzbek spelled out: browsers often lack it). */
+export function monthShort(m: number): string {
+  if (currentLang() === 'uz') return UZ_MONTHS_LONG[m].slice(0, 3)
+  const s = new Date(2024, m, 1).toLocaleDateString(localeTag(), { month: 'short' }).replace(/\.$/, '')
+  return s.charAt(0).toUpperCase() + s.slice(1)
 }
 export function weekdayShort(i: number): string {  // i: 0 = Monday
   return new Date(2024, 0, 1 + i).toLocaleDateString(localeTag(), { weekday: 'short' })

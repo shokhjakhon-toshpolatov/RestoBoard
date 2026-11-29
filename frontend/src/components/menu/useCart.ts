@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useState } from 'react'
 
-export interface CartState { lines: Record<number, number>; note: string }
+/** promo: the code the customer applied (checked again by the server when the order is placed). */
+export interface CartState { lines: Record<number, number>; note: string; promo?: string }
 
 export function useCart(scope: string) {
   const key = `cart:${scope}`
@@ -17,7 +18,13 @@ export function useCart(scope: string) {
     })
   }, [])
   const setNote = useCallback((note: string) => setState(s => ({ ...s, note })), [])
-  const clear = useCallback(() => setState({ lines: {}, note: '' }), [])
-  return { ...state, setQty, setNote, clear }
+  const setPromo = useCallback((promo: string) => setState(s => ({ ...s, promo: promo || undefined })), [])
+  // write through immediately: callers usually navigate away right after clearing, before the effect above would run
+  const clear = useCallback(() => {
+    const empty = { lines: {}, note: '' }
+    try { localStorage.setItem(key, JSON.stringify(empty)) } catch { /* ignore */ }
+    setState(empty)
+  }, [key])
+  return { ...state, setQty, setNote, setPromo, clear }
 }
 export type Cart = ReturnType<typeof useCart>
