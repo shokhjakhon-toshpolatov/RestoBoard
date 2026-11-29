@@ -1,0 +1,13 @@
+#!/bin/sh
+# Strips AI-agent attribution from commit messages (see AGENTS.md): Co-authored-by trailers naming an AI
+# tool or vendor, and "Generated with / Made with <tool>" lines. Human co-authors are kept.
+# Switched on by `npm install` / `npm run dev` at the repo root (git config core.hooksPath .githooks).
+MSG="$1"
+AGENTS='claude|anthropic|codex|openai|chatgpt|cursor|gemini|antigravity|copilot|windsurf|codeium|aider|devin|\[bot\]'
+TMP="$MSG.tmp.$$"
+grep -viE "^[[:space:]]*co-authored-by:.*($AGENTS)" "$MSG" \
+  | grep -viE "^[[:space:]]*(🤖[[:space:]]*)?(generated|made|created|written)[[:space:]]+(with|by|using)[[:space:]].*($AGENTS|claude code|ai\b)" \
+  | grep -vE "^[[:space:]]*🤖" > "$TMP"
+# drop trailing blank lines left behind
+awk '{ lines[NR] = $0 } END { n = NR; while (n > 0 && lines[n] ~ /^[[:space:]]*$/) n--; for (i = 1; i <= n; i++) print lines[i] }' "$TMP" > "$MSG"
+rm -f "$TMP"

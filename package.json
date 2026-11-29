@@ -2,6 +2,7 @@
   "name": "cafe",
   "private": true,
   "scripts": {
+    "prepare": "git config core.hooksPath .githooks",
     "dev": "./dev.sh",
     "build": "cd frontend && npm run build",
     "test": "cd backend && PGPORT=5434 .venv/bin/python -m pytest -q",
