@@ -1,5 +1,5 @@
 {
-  "brand": "Dastyor",
+  "brand": "RestoBoard",
   "nav": {
     "label": "Sections",
     "workflow": "How it works",
@@ -8,7 +8,7 @@
     "login": "Staff login",
     "start": "Get started",
     "signin": "Log in",
-    "why": "Why Dastyor",
+    "why": "Why RestoBoard",
     "faq": "FAQ"
   },
   "hero": {
@@ -51,7 +51,7 @@
     "tagline": "Orders, kitchen and stock for cafes and restaurants.",
     "product": "Product",
     "start": "Get started",
-    "made": "© {{year}} Dastyor · Made in Tashkent"
+    "made": "© {{year}} RestoBoard · Made in Tashkent"
   },
   "tour": {
     "kg": "{{n}} kg",
@@ -81,7 +81,7 @@
     "b4D": "Draft an order from low stock, send it to your supplier and receive it straight into stock."
   },
   "flow": {
-    "title": "How Dastyor works",
+    "title": "How RestoBoard works",
     "sub": "Set it up once. After that, orders, cooking and stock run together.",
     "h1T": "Menu and recipes",
     "h1D": "Add dishes, prices and the recipe for each portion. Costs work themselves out.",
@@ -100,8 +100,8 @@
     "q3": "How does stock tracking work?",
     "a3": "You enter each dish's recipe per portion once. Every sale then writes off those ingredients, and you get a warning when one drops below its low level.",
     "q4": "Can I see the profit on each dish?",
-    "a4": "Yes. Dastyor works out plate cost, margin and food-cost percentage from your recipes and current ingredient prices.",
-    "q5": "Can I order from suppliers in Dastyor?",
+    "a4": "Yes. RestoBoard works out plate cost, margin and food-cost percentage from your recipes and current ingredient prices.",
+    "q5": "Can I order from suppliers in RestoBoard?",
     "a5": "Yes. Create purchase orders from low-stock items, send them to suppliers and receive deliveries straight into stock.",
     "q6": "Is there an assistant I can ask?",
     "a6": "Yes. Ask about sales or stock in plain words, for example what sold best yesterday, and get an answer from your own data."
@@ -113,7 +113,7 @@
   "statement": {
     "meta1": "Built for cafes and restaurants",
     "meta2": "Tashkent, 2026",
-    "s1": "Dastyor keeps your orders, kitchen and stock in one place,",
+    "s1": "RestoBoard keeps your orders, kitchen and stock in one place,",
     "s2": "so you spend the day running your cafe, not chasing numbers."
   }
 }

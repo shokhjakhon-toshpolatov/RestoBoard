@@ -1,10 +1,10 @@
-# Dastyor — what we offer
+# RestoBoard — what we offer
 
 **Orders, kitchen, stock and money for cafes and restaurants, in one system.**
 
 Guests order from their table or online. The kitchen works from one live queue. Every sale writes off its ingredients, so you always know what's in stock, what each dish costs you and what you actually earned.
 
-Dastyor runs in a web browser on any phone, tablet or computer. There's nothing to install, and it works in **Uzbek, Russian and English**, with light and dark mode.
+RestoBoard runs in a web browser on any phone, tablet or computer. There's nothing to install, and it works in **Uzbek, Russian and English**, with light and dark mode.
 
 ---
 
@@ -83,12 +83,12 @@ Dastyor runs in a web browser on any phone, tablet or computer. There's nothing 
 - **Waste logging**: write off spoiled stock and see what waste cost you.
 - **Stock counts**: count the shelves, compare with what the system expects, and apply the difference. You see shrinkage and surplus in money, not just quantities.
 - A full **movement history** of every receipt, sale, waste and adjustment.
-- Buy in purchase units (kg, box, crate) while recipes use grams, millilitres or pieces. Dastyor converts between them.
+- Buy in purchase units (kg, box, crate) while recipes use grams, millilitres or pieces. RestoBoard converts between them.
 
 ### Suppliers and purchasing
 - A supplier list with contact details, and a default supplier for each ingredient.
 - **Purchase orders**: draft, send, then receive the delivery.
-- **Order from low stock in one click.** Dastyor suggests quantities from recent usage and supplier lead time, and creates one draft per supplier. Anything already on order is skipped.
+- **Order from low stock in one click.** RestoBoard suggests quantities from recent usage and supplier lead time, and creates one draft per supplier. Anything already on order is skipped.
 - Receiving a delivery (including part deliveries) adds it straight to stock with its expiry date and actual cost.
 
 ### Finance

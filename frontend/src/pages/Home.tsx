@@ -2,7 +2,8 @@ import { Link } from 'react-router-dom'
 import { ThemeIconToggle } from '../theme/ThemeToggle'
 import { t, usePageTitle } from '../i18n'
 import LangSwitcher from '../i18n/LangSwitcher'
-import { ChevronRight, ChefHat, LayoutDashboard, ShoppingBag, Smartphone, Store } from 'lucide-react'
+import BrandMark from '../components/BrandMark'
+import { ChevronRight, ChefHat, LayoutDashboard, ShoppingBag, Smartphone } from 'lucide-react'
 
 const rows = () => [
   { to: '/online', icon: ShoppingBag, t: t('shell:home.online'), d: t('shell:home.onlineD') },
@@ -16,7 +17,7 @@ export default function Home() {
     <div className="center-page">
       <div className="theme-float" style={{ display: 'flex', gap: 8 }}><LangSwitcher /><ThemeIconToggle /></div>
       <div className="card entry-card">
-        <div className="logo" style={{ width: 48, height: 48 }}><Store /></div>
+        <div className="logo" style={{ width: 48, height: 48 }}><BrandMark size={26} /></div>
         <h1 style={{ fontSize: 24, fontWeight: 700, marginTop: 16 }}>{t('common:app.title')}</h1>
         <p className="muted" style={{ marginTop: 4 }}>{t('shell:home.choose')}</p>
         <div className="entry-list">

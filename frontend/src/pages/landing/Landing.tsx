@@ -4,6 +4,7 @@ import { ArrowRight } from 'lucide-react'
 import { t, usePageTitle } from '../../i18n'
 import LangSwitcher from '../../i18n/LangSwitcher'
 import { ThemeIconToggle } from '../../theme/ThemeToggle'
+import BrandMark from '../../components/BrandMark'
 import DashboardPreview from './DashboardPreview'
 import { Faq, FeatureBento, FinalCta, HowItWorks, SiteFooter, Statement } from './Sections'
 import Steam from './Steam'
@@ -12,16 +13,6 @@ import 'lenis/dist/lenis.css'
 import '../../styles/landing.css'
 
 /** Eight-point star, the mark used for the logo and as the tile motif. */
-export function StarMark({ size = 30 }: { size?: number }) {
-  return (
-    <svg width={size} height={size} viewBox="0 0 32 32" aria-hidden="true">
-      <rect x="6" y="6" width="20" height="20" rx="2.5" fill="currentColor" />
-      <rect x="6" y="6" width="20" height="20" rx="2.5" fill="currentColor" transform="rotate(45 16 16)" />
-      <circle cx="16" cy="16" r="4.2" fill="var(--lp-mark-hole, #0d3f73)" />
-    </svg>
-  )
-}
-
 /** Splits a line into word spans so each word can rise in on its own beat (--i = running word index). */
 function Words({ text, from }: { text: string; from: number }) {
   const w = text.split(' ')
@@ -101,12 +92,20 @@ function useGlassMorph(float: boolean, bar: React.RefObject<HTMLElement>, links:
     g.style.left = `${mix(from.x, 0)}px`; g.style.top = `${mix(from.y, 0)}px`
     g.style.width = `${mix(from.w, B.width)}px`; g.style.height = `${mix(from.h, B.height)}px`
     g.style.borderRadius = `${mix(14, 18)}px`
-    g.style.opacity = hidden ? String(k) : ''   // desktop: the stylesheet shows the glass only once floating
+    // fade with the shape, not on a separate timer: smoothstep keeps it solid while it's still wide and lets it
+    // dissolve as it settles onto the links, reaching 0 exactly when the shrink ends. The blur thins out with it
+    // so nothing pops at the end.
+    const o = k * k * (3 - 2 * k)
+    g.style.opacity = o.toFixed(3)
+    const f = o > 0.001 ? `blur(${(18 * o).toFixed(1)}px) saturate(${(1 + 0.4 * o).toFixed(2)})` : 'none'
+    g.style.backdropFilter = f; g.style.setProperty('-webkit-backdrop-filter', f)
   }
   useLayoutEffect(() => {
     const reduce = window.matchMedia('(prefers-reduced-motion: reduce)').matches
-    const p0 = p.current, target = float ? 1 : 0, dur = 600
-    const ease = (x: number) => 1 - Math.pow(1 - x, 3)
+    const p0 = p.current, target = float ? 1 : 0
+    // in: quick to grow (ease-out). Out: a slower, softer ease-in-out so the fade can be seen.
+    const dur = float ? 600 : 750
+    const ease = float ? (x: number) => 1 - Math.pow(1 - x, 3) : (x: number) => (x < 0.5 ? 4 * x * x * x : 1 - Math.pow(-2 * x + 2, 3) / 2)
     let raf = 0, t0 = -1
     const tick = (now: number) => {
       if (t0 < 0) t0 = now   // time from the first frame: a frame's timestamp can predate performance.now()
@@ -142,7 +141,7 @@ export default function Landing() {
       <header className={`lp-nav${float ? ' float' : ''}${onLight ? ' on-light' : ''}`}>
         <div className="lp-nav-in" ref={bar}>
           <span className="lp-nav-glass" ref={glass} aria-hidden="true" />
-          <Link to="/" className="lp-logo"><StarMark /><span>{t('landing:brand')}</span></Link>
+          <Link to="/" className="lp-logo"><BrandMark /><span>{t('landing:brand')}</span></Link>
           <nav className="lp-links" ref={links} aria-label={t('landing:nav.label')}>
             <a href="#why">{t('landing:nav.why')}</a>
             <a href="#workflow">{t('landing:nav.workflow')}</a>
@@ -178,7 +177,7 @@ export default function Landing() {
       <FeatureBento />
       <Faq />
       <FinalCta />
-      <SiteFooter logo={<StarMark size={24} />} />
+      <SiteFooter logo={<BrandMark size={24} />} />
     </div>
   )
 }

@@ -144,7 +144,7 @@ svg { flex: none; }
 .side { scrollbar-width: none; } .side::-webkit-scrollbar { display: none; }
 .brand { display: flex; align-items: center; gap: 10px; min-height: 40px; padding: 0 4px; }
 .logo { width: 38px; height: 38px; border-radius: 50%; background: var(--primary-solid); color: var(--on-primary); display: grid; place-items: center; flex: none; }
-.logo svg { width: 19px; height: 19px; }
+.logo svg { width: 19px; height: 19px; } .logo svg.brand-mark { width: 60%; height: 60%; }
 .brand b { font-size: 18px; font-weight: 500; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .collapse-btn { width: 32px; height: 32px; border-radius: 8px; border: 1px solid var(--border-strong); background: var(--field); display: grid; place-items: center; color: var(--text-2); margin-left: auto; flex: none; }
 .collapse-btn:hover { background: var(--fill); }

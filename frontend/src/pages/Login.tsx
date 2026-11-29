@@ -1,6 +1,6 @@
 import { useState } from 'react'
 import { Link, Navigate, useNavigate } from 'react-router-dom'
-import { Store } from 'lucide-react'
+import BrandMark from '../components/BrandMark'
 import { Auth } from '../api'
 import { homeFor, useAuth } from '../auth'
 import { Button, Field, Input } from '../components/ui'
@@ -24,7 +24,7 @@ export default function Login() {
     <div className="center-page">
       <div className="theme-float" style={{ display: 'flex', gap: 8 }}><LangSwitcher /><ThemeIconToggle /></div>
       <form className="card auth-card" onSubmit={submit}>
-        <div className="logo"><Store /></div>
+        <div className="logo"><BrandMark size={24} /></div>
         <div><h1>{t('shell:login.title')}</h1><p className="muted">{t('shell:login.welcome')}</p></div>
         <Field label={t('shell:login.email')}><Input type="email" value={email} onChange={e => setEmail(e.target.value)} autoFocus required /></Field>
         <Field label={t('shell:login.password')}><Input type="password" value={pw} onChange={e => setPw(e.target.value)} required /></Field>

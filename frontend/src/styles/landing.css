@@ -37,15 +37,15 @@
 .lp-nav-glass { position: absolute; left: 0; top: 0; width: 0; height: 0; z-index: 0; pointer-events: none; border-radius: 14px;
   background: rgba(255,255,255,.16); backdrop-filter: blur(18px) saturate(140%); -webkit-backdrop-filter: blur(18px) saturate(140%);
   box-shadow: inset 0 0 0 1px rgba(255,255,255,.32), 0 10px 30px rgba(40,52,120,.12);
-  transition: background .3s, box-shadow .3s, opacity .35s ease; will-change: left, top, width, height; }
-.lp-nav:not(.float) .lp-nav-glass { opacity: 0; }   /* clean header at rest; the pill appears on scroll */
+  opacity: 0;   /* clean header at rest; Landing.tsx (useGlassMorph) fades the pill in and out with its shape */
+  transition: background .3s, box-shadow .3s; will-change: left, top, width, height, opacity; }
 .lp-nav.float .lp-nav-glass { background: rgba(255,255,255,.22); box-shadow: inset 0 0 0 1px rgba(255,255,255,.4), 0 14px 40px rgba(40,52,120,.2); }
 .lp-nav.float { padding-top: 12px; }
 .lp-nav.float .lp-nav-in { max-width: 920px; padding: 8px 8px 8px 18px; }
 .lp-logo { display: inline-flex; align-items: center; gap: 10px; color: #fff; font-family: var(--display); font-weight: 600; font-size: 21px; letter-spacing: -.02em; white-space: nowrap; transition: color .3s, font-size .4s; }
 .lp-nav.float .lp-logo { font-size: 19px; }
-.lp-logo svg { color: #fff; --lp-mark-hole: #7E95EC; }
-.lp-logo.dark { color: var(--lp-ink); font-size: 18px; } .lp-logo.dark svg { color: var(--peri-deep); --lp-mark-hole: var(--lp-bg); }
+.lp-logo svg { color: #fff; flex: none; }
+.lp-logo.dark { color: var(--lp-ink); font-size: 18px; } .lp-logo.dark svg { color: var(--peri-deep); }
 .lp-links { margin: 0 auto; display: flex; gap: 2px; padding: 6px 8px; transition: padding .45s cubic-bezier(.2,.8,.2,1); }
 .lp-nav.float .lp-links { padding: 0; }
 .lp-links a { color: #fff; padding: 9px 16px; border-radius: 10px; font-size: 15.5px; white-space: nowrap; transition: background .15s, color .3s; }
@@ -72,7 +72,7 @@
 /* past the hero, over the white page: frosted white with ink text (light theme only) */
 :root:not([data-theme="dark"]) .lp-nav.on-light .lp-nav-glass { background: rgba(255,255,255,.72); box-shadow: inset 0 0 0 1px rgba(21,27,51,.06), 0 12px 34px rgba(21,27,51,.1); }
 :root:not([data-theme="dark"]) .lp-nav.on-light :is(.lp-logo, .lp-links a) { color: var(--lp-ink); }
-:root:not([data-theme="dark"]) .lp-nav.on-light .lp-logo svg { color: var(--peri-deep); --lp-mark-hole: #fff; }
+:root:not([data-theme="dark"]) .lp-nav.on-light .lp-logo svg { color: var(--peri-deep); }
 :root:not([data-theme="dark"]) .lp-nav.on-light .lp-links a:hover { background: rgba(21,27,51,.05); }
 :root:not([data-theme="dark"]) .lp-nav.on-light .lp-btn-solid { background: var(--peri-deep); color: #fff; box-shadow: 0 6px 16px -6px rgba(79,95,224,.55); }
 :root:not([data-theme="dark"]) .lp-nav.on-light .lp-btn-solid:hover { background: #4352D2; }

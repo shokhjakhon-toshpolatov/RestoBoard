@@ -1,5 +1,5 @@
 {
-  "brand": "Dastyor",
+  "brand": "RestoBoard",
   "nav": {
     "label": "Bo'limlar",
     "workflow": "Qanday ishlaydi",
@@ -8,7 +8,7 @@
     "login": "Xodimlar uchun",
     "start": "Boshlash",
     "signin": "Kirish",
-    "why": "Nega Dastyor",
+    "why": "Nega RestoBoard",
     "faq": "Savollar"
   },
   "hero": {
@@ -51,7 +51,7 @@
     "tagline": "Kafe va restoranlar uchun buyurtmalar, oshxona va ombor.",
     "product": "Mahsulot",
     "start": "Boshlash",
-    "made": "© {{year}} Dastyor · Toshkentda yaratilgan"
+    "made": "© {{year}} RestoBoard · Toshkentda yaratilgan"
   },
   "tour": {
     "kg": "{{n}} kg",
@@ -81,7 +81,7 @@
     "b4D": "Kam qolganlardan buyurtma tuzing, yetkazib beruvchiga yuboring va to'g'ridan-to'g'ri omborga qabul qiling."
   },
   "flow": {
-    "title": "Dastyor qanday ishlaydi",
+    "title": "RestoBoard qanday ishlaydi",
     "sub": "Bir marta sozlang. Shundan keyin buyurtmalar, oshxona va ombor birga ishlaydi.",
     "h1T": "Menyu va retseptlar",
     "h1D": "Taomlar, narxlar va har bir porsiya retseptini kiriting. Tannarx o'zi hisoblanadi.",
@@ -100,8 +100,8 @@
     "q3": "Ombor hisobi qanday ishlaydi?",
     "a3": "Har bir taomning porsiya retseptini bir marta kiritasiz. Shundan keyin har bir sotuv shu mahsulotlarni hisobdan chiqaradi, biror mahsulot minimal darajadan tushsa ogohlantirish olasiz.",
     "q4": "Har bir taomdagi foydani ko'ra olamanmi?",
-    "a4": "Ha. Dastyor retseptlaringiz va joriy mahsulot narxlaridan tannarx, ustama va tannarx ulushini hisoblaydi.",
-    "q5": "Dastyorda yetkazib beruvchilarga buyurtma bera olamanmi?",
+    "a4": "Ha. RestoBoard retseptlaringiz va joriy mahsulot narxlaridan tannarx, ustama va tannarx ulushini hisoblaydi.",
+    "q5": "RestoBoardda yetkazib beruvchilarga buyurtma bera olamanmi?",
     "a5": "Ha. Kam qolgan mahsulotlardan xarid buyurtmasi tuzing, yetkazib beruvchilarga yuboring va kirimni to'g'ridan-to'g'ri omborga qabul qiling.",
     "q6": "Savol beradigan yordamchi bormi?",
     "a6": "Ha. Savdo yoki ombor haqida oddiy so'zlar bilan so'rang, masalan kecha nima ko'p sotildi, va o'z ma'lumotlaringizdan javob oling."
@@ -113,7 +113,7 @@
   "statement": {
     "meta1": "Kafe va restoranlar uchun",
     "meta2": "Toshkent, 2026",
-    "s1": "Dastyor buyurtmalar, oshxona va omboringizni bir joyda saqlaydi,",
+    "s1": "RestoBoard buyurtmalar, oshxona va omboringizni bir joyda saqlaydi,",
     "s2": "shunda kuningizni raqamlar ortidan quvib emas, kafengizni boshqarib o'tkazasiz."
   }
 }
