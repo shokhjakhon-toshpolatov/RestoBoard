@@ -2,7 +2,7 @@ import { createContext, useCallback, useContext, useEffect, useMemo, useRef, use
 import type { ButtonHTMLAttributes, InputHTMLAttributes, ReactNode, TextareaHTMLAttributes } from 'react'
 import { Checkbox } from './controls'
 export * from './controls'
-import { AlertCircle, ArrowUpDown, Filter, Inbox, MoreHorizontal, Search, UtensilsCrossed, X } from 'lucide-react'
+import { AlertCircle, ArrowUpDown, CheckCircle2, Filter, Inbox, Info, MoreHorizontal, Search, TriangleAlert, UtensilsCrossed, X } from 'lucide-react'
 import { t } from '../../i18n'
 
 export function Button({ variant, size, block, className = '', ...p }: ButtonHTMLAttributes<HTMLButtonElement> & { variant?: 'primary' | 'danger' | 'ghost'; size?: 'sm' | 'lg'; block?: boolean }) {
@@ -194,21 +194,45 @@ export function QueryState({ loading, error, onRetry, children }: { loading?: bo
   return <>{children}</>
 }
 
-interface ToastItem { id: number; msg: string; kind: 'info' | 'error' }
-const ToastCtx = createContext<(msg: string, kind?: 'info' | 'error') => void>(() => {})
+export type ToastKind = 'success' | 'info' | 'warning' | 'error'
+interface ToastItem { id: number; msg: string; kind: ToastKind; leaving?: boolean; n: number }
+const TOAST_ICON = { success: CheckCircle2, info: Info, warning: TriangleAlert, error: AlertCircle }
+const TOAST_MS = { success: 3500, info: 4500, warning: 6000, error: 7000 }
+/** The toast body; also used as a static picture on the landing page. */
+export function ToastCard({ kind, msg, className = '', onClose, ms }: { kind: ToastKind; msg: ReactNode; className?: string; onClose?: () => void; ms?: number }) {
+  const Icon = TOAST_ICON[kind]
+  return (
+    <div className={`toast ${kind} ${className}`} role={kind === 'error' ? 'alert' : 'status'}>
+      <span className="toast-ic"><Icon /></span>
+      <span className="toast-msg">{msg}</span>
+      {onClose && <button type="button" className="toast-x" aria-label={t('common:actions.close')} onClick={onClose}><X /></button>}
+      {ms != null && <span className="toast-bar" style={{ animationDuration: `${ms}ms` }} onAnimationEnd={onClose} />}
+    </div>
+  )
+}
+const ToastCtx = createContext<(msg: string, kind?: ToastKind) => void>(() => {})
+/** toast(msg) confirms something worked; pass 'info' for news, 'warning' for heads-ups, 'error' for failures. */
 export const useToast = () => useContext(ToastCtx)
 export function ToastProvider({ children }: { children: ReactNode }) {
   const [items, setItems] = useState<ToastItem[]>([])
-  const push = useCallback((msg: string, kind: 'info' | 'error' = 'info') => {
-    const id = Date.now() + Math.random()
-    setItems(x => [...x, { id, msg, kind }])
-    setTimeout(() => setItems(x => x.filter(i => i.id !== id)), kind === 'error' ? 6000 : 3000)
+  const push = useCallback((msg: string, kind: ToastKind = 'success') => {
+    setItems(x => {
+      const same = x.find(i => i.msg === msg && i.kind === kind && !i.leaving)
+      if (same) return x.map(i => i === same ? { ...i, n: i.n + 1 } : i)          // repeat: restart its timer, don't stack
+      return [...x, { id: Date.now() + Math.random(), msg, kind, n: 0 }].slice(-4)
+    })
   }, [])
+  const close = (id: number) => setItems(x => x.map(i => i.id === id ? { ...i, leaving: true } : i))
   return (
     <ToastCtx.Provider value={push}>
       {children}
-      <div className="toasts" role="status" aria-live="polite">
-        {items.map(i => <div key={i.id} className={`toast ${i.kind}`}>{i.kind === 'error' && <AlertCircle />}<span>{i.msg}</span></div>)}
+      <div className="toasts" aria-live="polite">
+        {items.map(i => (
+          <div key={i.id} className={`toast-slot${i.leaving ? ' leaving' : ''}`}
+            onAnimationEnd={e => { if (i.leaving && e.target === e.currentTarget) setItems(x => x.filter(y => y.id !== i.id)) }}>
+            <ToastCard key={i.n} kind={i.kind} msg={i.msg} ms={Math.min(12000, TOAST_MS[i.kind] + i.msg.length * 25)} onClose={() => close(i.id)} />
+          </div>
+        ))}
       </div>
     </ToastCtx.Provider>
   )

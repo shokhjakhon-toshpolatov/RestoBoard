@@ -1,6 +1,6 @@
 import { useEffect, useLayoutEffect, useRef, useState } from 'react'
-import { Bike, CheckCircle2, Send, TriangleAlert, UtensilsCrossed } from 'lucide-react'
-import { Card, DataTable, Pill } from '../../components/ui'
+import { Bike, CheckCircle2, Send, UtensilsCrossed } from 'lucide-react'
+import { Card, DataTable, Pill, ToastCard } from '../../components/ui'
 import { foodCostTone, money, poLabel, PO_TONE } from '../../lib/format'
 import { t } from '../../i18n'
 
@@ -147,7 +147,7 @@ export function StockScreen({ step }: { step: Step }) {
           { key: 'l', header: t('stock:ing.col.low'), num: true, render: r => kg(r.l) },
           { key: 's', header: t('stock:ing.col.status'), render: r => (r.live ? low : r.h <= r.l) ? <Pill tone="amber">{t('stock:ing.sLow')}</Pill> : <Pill tone="green">{t('stock:ing.sIn')}</Pill> },
         ]} />
-      <div className={`toast tour-toast${step === 2 ? ' on' : ''}`}><TriangleAlert />{t('landing:tour.lowToast')}</div>
+      <ToastCard kind="warning" className={`tour-toast${step === 2 ? ' on' : ''}`} msg={t('landing:tour.lowToast')} />
     </div>
   )
 }

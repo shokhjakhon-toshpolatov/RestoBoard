@@ -26,7 +26,7 @@ export default function Account() {
       for (const i of r.items) lines[i.menu_id] = i.qty
       if (!r.items.length) { toast(t('customer:account.noneAvailable'), 'error'); return }
       try { localStorage.setItem('cart:online', JSON.stringify({ lines, note: '' })) } catch { /* ignore */ }
-      if (r.unavailable.length) toast(t('customer:account.unavailable', { names: r.unavailable.map(u => u.name).join(', ') }))
+      if (r.unavailable.length) toast(t('customer:account.unavailable', { names: r.unavailable.map(u => u.name).join(', ') }), 'warning')
       nav('/online')
     } catch (e) { toast((e as Error).message, 'error') } finally { setAgain(null) }
   }

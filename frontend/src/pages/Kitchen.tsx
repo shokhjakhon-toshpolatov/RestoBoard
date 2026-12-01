@@ -81,7 +81,7 @@ export default function Kitchen() {
     if (seen.current) {
       const fresh = data.pending.filter(o => !seen.current!.has(o.id))
       if (fresh.length) {
-        toast(fresh.length === 1 ? t('ops:kitchen.newOne', { code: orderCode(fresh[0].id) }) : t('ops:kitchen.newMany', { count: fresh.length }))
+        toast(fresh.length === 1 ? t('ops:kitchen.newOne', { code: orderCode(fresh[0].id) }) : t('ops:kitchen.newMany', { count: fresh.length }), 'info')
         if (sound) beep()
       }
     }

@@ -14,7 +14,6 @@
   --hover: #EEF3FC; --ring: #DBE7FF; --danger-ring: #FBE3E3; --scrim: rgba(15,23,42,.35);
   --skel-a: #F6F8FD; --skel-b: #fff;
   --avatar-a: #CFE0FF; --avatar-b: #A9C6FF;
-  --toast-bg: #2B2F3A; --toast-fg: #fff; --toast-error: #B91C1C;
   --msg-u-text: #1f3c85; --composer-grad: linear-gradient(90deg, #2563EB, #EC4899, #22C55E);
   --switch-off: #D5DBE8;
   --chart-cur: #F47C7C; --chart-prev: #7C83F7; --chart-spark: #2F6FE4; --chart-grid: #E3E7F0; --chart-axis: #9AA1B0; --chart-axis-2: #6B7385;
@@ -44,7 +43,6 @@
     --hover: #1F2531; --ring: #4F8BFF33; --danger-ring: #F0757533; --scrim: rgba(3,6,12,.62);
     --skel-a: #1A1F29; --skel-b: #262D3B;
     --avatar-a: #2A4A8F; --avatar-b: #1F3A75;
-    --toast-bg: #262C39; --toast-fg: #E6E8EE; --toast-error: #8E2A2A;
     --msg-u-text: #DCE6FF; --composer-grad: linear-gradient(90deg, #4F8BFF, #F472B6, #4ADE80);
     --switch-off: #3A4255;
     --chart-cur: #FF8A80; --chart-prev: #8B93FF; --chart-spark: #6C9BFF; --chart-grid: #FFFFFF10; --chart-axis: #8890A0; --chart-axis-2: #A3A9B7;
@@ -293,9 +291,30 @@ svg { flex: none; }
 .drawer-f { padding: 16px 24px; border-top: 1px solid var(--border); display: flex; gap: 10px; justify-content: flex-end; }
 .modal { position: fixed; z-index: 101; left: 50%; top: 50%; transform: translate(-50%, -50%); width: 440px; max-width: calc(100vw - 32px); background: var(--raised); border-radius: 16px; box-shadow: var(--pop); }
 .modal-b { padding: 20px 24px; } .modal-f { padding: 0 24px 20px; display: flex; gap: 10px; justify-content: flex-end; }
-.toasts { position: fixed; left: 50%; top: 20px; transform: translateX(-50%); z-index: 200; display: flex; flex-direction: column; align-items: center; gap: 8px; max-width: calc(100vw - 32px); pointer-events: none; } .toasts > * { pointer-events: auto; }
-.toast { display: flex; align-items: center; gap: 10px; background: var(--toast-bg); color: var(--toast-fg); padding: 12px 16px; border-radius: 10px; box-shadow: var(--pop); font-size: 14px; animation: slide .2s; }
-.toast.error { background: var(--toast-error); color: #fff; } .toast svg { width: 18px; }
+/* toasts: top-right stack of light cards; the bar along the bottom is the auto-dismiss timer (hover pauses it) */
+.toasts { position: fixed; right: 20px; top: 16px; z-index: 200; display: flex; flex-direction: column; align-items: stretch; gap: 10px; width: 360px; max-width: calc(100vw - 32px); pointer-events: none; }
+.toast-slot { pointer-events: auto; max-width: 100%; display: grid; grid-template-rows: 1fr; animation: toast-in .32s cubic-bezier(.2,1.1,.4,1); }
+.toast-slot.leaving { animation: toast-out .2s ease-in forwards; }
+@keyframes toast-in { from { opacity: 0; transform: translateX(28px) scale(.97); } }
+@keyframes toast-out { to { opacity: 0; transform: translateX(16px) scale(.97); grid-template-rows: 0fr; margin-bottom: -10px; } }
+.toast { --tone: var(--primary); --tone-soft: var(--primary-soft); position: relative; overflow: hidden; min-height: 0; display: flex; align-items: center; gap: 12px;
+  padding: 10px 10px 10px 10px; background: var(--raised); color: var(--text); border: 1px solid var(--border); border-radius: 14px;
+  box-shadow: 0 12px 32px rgba(43,47,58,.14), 0 2px 6px rgba(43,47,58,.06); font-size: 14px; line-height: 1.4; }
+.toast.success { --tone: var(--success); --tone-soft: var(--success-soft); }
+.toast.warning { --tone: var(--warn); --tone-soft: var(--warn-soft); }
+.toast.error { --tone: var(--danger); --tone-soft: var(--danger-soft); border-color: var(--danger-border); }
+.toast-ic { flex: none; width: 32px; height: 32px; border-radius: 9px; display: grid; place-items: center; background: var(--tone-soft); color: var(--tone); }
+.toast-ic svg { width: 17px; height: 17px; stroke-width: 2.2; }
+.toast-msg { flex: 1; min-width: 0; font-weight: 500; padding-right: 2px; overflow-wrap: anywhere; }
+.toast-x { flex: none; width: 26px; height: 26px; border: 0; border-radius: 7px; background: none; color: var(--text-3); display: grid; place-items: center; cursor: pointer; opacity: .7; transition: opacity .15s, background .15s, color .15s; }
+.toast-x svg { width: 15px; height: 15px; }
+.toast:hover .toast-x, .toast-x:focus-visible { opacity: 1; } .toast-x:hover { background: var(--hover); color: var(--text); }
+.toast-bar { position: absolute; left: 0; right: 0; bottom: 0; height: 2px; background: var(--tone); opacity: .55; transform-origin: left; animation: toast-time linear forwards; }
+@keyframes toast-time { from { transform: scaleX(1); } to { transform: scaleX(0); } }
+.toasts:hover .toast-bar, .toasts:focus-within .toast-bar { animation-play-state: paused; }
+@media (max-width: 600px) { .toasts { right: 16px; left: 16px; top: 12px; width: auto; max-width: none; align-items: stretch; } }
+@media (prefers-reduced-motion: reduce) { .toast-slot, .toast-slot.leaving { animation-duration: .01s; } }
+:root[data-theme="dark"] .toast { box-shadow: 0 14px 36px rgba(0,0,0,.5); }
 .recipe-row { display: grid; grid-template-columns: 1fr 110px 36px; gap: 8px; }
 .photo-thumb { width: 44px; height: 44px; border-radius: 10px; object-fit: cover; background: var(--thead); }
 .cell-dish { display: flex; align-items: center; gap: 12px; }
