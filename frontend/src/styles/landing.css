@@ -28,25 +28,26 @@
 .lp-sun { position: absolute; left: 50%; top: 52%; width: 1400px; height: 800px; translate: -50% 0; background: radial-gradient(closest-side, rgba(255,255,255,.38), rgba(255,255,255,0)); }
 :root[data-theme="dark"] .lp-sun { background: radial-gradient(closest-side, rgba(141,155,255,.18), rgba(141,155,255,0)); }
 
-/* header: flat over the hero; once the page scrolls, the glass behind the links stretches out
-   to wrap the logo and buttons too (geometry driven from Landing.tsx, see useGlassMorph) */
-.lp-nav { position: fixed; top: 0; left: 0; right: 0; z-index: 50; padding: 22px 24px; pointer-events: none; transition: padding .45s cubic-bezier(.2,.8,.2,1); }
+/* Header: flat over the hero. On scroll the bar narrows into a floating pill while its glass fades in, one movement on one timing
+   (--nav-t / --nav-ease), and the same in reverse. Landing.tsx only toggles .float. */
+.lp-nav { --nav-t: .42s; --nav-ease: cubic-bezier(.22,1,.36,1); position: fixed; top: 0; left: 0; right: 0; z-index: 50; padding: 22px 24px; pointer-events: none; transition: padding var(--nav-t) var(--nav-ease); }
 .lp-nav-in { pointer-events: auto; position: relative; max-width: 1200px; margin: 0 auto; display: flex; align-items: center; gap: 16px; padding: 0;
-  transition: max-width .55s cubic-bezier(.2,.8,.2,1), padding .45s cubic-bezier(.2,.8,.2,1); }
+  transition: max-width var(--nav-t) var(--nav-ease), padding var(--nav-t) var(--nav-ease); }
 .lp-nav-in > :not(.lp-nav-glass) { position: relative; z-index: 1; }
-.lp-nav-glass { position: absolute; left: 0; top: 0; width: 0; height: 0; z-index: 0; pointer-events: none; border-radius: 14px;
+.lp-nav-glass { position: absolute; inset: 0; z-index: 0; pointer-events: none; border-radius: 18px;
   background: rgba(255,255,255,.16); backdrop-filter: blur(18px) saturate(140%); -webkit-backdrop-filter: blur(18px) saturate(140%);
   box-shadow: inset 0 0 0 1px rgba(255,255,255,.32), 0 10px 30px rgba(40,52,120,.12);
-  opacity: 0;   /* clean header at rest; Landing.tsx (useGlassMorph) fades the pill in and out with its shape */
-  transition: background .3s, box-shadow .3s; will-change: left, top, width, height, opacity; }
+  opacity: 0;   /* clean header at rest */
+  transition: opacity var(--nav-t) var(--nav-ease), background .3s, box-shadow .3s; }
+.lp-nav.float .lp-nav-glass { opacity: 1; }
 .lp-nav.float .lp-nav-glass { background: rgba(255,255,255,.22); box-shadow: inset 0 0 0 1px rgba(255,255,255,.4), 0 14px 40px rgba(40,52,120,.2); }
 .lp-nav.float { padding-top: 12px; }
 .lp-nav.float .lp-nav-in { max-width: 920px; padding: 8px 8px 8px 18px; }
-.lp-logo { display: inline-flex; align-items: center; gap: 10px; color: #fff; font-family: var(--display); font-weight: 600; font-size: 21px; letter-spacing: -.02em; white-space: nowrap; transition: color .3s, font-size .4s; }
+.lp-logo { display: inline-flex; align-items: center; gap: 10px; color: #fff; font-family: var(--display); font-weight: 600; font-size: 21px; letter-spacing: -.02em; white-space: nowrap; transition: color .3s, font-size var(--nav-t) var(--nav-ease); }
 .lp-nav.float .lp-logo { font-size: 19px; }
 .lp-logo svg { color: #fff; flex: none; }
 .lp-logo.dark { color: var(--lp-ink); font-size: 18px; } .lp-logo.dark svg { color: var(--peri-deep); }
-.lp-links { margin: 0 auto; display: flex; gap: 2px; padding: 6px 8px; transition: padding .45s cubic-bezier(.2,.8,.2,1); }
+.lp-links { margin: 0 auto; display: flex; gap: 2px; padding: 6px 8px; transition: padding var(--nav-t) var(--nav-ease); }
 .lp-nav.float .lp-links { padding: 0; }
 .lp-links a { color: #fff; padding: 9px 16px; border-radius: 10px; font-size: 15.5px; white-space: nowrap; transition: background .15s, color .3s; }
 .lp-links a:hover { background: rgba(255,255,255,.16); }
@@ -63,7 +64,7 @@
 .lp .lp-glass-tools :is(.lang-btn, .theme-ico):is(:hover, :focus-visible, [aria-expanded="true"]) { background: rgba(255,255,255,.18); color: #fff; }
 .lp-nav.float .lp-glass-tools { max-width: 0; padding: 0; margin-right: -8px; opacity: 0; transform: scale(.92); overflow: hidden; pointer-events: none;
   visibility: hidden; transition: opacity .15s ease, transform .3s cubic-bezier(.2,.8,.2,1), max-width .3s cubic-bezier(.2,.8,.2,1), margin .3s cubic-bezier(.2,.8,.2,1), padding .3s cubic-bezier(.2,.8,.2,1), visibility 0s .3s; }
-.lp-btn-solid, .lp-btn-line { display: inline-flex; align-items: center; height: 44px; padding: 0 20px; border-radius: 10px; font-weight: 500; font-size: 15.5px; white-space: nowrap; transition: background .15s, color .3s, box-shadow .3s, height .4s; }
+.lp-btn-solid, .lp-btn-line { display: inline-flex; align-items: center; height: 44px; padding: 0 20px; border-radius: 10px; font-weight: 500; font-size: 15.5px; white-space: nowrap; transition: background .15s, color .3s, box-shadow .3s, height var(--nav-t) var(--nav-ease); }
 .lp-btn-solid { background: #fff; color: #3A49C6; box-shadow: 0 6px 18px rgba(40,52,120,.16); }
 .lp-btn-solid:hover { background: #F3F5FF; }
 .lp-btn-line { color: #fff; padding: 0 14px; }
@@ -189,7 +190,7 @@
 .tour-stock { position: relative; }
 .tour-toast { position: absolute; right: 20px; top: 14px; z-index: 5; opacity: 0; transform: translateY(-12px); transition: opacity .45s, transform .6s cubic-bezier(.2,1.2,.4,1); animation: none; }
 .tour-toast.on { opacity: 1; transform: none; }
-.tour-toast svg { color: var(--warn); }
+.tour-toast { width: 330px; max-width: calc(100% - 40px); }
 .tour-warn { color: var(--warn-text); }
 
 /* features bento */
