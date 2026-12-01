@@ -92,6 +92,9 @@ export interface DiningTable { table_no: number; label: string; qr_token: string
 export interface TopDish { name: string; qty: number; revenue: number }
 export interface Summary { date?: string; revenue: number; orders: number; avg_ticket: number; top_dishes: TopDish[]; gross_profit?: number; food_cost_pct?: number | null }
 export interface DailySale { day: string; revenue: number; orders: number }
+export interface HourSale { hour: number; revenue: number; orders: number; avg_revenue: number; avg_orders: number }
+/** Sales per hour on one day; avg_* = average per hour over the avg_days days before it that had sales. */
+export interface HourlySales { date: string; avg_days: number; hours: HourSale[] }
 
 export interface HoursDay { open: string; close: string; closed?: boolean }
 export type OpeningHours = Record<string, HoursDay>

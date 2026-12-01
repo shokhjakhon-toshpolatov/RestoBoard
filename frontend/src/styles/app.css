@@ -18,6 +18,7 @@
   --switch-off: #D5DBE8;
   --chart-cur: #F47C7C; --chart-prev: #7C83F7; --chart-spark: #2F6FE4; --chart-grid: #E3E7F0; --chart-axis: #9AA1B0; --chart-axis-2: #6B7385;
   --chart-cursor: #2B2F3A; --chart-dot: #fff; --chart-area-op: .35; --chart-hover: #F6F8FD;
+  --chart-w1: #2a78d6; --chart-w2: #eb6834; --chart-w3: #1baf7a; --chart-w4: #eda100; --chart-w5: #e87ba4;   /* week lines, fixed order */
   --ic-blue-bg: #DCE8FF; --ic-blue-fg: #2563EB; --ic-red-bg: #FDE2E2; --ic-red-fg: #EF4444; --ic-pink-bg: #FCE1F3; --ic-pink-fg: #DB2777; --ic-green-bg: #DDF6E6; --ic-green-fg: #16A34A;
   --shadow: none;
   --pop: 0 12px 32px rgba(43,47,58,.12);
@@ -47,6 +48,7 @@
     --switch-off: #3A4255;
     --chart-cur: #FF8A80; --chart-prev: #8B93FF; --chart-spark: #6C9BFF; --chart-grid: #FFFFFF10; --chart-axis: #8890A0; --chart-axis-2: #A3A9B7;
     --chart-cursor: #A3A9B7; --chart-dot: #161A22; --chart-area-op: .2; --chart-hover: #FFFFFF0A;
+    --chart-w1: #3987e5; --chart-w2: #d95926; --chart-w3: #199e70; --chart-w4: #c98500; --chart-w5: #d55181;
     --ic-blue-bg: #4F8BFF24; --ic-blue-fg: #7DAAFF; --ic-red-bg: #F0757524; --ic-red-fg: #F58C8C; --ic-pink-bg: #EC489924; --ic-pink-fg: #F58BC4; --ic-green-bg: #4FC18324; --ic-green-fg: #5DCB90;
     --pop: 0 14px 36px rgba(0,0,0,.55), 0 0 0 1px #2F3647;
     --seg-shadow: 0 0 0 1px #3A4255;
@@ -220,6 +222,13 @@ svg { flex: none; }
 .chart-tip b { display: block; font-size: 13px; margin-bottom: 6px; }
 .chart-tip .tr { display: flex; align-items: center; gap: 8px; color: var(--text-2); } .chart-tip .tr i { width: 8px; height: 8px; border-radius: 50%; } .chart-tip .tr strong { margin-left: auto; color: var(--text); padding-left: 14px; }
 .chart-box { padding: 12px 20px 20px 8px; }
+.period-nav { margin-left: auto; display: flex; align-items: center; gap: 6px; align-self: center; }
+.period-nav b { font-weight: 500; font-size: 14.5px; min-width: 120px; text-align: center; }
+.period-nav .icon-btn:disabled { opacity: .35; cursor: default; }
+.peak-note { display: flex; flex-wrap: wrap; gap: 6px 18px; padding: 4px 24px 0; font-size: 13px; color: var(--text-2); }
+.period-legend { display: flex; flex-wrap: wrap; gap: 8px 20px; padding: 12px 24px 0; font-size: 13px; color: var(--text-2); }
+.period-legend span { display: inline-flex; align-items: center; gap: 8px; white-space: nowrap; }
+.period-legend i { width: 14px; height: 3px; border-radius: 2px; } .period-legend i.bar { width: 10px; height: 10px; border-radius: 3px; }
 
 .top-list { display: flex; flex-direction: column; gap: 10px; padding: 18px 24px 24px; }
 .top-row { display: flex; align-items: center; gap: 14px; padding: 10px 12px; background: var(--fill); border-radius: 16px; }

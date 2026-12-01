@@ -88,6 +88,7 @@ export const Admin = {
 export const Reports = {
   summary: (date?: string, until_now?: boolean) => api.get<T.Summary>('/reports/summary', { date, until_now }),
   daily: (from: string, to: string) => api.get<T.DailySale[]>('/reports/daily_sales', { from, to }),
+  hourly: (date: string) => api.get<T.HourlySales>('/reports/hourly_sales', { date }),
   lowStock: () => api.get<T.Ingredient[]>('/reports/low_stock'),
   margins: (days: number) => api.get<T.Margins>('/reports/margins', { days }),
   waste: (days: number) => api.get<T.WasteReport>('/reports/waste', { days }),
