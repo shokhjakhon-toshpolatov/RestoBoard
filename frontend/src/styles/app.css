@@ -575,9 +575,6 @@ svg { flex: none; }
 .notice.quiet button { border: 0; background: var(--raised); border-radius: 999px; padding: 5px 14px; font-size: 13px; color: var(--primary-text); }
 .notice.quiet button:hover { background: var(--fill); }
 .chip:disabled { opacity: .55; cursor: not-allowed; }
-.ai-status { display: flex; align-items: center; gap: 10px; }
-.ai-status .dot { width: 9px; height: 9px; border-radius: 50%; background: var(--text-3); }
-.ai-status .dot.on { background: var(--success, #16A34A); }
 .recharts-default-tooltip { background: var(--raised) !important; border: 1px solid var(--border) !important; border-radius: 10px; color: var(--text); }
 .recharts-tooltip-item, .recharts-tooltip-label { color: var(--text) !important; }
 

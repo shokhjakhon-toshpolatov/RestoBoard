@@ -1,40 +1,12 @@
 import { useEffect, useState } from 'react'
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
-import { Admin, Ai, Public } from '../../api'
+import { Admin, Public } from '../../api'
 import type { CafeSettings } from '../../api'
-import ConnectAiModal from '../../components/ConnectAiModal'
 import { LocateFixed } from 'lucide-react'
 import { locate } from '../../shop/AddressField'
 import { Button, Card, Checkbox, Field, Input, NumberInput, QueryState, Switch, TimeSlotPicker, useToast } from '../../components/ui'
 import { DAY_KEYS, dayName } from '../../lib/hours'
 import { t, usePageTitle } from '../../i18n'
-
-function AiCard() {
-  const qc = useQueryClient(); const toast = useToast()
-  const st = useQuery({ queryKey: ['ai-status'], queryFn: Ai.status, retry: false })
-  const [dlg, setDlg] = useState(false)
-  const off = useMutation({
-    mutationFn: () => Ai.removeKey(),
-    onSuccess: () => { toast(t('settings:ai.disconnected')); void qc.invalidateQueries({ queryKey: ['ai-status'] }) },
-    onError: (e: Error) => toast(e.message, 'error'),
-  })
-  const d = st.data
-  const label = !d?.enabled ? t('settings:ai.off') : d.source === 'env' ? t('settings:ai.env') : t('settings:ai.app')
-  return (
-    <Card title={t('settings:ai.title')} className="span2"><div className="card-b stack">
-      <div className="ai-status"><span className={`dot${d?.enabled ? ' on' : ''}`} /><b>{st.isLoading ? t('settings:ai.checking') : label}</b>
-        {d?.key_hint && <code className="muted">{d.key_hint}</code>}</div>
-      <p className="muted" style={{ margin: 0 }}>
-        {d?.source === 'env' ? t('settings:ai.envNote') : t('settings:ai.note')}
-      </p>
-      <div className="row">
-        <Button variant="primary" disabled={st.isLoading || d?.source === 'env'} onClick={() => setDlg(true)}>{d?.source === 'app' ? t('settings:ai.replace') : t('settings:ai.connect')}</Button>
-        <Button disabled={d?.source !== 'app' || off.isPending} title={d?.source === 'env' ? t('settings:ai.disconnectTip') : undefined} onClick={() => off.mutate()}>{t('settings:ai.disconnect')}</Button>
-      </div>
-      {dlg && <ConnectAiModal replace={d?.source === 'app'} onClose={() => setDlg(false)} />}
-    </div></Card>
-  )
-}
 
 /** QR table orders: pay when ordering, and only from inside the restaurant (location + radius). */
 function TablesCard({ s, setS }: { s: CafeSettings; setS: (v: CafeSettings) => void }) {
@@ -98,7 +70,6 @@ export default function SettingsPage() {
               </div>
             </div></Card>
             <TablesCard s={s} setS={setS} />
-            <AiCard />
             <Card title={t('settings:hours')} className="span2"><div className="card-b stack" style={{ gap: 10 }}>
               {DAY_KEYS.map(d => {
                 const h = s.opening_hours[d] ?? { open: '09:00', close: '22:00' }
