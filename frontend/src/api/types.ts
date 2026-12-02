@@ -1,5 +1,6 @@
-export type Role = 'manager' | 'kitchen' | 'customer'
-export interface User { id: number; name: string; role: Role; locale?: 'uz' | 'ru' | 'en' | null }
+/** kitchen = chef. Managers / owners run the admin panel; couriers only see their own deliveries. */
+export type Role = 'manager' | 'kitchen' | 'courier' | 'customer'
+export interface User { id: number; name: string; role: Role; locale?: 'uz' | 'ru' | 'en' | null; phone?: string | null }
 export type Channel = 'dine_in' | 'pickup' | 'delivery'
 export type OrderStatus = 'pending' | 'accepted' | 'preparing' | 'ready' | 'out_for_delivery' | 'served' | 'cancelled'
 
@@ -40,6 +41,9 @@ export interface Order {
   session_id?: number | null
   bill_requested?: boolean
   waiter_called?: string | null | boolean
+  /** Delivery: who is bringing it (name + the number they registered with); null until a courier takes it. */
+  courier?: { name: string; phone: string } | null
+  courier_name?: string | null
 }
 export interface KitchenTable { table_no: number; session_id: number; bill_requested: boolean; waiter_called: string | boolean | null }
 export interface KitchenQueue { pending: Order[]; queue: Order[]; preparing: Order[]; ready: Order[]; tables?: KitchenTable[] }
@@ -192,3 +196,18 @@ export interface ChatListItem { order_id: number; channel: Channel; status: Orde
 export interface ChatArchive { order: OrderCardLite; messages: ChatMessage[]; complaints: Complaint[] }
 export interface Paged<T> { total: number; items: T[] }
 export interface InteractionsSummary { open: number; in_progress: number; complaints: number; chats: number }
+
+export type StaffRole = 'kitchen' | 'courier' | 'manager'
+export type StaffStatus = 'active' | 'pending' | 'blocked'
+export interface StaffMember { id: number; name: string; email: string; phone: string | null; role: StaffRole; status: StaffStatus; delivered: number; active: number }
+export interface StaffList { pending: number; items: StaffMember[] }
+export interface CourierCard {
+  id: number; status: OrderStatus; created_at: string; ready_at: string | null; served_at: string | null; total: number; paid: boolean; delivery_fee: number
+  items: { name: string; qty: number }[]
+  area?: string                                   // before the order is taken: just the neighbourhood
+  customer_name?: string | null; customer_phone?: string | null; address?: string; map_link?: string | null; note?: string; unread?: number   // after
+}
+export interface CourierBoard { me: { name: string; phone: string | null }; stats: { today: number; total: number }; available: CourierCard[]; mine: CourierCard[]; history: CourierCard[] }
+export interface KitchenStockRow { ingredient_id: number; name: string; unit: string; low_level: number; on_hand: number; reserved: number; available: number; expired_qty: number; is_low: boolean }
+export interface ExpiringBatch { batch_id: number; ingredient_id: number; name: string; unit: string; on_hand: number; expires_on: string; expired: boolean }
+export interface KitchenStock { ingredients: KitchenStockRow[]; expiring: ExpiringBatch[] }

@@ -15,7 +15,7 @@ def online(anon, dish, channel="delivery"):
 
 
 def test_guest_and_staff_can_talk(anon, kitchen):
-    o = online(anon, add_dish()); oid, tok = o["order_id"], o["guest_token"]
+    o = online(anon, add_dish(), "pickup"); oid, tok = o["order_id"], o["guest_token"]
     assert anon.post(f"/api/orders/{oid}/messages", params={"token": tok}, json={"body": "  I am at gate 2 "}).status_code == 201
     assert kitchen.post(f"/api/orders/{oid}/messages", json={"body": "On my way"}).status_code == 201
     r = anon.get(f"/api/orders/{oid}/messages", params={"token": tok}).json()
@@ -72,3 +72,14 @@ def test_blank_and_oversized_messages_are_rejected(anon):
     o = online(anon, add_dish()); oid, tok = o["order_id"], o["guest_token"]
     assert anon.post(f"/api/orders/{oid}/messages", params={"token": tok}, json={"body": "   "}).status_code == 422
     assert anon.post(f"/api/orders/{oid}/messages", params={"token": tok}, json={"body": "x" * 1001}).status_code == 422
+
+
+
+def test_guest_token_wins_over_a_staff_login_in_the_same_browser(anon, manager):
+    """One browser signed in as the manager that also opens the guest's order page must still chat as the GUEST (right side), not as staff."""
+    o = online(anon, add_dish()); oid, tok = o["order_id"], o["guest_token"]
+    r = manager.post(f"/api/orders/{oid}/messages", params={"token": tok}, json={"body": "from the guest page"})
+    assert r.status_code == 201 and r.json()["sender"] == "customer"
+    assert manager.post(f"/api/orders/{oid}/messages", json={"body": "from the admin"}).json()["sender"] == "staff"     # without the token: staff
+    th = manager.get(f"/api/orders/{oid}/messages", params={"token": tok}).json()
+    assert th["side"] == "customer" and [m["sender"] for m in th["messages"]] == ["customer", "staff"]

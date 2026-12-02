@@ -11,6 +11,7 @@ export const setSessionHint = (on: boolean) => { try { if (on) localStorage.setI
 
 export const Auth = {
   login: (email: string, password: string) => api.post<{ user: T.User }>('/auth/login', { email, password }).then(r => { setSessionHint(true); return r }),
+  registerCourier: (b: { name: string; phone: string; email: string; password: string }) => api.post<{ status: 'pending' }>('/auth/register-courier', { ...b, locale: currentLang() }),
   register: (name: string, email: string, password: string) => api.post<{ user: T.User }>('/auth/register', { name, email, password, locale: currentLang() }).then(r => { setSessionHint(true); return r }),
   logout: () => api.post<unknown>('/auth/logout').finally(() => setSessionHint(false)),
   setLocale: (locale: string) => api.put<{ user: T.User }>('/auth/locale', { locale }),
@@ -52,8 +53,25 @@ export const Interactions = {
   chats: (q: { q?: string; sort?: 'asc' | 'desc'; limit?: number; offset?: number }) => api.get<T.Paged<T.ChatListItem>>('/admin/interactions/chats', q),
   chat: (orderId: number) => api.get<T.ChatArchive>(`/admin/interactions/chats/${orderId}`),
 }
+/** Courier app: the courier's own board and the delivery steps. */
+export const Courier = {
+  board: () => api.get<T.CourierBoard>('/courier/orders'),
+  claim: (id: number) => api.post<unknown>(`/courier/orders/${id}/claim`),
+  release: (id: number) => api.post<unknown>(`/courier/orders/${id}/release`),
+  pickup: (id: number) => api.post<unknown>(`/courier/orders/${id}/pickup`),
+  deliver: (id: number) => api.post<unknown>(`/courier/orders/${id}/deliver`),
+  setPhone: (phone: string) => api.put<{ phone: string }>('/courier/me', { phone }),
+}
+/** Owner-only: staff accounts (chefs, couriers, managers). */
+export const Staff = {
+  list: (q: { role?: string; status?: string; q?: string }) => api.get<T.StaffList>('/admin/staff', q),
+  pending: () => api.get<{ pending: number }>('/admin/staff/pending'),
+  create: (b: { name: string; email: string; phone?: string; role: T.StaffRole; password: string }) => api.post<T.StaffMember>('/admin/staff', b),
+  update: (id: number, b: { name?: string; phone?: string; role?: T.StaffRole; status?: T.StaffStatus; password?: string }) => api.patch<T.StaffMember>(`/admin/staff/${id}`, b),
+}
 export const Kitchen = {
   queue: () => api.get<T.KitchenQueue>('/kitchen/queue'),
+  stock: () => api.get<T.KitchenStock>('/kitchen/stock'),
   act: (id: number, action: 'accept' | 'start' | 'ready' | 'dispatch' | 'served' | 'cancel') =>
     api.post<unknown>(`/kitchen/orders/${id}/${action}`),
 }

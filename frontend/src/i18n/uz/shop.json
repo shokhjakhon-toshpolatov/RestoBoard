@@ -203,7 +203,11 @@
     "st_done_pickup": "Olib ketildi",
     "st_done_dine_in": "Tortildi",
     "map": "Buyurtma xaritasi",
-    "destination": "Yetkazish manzili"
+    "destination": "Yetkazish manzili",
+    "callCourier": "Kuryerga qo'ng'iroq qilish",
+    "callGuest": "Mehmonga qo'ng'iroq qilish",
+    "yourCourier": "Sizning kuryeringiz",
+    "courierSoon": "Buyurtma tayyor bo'lishi bilan kuryer uni oladi."
   },
   "checkout": {
     "title": "Rasmiylashtirish",
@@ -328,7 +332,8 @@
     "q_cant": "Manzilni topa olmayapman",
     "privacy_courier": "Bu chat faqat sizga, kuryerga va administratorga ko'rinadi. Buyurtma tugagach yopiladi.",
     "privacy_restaurant": "Bu chat faqat sizga, restoranga va administratorga ko'rinadi. Buyurtma tugagach yopiladi.",
-    "privacy_staff": "Bu chat faqat sizga, mehmonga va administratorga ko'rinadi. Buyurtma tugagach yopiladi."
+    "privacy_staff": "Bu chat faqat sizga, mehmonga va administratorga ko'rinadi. Buyurtma tugagach yopiladi.",
+    "waitingCourier": "Kuryer buyurtmangizni hali olmadi. Hoziroq yozishingiz mumkin: u buyurtmani olishi bilan xabarlaringizni ko'radi."
   },
   "complaint": {
     "btn": "Muammo haqida xabar berish",

@@ -28,7 +28,9 @@
     "channels": "Каналы",
     "interactions": "Обращения гостей",
     "complaints": "Жалобы",
-    "chatArchive": "Архив чатов"
+    "chatArchive": "Архив чатов",
+    "staff": "Команда",
+    "stockView": "Склад"
   },
   "titles": {
     "dashboard": "Панель управления",

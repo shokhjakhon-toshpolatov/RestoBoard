@@ -1,0 +1,40 @@
+/* Courier app: phone-first, shares the customer shop's colour variables (.shop) so light / dark just work. */
+.c-app { max-width: 520px; margin: 0 auto; padding: 0 0 40px; }
+.c-head { position: sticky; top: 0; z-index: 20; display: flex; align-items: center; gap: 10px; padding: 12px 16px; background: var(--s-card); box-shadow: 0 1px 0 var(--s-line); }
+.c-head .av, .c-card .guest .av { width: 42px; height: 42px; flex: none; border-radius: 50%; display: grid; place-items: center; background: var(--s-acc-soft); color: var(--s-acc); }
+.c-head .av svg, .c-card .guest .av svg { width: 20px; height: 20px; stroke-width: 1.8; }
+.c-head .who { flex: 1; min-width: 0; display: flex; flex-direction: column; }
+.c-head .who b { font-size: 15.5px; font-weight: 600; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; } .c-head .who small { font-size: 12.5px; color: var(--s-muted); }
+
+.c-stats { display: grid; grid-template-columns: repeat(3, 1fr); gap: 10px; padding: 14px 16px 4px; }
+.c-stats div { padding: 12px 8px; border-radius: 16px; background: var(--s-card); box-shadow: var(--s-shadow); text-align: center; display: flex; flex-direction: column; gap: 2px; }
+.c-stats b { font-size: 22px; font-weight: 600; font-variant-numeric: tabular-nums; } .c-stats span { font-size: 12px; color: var(--s-muted); }
+
+.c-tabs { display: flex; gap: 6px; margin: 12px 16px 4px; padding: 4px; border-radius: 16px; background: var(--s-fill); }
+.c-tabs button { flex: 1; position: relative; height: 40px; border: 0; border-radius: 12px; background: transparent; color: var(--s-ink-2); font-size: 14px; font-weight: 500; display: inline-flex; align-items: center; justify-content: center; gap: 6px; }
+.c-tabs button.on { background: var(--s-card); color: var(--s-ink); box-shadow: var(--s-shadow); }
+.c-tabs button i { min-width: 20px; height: 20px; padding: 0 6px; border-radius: 10px; background: var(--s-acc); color: var(--s-acc-ink); font-style: normal; font-size: 11.5px; font-weight: 600; display: grid; place-items: center; }
+.c-tabs button em { position: absolute; top: 7px; right: 10px; width: 9px; height: 9px; border-radius: 50%; background: var(--s-danger); box-shadow: 0 0 0 2px var(--s-fill); }
+
+.c-list { display: flex; flex-direction: column; gap: 12px; padding: 10px 16px 0; }
+.c-card { padding: 16px; border-radius: 20px; background: var(--s-card); box-shadow: var(--s-shadow); display: flex; flex-direction: column; gap: 11px; animation: s-pop .18s ease-out; }
+.c-card .top { display: flex; align-items: center; justify-content: space-between; gap: 8px; } .c-card .top > b { font-size: 16px; font-weight: 600; }
+.c-card .chip { display: inline-flex; align-items: center; gap: 5px; padding: 4px 10px; border-radius: 999px; font-size: 12.5px; font-weight: 500; }
+.c-card .chip svg { width: 14px; height: 14px; }
+.c-card .chip.wait { background: color-mix(in srgb, #F28500 16%, transparent); color: #F28500; } .c-card .chip.way { background: var(--s-acc-soft); color: var(--s-acc); } .c-card .chip.ok { background: color-mix(in srgb, #1FA971 16%, transparent); color: #1FA971; }
+.c-card .area { margin: 0; display: flex; align-items: flex-start; gap: 8px; font-size: 15px; line-height: 1.4; white-space: pre-line; overflow-wrap: anywhere; } .c-card .area svg { width: 18px; height: 18px; flex: none; margin-top: 1px; color: var(--s-acc); }
+.c-card .guest { display: flex; align-items: center; gap: 12px; } .c-card .guest > div { display: flex; flex-direction: column; min-width: 0; }
+.c-card .guest b { font-size: 15px; font-weight: 600; } .c-card .guest small { font-size: 13.5px; color: var(--s-ink-2); font-variant-numeric: tabular-nums; }
+.c-card .items { margin: 0; font-size: 13.5px; line-height: 1.45; color: var(--s-ink-2); overflow-wrap: anywhere; }
+.c-card .note { margin: 0; padding: 10px 12px; border-radius: 12px; background: var(--s-fill); font-size: 13.5px; line-height: 1.45; overflow-wrap: anywhere; }
+.c-card .sum { display: flex; align-items: center; justify-content: space-between; padding-top: 10px; border-top: 1px solid var(--s-line); font-size: 14px; color: var(--s-ink-2); } .c-card .sum b { font-size: 18px; font-weight: 600; color: var(--s-ink); }
+.c-card .pay { margin: 0; display: flex; align-items: center; gap: 8px; padding: 10px 12px; border-radius: 12px; font-size: 14px; font-weight: 500; } .c-card .pay svg { width: 18px; height: 18px; flex: none; }
+.c-card .pay.cash { background: color-mix(in srgb, #F28500 15%, transparent); color: #F28500; } .c-card .pay.paid { background: color-mix(in srgb, #1FA971 14%, transparent); color: #1FA971; }
+.c-card .row { display: flex; gap: 8px; flex-wrap: wrap; } .c-card .row.two > * { flex: 1; min-width: 0; }
+.c-card .s-btn { height: 46px; gap: 7px; font-size: 14.5px; text-decoration: none; display: inline-flex; align-items: center; justify-content: center; } .c-card .s-btn.sm { height: 36px; font-size: 13px; }
+.c-card .s-btn.chat { position: relative; } .c-card .s-btn.chat i { position: absolute; top: -6px; right: -4px; min-width: 20px; height: 20px; padding: 0 5px; border-radius: 10px; background: var(--s-danger); color: #fff; font-style: normal; font-size: 11.5px; font-weight: 700; display: grid; place-items: center; box-shadow: 0 0 0 2px var(--s-card); }
+.c-card .s-btn.done { background: #1FA971; color: #fff; } .c-card .s-btn.done:hover:not(:disabled) { background: #188a5b; }
+.c-card.history { padding: 14px 16px; gap: 8px; }
+.c-done { display: flex; flex-direction: column; align-items: center; gap: 8px; text-align: center; } .c-done svg { width: 44px; height: 44px; color: #1FA971; } .c-done h1 { margin: 0; }
+.s-confirm .ic.ok { background: color-mix(in srgb, #1FA971 14%, transparent); color: #1FA971; }
+.s-btn.ok { background: #1FA971; color: #fff; } .s-btn.ok:hover:not(:disabled) { background: #188a5b; }

@@ -4,6 +4,7 @@ import { createPortal } from 'react-dom'
 import { AlertCircle, Bell, BellOff, BellRing, Bike, MessageSquareText, Receipt, Store, UtensilsCrossed } from 'lucide-react'
 import { Admin, Chat as ChatApi, Kitchen as K } from '../api'
 import type { Order } from '../api'
+import { useAuth } from '../auth'
 import AppShell from '../components/shell/AppShell'
 import { Button, EmptyState, Modal, SegmentedControl, Skeleton, useToast } from '../components/ui'
 import { elapsedMin, mmss, orderCode, tableName, time } from '../lib/format'
@@ -40,10 +41,11 @@ function Tag({ o }: { o: Order }) {
   return <span className="t-tag"><UtensilsCrossed />{tableName(o.table_no)}</span>
 }
 
-function primaryFor(col: ColKey, o: Order): { a: Action; label: string } | null {
+function primaryFor(col: ColKey, o: Order, canHandOver = true): { a: Action; label: string } | null {
   if (col === 'pending') return { a: 'accept', label: t('ops:kitchen.aAccept') }
   if (col === 'queue') return { a: 'start', label: t('ops:kitchen.aStart') }
   if (col === 'preparing') return { a: 'ready', label: t('ops:kitchen.aReady') }
+  if (o.channel === 'delivery' && !canHandOver) return null          // chefs only prepare it: a courier takes and delivers it
   if (o.channel === 'delivery' && o.status !== 'out_for_delivery') return { a: 'dispatch', label: t('ops:kitchen.aDispatch') }
   return { a: 'served', label: o.channel === 'delivery' ? t('ops:kitchen.aDelivered') : o.channel === 'pickup' ? t('ops:kitchen.aPickedUp') : t('ops:kitchen.aServed') }
 }
@@ -52,6 +54,7 @@ export default function Kitchen() {
   const qc = useQueryClient()
   const toast = useToast()
   usePageTitle(t('ops:kitchen.title'))
+  const canHandOver = useAuth().user?.role === 'manager'            // the manager can override; a chef never hands over a delivery
   const [now, setNow] = useState(Date.now())
   const [sel, setSel] = useState<number | null>(null)
   const [sound, setSound] = useState(() => { try { return localStorage.getItem('kitchen-sound') !== '0' } catch { return true } })
@@ -127,7 +130,7 @@ export default function Kitchen() {
         else if (k === 's' && col === 'queue') startOrder(o.id)
         else if (k === 'escape') setConfirmId(null)
         else if (k === 'r' && col === 'preparing') act.mutate({ id: o.id, a: 'ready' })
-        else if (k === 'd' && col === 'ready') { const p = primaryFor(col, o); if (p) act.mutate({ id: o.id, a: p.a }) }
+        else if (k === 'd' && col === 'ready') { const p = primaryFor(col, o, canHandOver); if (p) act.mutate({ id: o.id, a: p.a }) }
         else if (k === 'x' && (col === 'pending' || col === 'queue')) setCancelId(o.id)
       }
     }
@@ -167,7 +170,7 @@ export default function Kitchen() {
                 {list?.length === 0 && <div className="lane-empty">{t('ops:kitchen.none')}</div>}
                 {list?.map(o => {
                   const m = elapsedMin(o.created_at, now)
-                  const p = primaryFor(c.key, o)!
+                  const p = primaryFor(c.key, o, canHandOver)
                   const isHead = c.key === 'queue' && head?.id === o.id
                   const idx = c.key === 'queue' ? (data?.queue.findIndex(x => x.id === o.id) ?? 0) : 0
                   const confirming = confirmId === o.id
@@ -182,13 +185,14 @@ export default function Kitchen() {
                       {o.channel && o.channel !== 'dine_in' && (
                         <div className="t-guest">
                           <span className="muted">{o.customer_name}</span>
-                          <button type="button" className="k-chat" onClick={e => { e.stopPropagation(); setChatFor(o) }} aria-label={t('ops:kitchen.chat')} title={t('ops:kitchen.chat')}>
+                          {o.channel === 'pickup' && <button type="button" className="k-chat" onClick={e => { e.stopPropagation(); setChatFor(o) }} aria-label={t('ops:kitchen.chat')} title={t('ops:kitchen.chat')}>
                             <MessageSquareText />{(unread.data?.[o.id] ?? 0) > 0 && <i>{unread.data![o.id]}</i>}
-                          </button>
+                          </button>}
                         </div>
                       )}
                       <div className="t-act">
-                        <Button variant={c.key !== 'queue' || isHead ? 'primary' : undefined} disabled={act.isPending} onClick={e => { e.stopPropagation(); if (p.a === 'start') startOrder(o.id); else act.mutate({ id: o.id, a: p.a }) }}>{p.label}</Button>
+                        {p ? <Button variant={c.key !== 'queue' || isHead ? 'primary' : undefined} disabled={act.isPending} onClick={e => { e.stopPropagation(); if (p.a === 'start') startOrder(o.id); else act.mutate({ id: o.id, a: p.a }) }}>{p.label}</Button>
+                          : <span className="k-courier"><Bike />{o.courier_name ? t('ops:kitchen.courierIs', { name: o.courier_name }) : t('ops:kitchen.waitingCourier')}</span>}
                         {(c.key === 'pending' || c.key === 'queue') && <Button variant="danger" disabled={act.isPending} onClick={e => { e.stopPropagation(); setCancelId(o.id) }}>{t('ops:kitchen.cancelBtn')}</Button>}
                       </div>
                       {confirming && (

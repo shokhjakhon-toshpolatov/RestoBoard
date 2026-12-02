@@ -19,7 +19,8 @@
     "last30": "Oxirgi 30 kun",
     "allTime": "Hammasi",
     "onTab": "Bu buyurtma {{table}} hisobiga kiradi. To'lovni butun stol uchun «Stollar» bo'limida qabul qiling.",
-    "goTabs": "Stollarni ochish"
+    "goTabs": "Stollarni ochish",
+    "courier": "Kuryer"
   },
   "kitchen": {
     "title": "Oshxona",
@@ -72,7 +73,9 @@
     "startAnyway": "Baribir boshlash",
     "keep": "Tartibni saqlash",
     "cancelHint": "Bu amalni qaytarib bo'lmaydi.",
-    "chat": "Mehmon bilan chat"
+    "chat": "Mehmon bilan chat",
+    "courierIs": "Kuryer: {{name}}",
+    "waitingCourier": "Kuryer kutilmoqda"
   },
   "sessions": {
     "title": "Stollar va hisoblar",
@@ -130,5 +133,20 @@
     "deleted": "Stol o'chirildi",
     "delTitle": "{{name}} o'chirilsinmi?",
     "delBody": "Stol va uning QR kodi ishlamay qoladi. Buyurtmalari bor stolni o'chirib bo'lmaydi."
+  },
+  "stock": {
+    "title": "Ombor",
+    "intro": "Nimadan pishirish mumkinligini faqat ko'rish. Ombor va yetkazmalarni menejer boshqaradi.",
+    "expiring": "7 kun ichida muddati tugaydi",
+    "ingredient": "Masalliq",
+    "onHand": "Mavjud",
+    "expires": "Muddati",
+    "expired": "Muddati o'tgan",
+    "free": "Bo'sh",
+    "reserved": "Zaxirada",
+    "low": "Kam",
+    "lowCount": "Kam: {{n}}",
+    "hasExpired": "Muddati o'tgan partiya bor",
+    "empty": "Hozircha masalliqlar yo'q."
   }
 }

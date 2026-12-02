@@ -17,7 +17,7 @@ from .errors import default_code
 from .i18n import LangMiddleware
 from .routers import auth as auth_router
 from .routers import ai as ai_router
-from .routers import chat, finance, interactions, kitchen, menu, orders, promos, purchasing, reports, stock, tables, uploads
+from .routers import chat, courier, finance, interactions, kitchen, menu, orders, promos, purchasing, reports, staff, stock, tables, uploads
 
 FRONTEND_DIST = Path(__file__).resolve().parents[2] / "frontend" / "dist"
 
@@ -38,7 +38,7 @@ app.add_middleware(CORSMiddleware, allow_origins=["http://localhost:5173", "http
                    allow_credentials=True, allow_methods=["*"], allow_headers=["*"])
 
 for r in (auth_router.router, menu.router, orders.router, kitchen.router, stock.router, reports.router, ai_router.router,
-          tables.router, purchasing.router, uploads.router, promos.router, finance.router, chat.router, interactions.router):
+          tables.router, purchasing.router, uploads.router, promos.router, finance.router, chat.router, interactions.router, courier.router, staff.router):
     app.include_router(r, prefix="/api")
 
 

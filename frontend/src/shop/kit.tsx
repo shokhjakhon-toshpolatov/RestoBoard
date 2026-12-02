@@ -53,7 +53,7 @@ export function Stepper({ qty, max, onChange, name, min = 0 }: { qty: number; ma
   )
 }
 /** Themed replacement for window.confirm: `const [ask, dialog] = useConfirm()`; render `{dialog}` and call `ask({...}, onYes)`. */
-export type ConfirmOpts = { title: string; text?: string; yes: string; no: string; icon?: ReactNode }
+export type ConfirmOpts = { title: string; text?: string; yes: string; no: string; icon?: ReactNode; tone?: 'danger' | 'ok' }
 export function useConfirm(): [(o: ConfirmOpts, onYes: () => void) => void, ReactNode] {
   const [st, setSt] = useState<{ o: ConfirmOpts; onYes: () => void } | null>(null)
   const close = () => setSt(null)
@@ -66,12 +66,12 @@ export function useConfirm(): [(o: ConfirmOpts, onYes: () => void) => void, Reac
   const node = st && createPortal(
     <div className="shop s-scrim s-confirm-wrap" onClick={close}>
       <div className="s-confirm" role="alertdialog" aria-modal="true" aria-label={st.o.title} onClick={e => e.stopPropagation()}>
-        <span className="ic">{st.o.icon ?? <Trash2 />}</span>
+        <span className={`ic ${st.o.tone === 'ok' ? 'ok' : ''}`}>{st.o.icon ?? <Trash2 />}</span>
         <h3>{st.o.title}</h3>
         {st.o.text && <p>{st.o.text}</p>}
         <div className="acts">
           <button type="button" className="s-btn light" onClick={close} autoFocus>{st.o.no}</button>
-          <button type="button" className="s-btn danger" onClick={() => { const f = st.onYes; close(); f() }}>{st.o.yes}</button>
+          <button type="button" className={`s-btn ${st.o.tone === 'ok' ? 'ok' : 'danger'}`} onClick={() => { const f = st.onYes; close(); f() }}>{st.o.yes}</button>
         </div>
       </div>
     </div>, document.body)
@@ -79,8 +79,10 @@ export function useConfirm(): [(o: ConfirmOpts, onYes: () => void) => void, Reac
 }
 /** In-app contact card for the restaurant's phone. Desktop browsers answer tel: / sms: links with an ugly "Pick an app" popup, so the number is
  *  shown and copyable here, and the real Call / Text link is offered only on touch devices (phones), where it opens the dialer directly. */
-export function useContact(): [(kind: 'call' | 'sms', phone: string) => void, ReactNode] {
-  const [st, setSt] = useState<{ kind: 'call' | 'sms'; phone: string } | null>(null)
+type ContactKind = 'call' | 'courier' | 'guest' | 'sms'
+const contactTitle = (k: ContactKind) => t(k === 'courier' ? 'shop:track.callCourier' : k === 'guest' ? 'shop:track.callGuest' : k === 'call' ? 'shop:track.call' : 'shop:track.message')
+export function useContact(): [(kind: ContactKind, phone: string) => void, ReactNode] {
+  const [st, setSt] = useState<{ kind: ContactKind; phone: string } | null>(null)
   const [copied, setCopied] = useState(false)
   const close = () => { setSt(null); setCopied(false) }
   useEffect(() => {
@@ -97,16 +99,16 @@ export function useContact(): [(kind: 'call' | 'sms', phone: string) => void, Re
   }
   const node = st && createPortal(
     <div className="shop s-scrim s-confirm-wrap" onClick={close}>
-      <div className="s-confirm contact" role="dialog" aria-modal="true" aria-label={t(st.kind === 'call' ? 'shop:track.call' : 'shop:track.message')} onClick={e => e.stopPropagation()}>
-        <span className="ic">{st.kind === 'call' ? <Phone /> : <MessageSquareText />}</span>
-        <h3>{t(st.kind === 'call' ? 'shop:track.call' : 'shop:track.message')}</h3>
+      <div className="s-confirm contact" role="dialog" aria-modal="true" aria-label={contactTitle(st.kind)} onClick={e => e.stopPropagation()}>
+        <span className="ic">{st.kind === 'sms' ? <MessageSquareText /> : <Phone />}</span>
+        <h3>{contactTitle(st.kind)}</h3>
         <p className="num">{st.phone}</p>
         {!touch && <p>{t('shop:contact.desktop')}</p>}
         <div className="acts">
           <button type="button" className="s-btn light" onClick={close}>{t('shop:contact.close')}</button>
           <button type="button" className={`s-btn ${touch ? 'light' : ''}`} onClick={() => void copy()}>{copied ? <><Check />{t('shop:contact.copied')}</> : <><Copy />{t('shop:contact.copy')}</>}</button>
         </div>
-        {touch && <a className="s-btn block go" href={`${st.kind === 'call' ? 'tel' : 'sms'}:${st.phone.replace(/[^\d+]/g, '')}`}>{st.kind === 'call' ? <Phone /> : <MessageSquareText />}{t(st.kind === 'call' ? 'shop:contact.callNow' : 'shop:contact.textNow')}</a>}
+        {touch && <a className="s-btn block go" href={`${st.kind === 'sms' ? 'sms' : 'tel'}:${st.phone.replace(/[^\d+]/g, '')}`}>{st.kind === 'sms' ? <MessageSquareText /> : <Phone />}{t(st.kind === 'sms' ? 'shop:contact.textNow' : 'shop:contact.callNow')}</a>}
       </div>
     </div>, document.body)
   return [(kind, phone) => setSt({ kind, phone }), node]

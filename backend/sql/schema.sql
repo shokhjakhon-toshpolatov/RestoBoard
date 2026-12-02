@@ -11,8 +11,11 @@ CREATE TABLE users (
     name          VARCHAR(80)  NOT NULL,
     email         VARCHAR(120) NOT NULL UNIQUE,
     password_hash TEXT         NOT NULL,
-    role          VARCHAR(12)  NOT NULL CHECK (role IN ('customer', 'kitchen', 'manager')),
-    locale        VARCHAR(2)   CHECK (locale IN ('en', 'uz', 'ru'))          -- preferred UI language (nullable)
+    role          VARCHAR(12)  NOT NULL CONSTRAINT users_role_check CHECK (role IN ('customer', 'kitchen', 'courier', 'manager')),   -- kitchen = chef
+    locale        VARCHAR(2)   CHECK (locale IN ('en', 'uz', 'ru')),         -- preferred UI language (nullable)
+    phone         VARCHAR(30),                                               -- required for couriers, shown to the guest they deliver to
+    status        VARCHAR(8)   NOT NULL DEFAULT 'active' CHECK (status IN ('active', 'pending', 'blocked')),   -- couriers sign up as 'pending'
+    CONSTRAINT courier_needs_phone CHECK (role <> 'courier' OR phone IS NOT NULL)
 );
 
 CREATE TABLE categories (
@@ -128,6 +131,7 @@ CREATE TABLE orders (
     channel          VARCHAR(10) NOT NULL DEFAULT 'dine_in' CHECK (channel IN ('dine_in', 'pickup', 'delivery')),
     table_no         INT REFERENCES dining_tables ON DELETE RESTRICT CHECK (table_no > 0),
     session_id       INT REFERENCES table_sessions ON DELETE RESTRICT,   -- dine-in tab (NULL for old/online orders)
+    courier_id       INT REFERENCES users ON DELETE SET NULL,            -- delivery: the courier who took it (NULL until claimed)
     status           VARCHAR(16) NOT NULL DEFAULT 'pending'
                      CHECK (status IN ('pending','accepted','preparing','ready','out_for_delivery','served','cancelled')),
     note             TEXT NOT NULL DEFAULT '',
@@ -158,6 +162,7 @@ CREATE INDEX orders_served_idx         ON orders (served_at) WHERE status = 'ser
 CREATE INDEX orders_channel_idx        ON orders (channel, created_at);
 CREATE INDEX orders_session_idx        ON orders (session_id) WHERE session_id IS NOT NULL;
 CREATE INDEX orders_promo_idx          ON orders (promo_id) WHERE promo_id IS NOT NULL;
+CREATE INDEX orders_courier_idx        ON orders (courier_id, status) WHERE courier_id IS NOT NULL;
 
 -- Order chat (guest <-> staff). When the order ends the chat closes for them; rows stay as an owner-only archive
 CREATE TABLE order_messages (

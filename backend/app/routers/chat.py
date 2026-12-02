@@ -10,7 +10,7 @@ from ..services import orders as osvc
 
 router = APIRouter()
 MAX_MESSAGES = 300
-STAFF = ("kitchen", "manager")
+STAFF = ("kitchen", "manager", "courier")
 
 
 class MessageIn(BaseModel):
@@ -18,13 +18,19 @@ class MessageIn(BaseModel):
 
 
 def _side(conn, order: dict, token: str | None, user: dict | None) -> str:
-    """'staff' or 'customer'; anyone else is rejected (same rules as reading the order itself)."""
-    if user and user["role"] in STAFF:
-        return "staff"
-    if user and order["user_id"] == user["user_id"]:
-        return "customer"
+    """'staff' or 'customer'; anyone else is rejected. Delivery chat: the guest, the courier who took the order, and the manager.
+    Pickup chat: the guest, the kitchen and the manager. (A chef never sees a delivery conversation, a courier never sees someone else's.)"""
     row = conn.execute("SELECT guest_token FROM orders WHERE order_id = %s", (order["id"],)).fetchone()
     if token and row and token == row["guest_token"]:
+        return "customer"          # the guest's order token wins: someone viewing their own order page is the guest, even if the browser also holds a staff login
+    role = user["role"] if user else None
+    if role == "manager":
+        return "staff"
+    if role == "kitchen" and order["channel"] == "pickup":
+        return "staff"
+    if role == "courier" and order["channel"] == "delivery" and order.get("courier_id") == user["user_id"]:
+        return "staff"
+    if user and order["user_id"] == user["user_id"]:
         return "customer"
     raise ApiError(403, "invalid_order_token", "Invalid order token")
 
@@ -82,11 +88,12 @@ def send(order_id: int, body: MessageIn, token: str | None = None, user: dict | 
     return {"id": r["msg_id"], "sender": side, "body": text, "created_at": r["created_at"], "read": False}
 
 
-@router.get("/chats/unread", dependencies=[Depends(auth.require_staff)])
-def staff_unread():
-    """Unread guest messages per active order: {order_id: count}. Drives the badges on the kitchen board."""
+@router.get("/chats/unread")
+def staff_unread(user: dict = Depends(auth.require_roles(*STAFF))):
+    """Unread guest messages per active order the caller may answer: {order_id: count}. Badges on the kitchen board / courier app."""
+    scope = {"manager": "TRUE", "kitchen": "o.channel = 'pickup'", "courier": "o.channel = 'delivery' AND o.courier_id = %s"}[user["role"]]
     with db.tx() as conn:
         rows = conn.execute("SELECT m.order_id, count(*) AS n FROM order_messages m JOIN orders o USING (order_id) "
-                            "WHERE m.sender = 'customer' AND m.read_at IS NULL AND o.status NOT IN ('served', 'cancelled') "
-                            "GROUP BY m.order_id").fetchall()
+                            "WHERE m.sender = 'customer' AND m.read_at IS NULL AND o.status NOT IN ('served', 'cancelled') AND " + scope +
+                            " GROUP BY m.order_id", (user["user_id"],) if user["role"] == "courier" else ()).fetchall()
     return {str(r["order_id"]): r["n"] for r in rows}

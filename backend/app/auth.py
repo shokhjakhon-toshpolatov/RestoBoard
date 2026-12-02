@@ -40,8 +40,10 @@ def current_user_optional(cafe_token: str | None = Cookie(default=None)) -> dict
     except jwt.PyJWTError:
         return None
     with db.tx() as conn:
-        row = conn.execute("SELECT user_id, name, email, role, locale FROM users WHERE user_id = %s",
+        row = conn.execute("SELECT user_id, name, email, role, locale, phone, status FROM users WHERE user_id = %s",
                            (int(data["sub"]),)).fetchone()
+    if row is not None and row["status"] != "active":      # blocked / not yet approved accounts lose access at once
+        return None
     return row
 
 
@@ -61,3 +63,4 @@ def require_roles(*roles: str):
 
 require_manager = require_roles("manager")
 require_staff = require_roles("kitchen", "manager")
+require_courier = require_roles("courier")

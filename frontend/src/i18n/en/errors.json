@@ -118,5 +118,17 @@
   "chat_unavailable": "Chat is only available for pickup and delivery orders.",
   "complaint_not_found": "Complaint not found.",
   "empty_message": "Message is empty.",
-  "bad_status": "Unknown status."
+  "bad_status": "Unknown status.",
+  "account_pending": "Your account is waiting for the manager's approval.",
+  "account_blocked": "This account has been blocked.",
+  "not_your_order": "This delivery is not assigned to you.",
+  "courier_busy": "You already have the maximum number of active deliveries.",
+  "order_not_available": "This delivery is no longer available.",
+  "already_picked_up": "You can only give back an order you have not picked up yet.",
+  "not_picked_up": "Pick the order up first.",
+  "delivery_by_courier": "Delivery orders are handed over by couriers.",
+  "courier_needs_phone": "A courier needs a phone number.",
+  "cannot_change_self": "You cannot change your own role or block yourself.",
+  "last_manager": "There must be at least one active manager.",
+  "staff_not_found": "Staff member not found."
 }

@@ -2,8 +2,8 @@ import { useState } from 'react'
 import type { ReactNode } from 'react'
 import { NavLink, useLocation, useNavigate } from 'react-router-dom'
 import { useQuery } from '@tanstack/react-query'
-import { Bell, Bot, ChefHat, ChevronsUpDown, LayoutDashboard, LogOut, Menu, MessagesSquare, Package, PanelLeft, BarChart3, Receipt, Settings, BookOpen, Store, Truck, Wallet } from 'lucide-react'
-import { Admin, Interactions, Kitchen, Public, Reports } from '../../api'
+import { Bell, Bot, ChefHat, ChevronsUpDown, LayoutDashboard, LogOut, Menu, MessagesSquare, Package, Users, PanelLeft, BarChart3, Receipt, Settings, BookOpen, Store, Truck, Wallet } from 'lucide-react'
+import { Admin, Interactions, Kitchen, Public, Reports, Staff } from '../../api'
 import { useAuth } from '../../auth'
 import { greeting } from '../../lib/format'
 import { t, usePageTitle } from '../../i18n'
@@ -14,7 +14,7 @@ import { ThemeMenu, ThemeOptions } from '../../theme/ThemeToggle'
 /** Top-bar title per path: the sidebar section; the tab strip under it names the page. */
 const TITLES: Record<string, string> = {
   '/manage': 'titles.dashboard', '/manage/assistant': 'nav.assistant', '/manage/reports': 'nav.reports',
-  '/manage/orders': 'nav.orders', '/manage/sessions': 'nav.orders', '/manage/menu': 'nav.menu', '/manage/promos': 'nav.menu', '/manage/interactions': 'nav.interactions', '/manage/interactions/chats': 'nav.interactions',
+  '/manage/orders': 'nav.orders', '/manage/sessions': 'nav.orders', '/manage/menu': 'nav.menu', '/manage/promos': 'nav.menu', '/manage/interactions': 'nav.interactions', '/manage/staff': 'nav.staff', '/kitchen/stock': 'nav.stockView', '/manage/interactions/chats': 'nav.interactions',
   '/manage/ingredients': 'nav.inventory', '/manage/batches': 'nav.inventory', '/manage/movements': 'nav.inventory', '/manage/stock-counts': 'nav.inventory',
   '/manage/purchase-orders': 'nav.purchaseOrders', '/manage/suppliers': 'nav.purchaseOrders',
   '/manage/finance': 'nav.finance', '/manage/finance/expenses': 'nav.finance', '/manage/finance/cashup': 'nav.finance', '/manage/finance/budgets': 'nav.finance',
@@ -37,6 +37,8 @@ export default function AppShell({ children, defaultCollapsed = false, flush = f
   const active = board.data ? board.data.pending.length + board.data.queue.length + board.data.preparing.length : 0
   const sess = useQuery({ queryKey: ['sessions', 'active'], queryFn: () => Admin.sessions('active'), enabled: isManager, refetchInterval: 10000 })
   const inter = useQuery({ queryKey: ['interactions-summary'], queryFn: Interactions.summary, enabled: isManager, refetchInterval: 15000 })
+  const staffQ = useQuery({ queryKey: ['staff-pending'], queryFn: Staff.pending, enabled: isManager, refetchInterval: 15000 })
+  const kstock = useQuery({ queryKey: ['kitchen-stock'], queryFn: Kitchen.stock, enabled: !isManager, refetchInterval: 30000 })    // a chef's own read-only stock view
   const lowN = low.data?.length ?? 0
   const sessN = sess.data?.length ?? 0
   const toggle = () => setCollapsed(c => { try { localStorage.setItem('side-collapsed', c ? '0' : '1') } catch { /* ignore */ } return !c })
@@ -55,8 +57,12 @@ export default function AppShell({ children, defaultCollapsed = false, flush = f
     { label: t('shell:nav.money'), items: [
       { to: '/manage/finance', icon: Wallet, t: t('shell:nav.finance') },
       { to: '/manage/reports', icon: BarChart3, t: t('shell:nav.reports') }] },
-    { label: t('shell:nav.setup'), items: [{ to: '/manage/settings', icon: Settings, t: t('shell:nav.settings'), also: ['/manage/tables'] }] },
-  ] : [{ label: t('shell:nav.operations'), items: [{ to: '/kitchen', icon: ChefHat, t: t('shell:nav.kitchen'), badge: active }] }]
+    { label: t('shell:nav.setup'), items: [
+      { to: '/manage/staff', icon: Users, t: t('shell:nav.staff'), badge: staffQ.data?.pending },
+      { to: '/manage/settings', icon: Settings, t: t('shell:nav.settings'), also: ['/manage/tables'] }] },
+  ] : [{ label: t('shell:nav.operations'), items: [
+    { to: '/kitchen', icon: ChefHat, t: t('shell:nav.kitchen'), badge: active },
+    { to: '/kitchen/stock', icon: Package, t: t('shell:nav.stockView'), badge: kstock.data?.ingredients.filter(i => i.is_low).length }] }]
 
   const doLogout = () => void logout().then(() => nav('/login'))
   const title = t(`shell:${TITLES[loc.pathname] ?? 'nav.dashboard'}`)

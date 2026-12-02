@@ -960,3 +960,13 @@ button:focus:not(:focus-visible) { outline: none; }
 .int-cat { display: inline-flex; align-items: center; gap: 6px; padding: 5px 11px; border-radius: 999px; font-size: 13px; font-weight: 600; white-space: nowrap;
   background: color-mix(in srgb, var(--c) 15%, transparent); color: var(--c); }
 .int-cat svg { width: 14px; height: 14px; stroke-width: 2.2; }
+
+.k-courier { display: inline-flex; align-items: center; gap: 8px; padding: 8px 12px; border-radius: 12px; background: var(--primary-soft); color: var(--primary-text); font-size: 13.5px; font-weight: 500; }
+.k-courier svg { width: 16px; height: 16px; }
+
+/* staff (team) page */
+.staff-banner { display: flex; align-items: center; gap: 10px; margin-bottom: 14px; padding: 12px 16px; border-radius: 14px; background: var(--warn-soft); color: var(--warn-text); font-size: 14px; font-weight: 500; }
+.staff-banner svg { width: 18px; height: 18px; flex: none; }
+.staff-role { display: inline-flex; align-items: center; gap: 7px; } .staff-role svg { width: 16px; height: 16px; color: var(--text-3); }
+.staff-phone { font-variant-numeric: tabular-nums; white-space: nowrap; }
+.staff-acts { display: flex; align-items: center; justify-content: flex-end; gap: 6px; flex-wrap: wrap; } .staff-acts svg { width: 14px; height: 14px; }

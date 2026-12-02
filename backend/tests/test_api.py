@@ -264,11 +264,12 @@ def test_delivery_lifecycle_dispatch_and_payment(anon, kitchen, manager):
     oid, tok = o["order_id"], o["guest_token"]
     for step in ("accept", "start", "ready"):
         assert kitchen.post(f"/api/kitchen/orders/{oid}/{step}").status_code == 200
-    assert kitchen.post(f"/api/kitchen/orders/{oid}/dispatch").json()["status"] == "out_for_delivery"
+    assert kitchen.post(f"/api/kitchen/orders/{oid}/dispatch").status_code == 403           # chefs prepare; couriers (test_staff.py) or the manager hand over
+    assert manager.post(f"/api/kitchen/orders/{oid}/dispatch").json()["status"] == "out_for_delivery"
     assert kitchen.get("/api/kitchen/queue").json()["ready"][0]["status"] == "out_for_delivery"
     r = anon.post(f"/api/orders/{oid}/pay_mock", params={"token": tok})
     assert r.status_code == 200 and r.json()["paid"] and r.json()["payment_method"] == "online_mock"
-    assert kitchen.post(f"/api/kitchen/orders/{oid}/served").json()["status"] == "served"
+    assert manager.post(f"/api/kitchen/orders/{oid}/served").json()["status"] == "served"
     s = manager.get("/api/reports/summary").json()
     assert s["revenue"] == 60000 and s["by_channel"][0]["channel"] == "delivery"      # fee counts as revenue
 

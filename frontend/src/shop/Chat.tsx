@@ -53,8 +53,9 @@ export function ThreadView({ messages, guest, channel }: { messages: ChatMessage
  * Full screen on phones, a centred column on desktop. Polls every 3 s; messages disappear for good when the order is finished.
  * `token` = the guest's order token; staff omit it (their login cookie is used).
  */
-export function Chat({ orderId, token, side, channel, cafe, onClose, onCall }: {
+export function Chat({ orderId, token, side, channel, cafe, onClose, onCall, waiting }: {
   orderId: number; token?: string; side: 'customer' | 'staff'; channel: 'pickup' | 'delivery'; cafe: string; onClose: () => void; onCall?: () => void
+  waiting?: boolean                       // delivery with no courier yet: the guest can already write, the courier reads it once they take the order
 }) {
   const qc = useQueryClient()
   const key = ['chat', orderId, side]
@@ -115,6 +116,7 @@ export function Chat({ orderId, token, side, channel, cafe, onClose, onCall }: {
 
       <div className="s-chat-body" ref={box} onScroll={e => { const el = e.currentTarget; stick.current = el.scrollHeight - el.scrollTop - el.clientHeight < 80 }}>
         <p className="s-chat-note"><Lock />{t(side === 'staff' ? 'shop:chat.privacy_staff' : channel === 'delivery' ? 'shop:chat.privacy_courier' : 'shop:chat.privacy_restaurant')}</p>
+        {waiting && <p className="s-chat-note wait"><Bike />{t('shop:chat.waitingCourier')}</p>}
         {q.isLoading && <div className="s-chat-state"><span className="s-skel" style={{ width: 160, height: 36, borderRadius: 18 }} /></div>}
         {q.error && <div className="s-chat-state"><p>{(q.error as Error).message}</p><button type="button" className="s-btn sm" onClick={() => void q.refetch()}>{t('shop:common.retry')}</button></div>}
         {!q.isLoading && !q.error && msgs.length === 0 && (

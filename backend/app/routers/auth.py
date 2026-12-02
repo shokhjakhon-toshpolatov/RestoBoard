@@ -23,12 +23,24 @@ class RegisterIn(BaseModel):
     locale: Literal["en", "uz", "ru"] | None = None
 
 
+PHONE_RE = r"^\+?[0-9][0-9 ()-]{6,19}$"
+
+
+class CourierRegisterIn(BaseModel):
+    """A courier applies with their phone number (customers and the restaurant call it); the manager approves the account."""
+    name: str = Field(min_length=2, max_length=80)
+    phone: str = Field(pattern=PHONE_RE, max_length=30)
+    email: EmailStr
+    password: str = Field(min_length=6, max_length=72)
+    locale: Literal["en", "uz", "ru"] | None = None
+
+
 class LocaleIn(BaseModel):
     locale: Literal["en", "uz", "ru"]
 
 
 def _pub(u: dict) -> dict:
-    return {"id": u["user_id"], "name": u["name"], "role": u["role"], "locale": u.get("locale")}
+    return {"id": u["user_id"], "name": u["name"], "role": u["role"], "locale": u.get("locale"), "phone": u.get("phone")}
 
 
 def _set_cookie(resp: Response, user: dict) -> None:
@@ -42,6 +54,10 @@ def login(body: LoginIn, resp: Response):
         u = conn.execute("SELECT * FROM users WHERE lower(email) = lower(%s)", (body.email.strip(),)).fetchone()
     if u is None or not auth.verify_password(body.password, u["password_hash"]):
         raise ApiError(401, "invalid_credentials", "Wrong email or password")
+    if u["status"] == "pending":
+        raise ApiError(403, "account_pending", "Your account is waiting for the manager's approval")
+    if u["status"] == "blocked":
+        raise ApiError(403, "account_blocked", "This account has been blocked")
     _set_cookie(resp, u)
     return {"user": _pub(u)}
 
@@ -56,6 +72,17 @@ def register(body: RegisterIn, resp: Response):
                                          body.locale)).fetchone()
     _set_cookie(resp, u)
     return {"user": _pub(u)}
+
+
+@router.post("/auth/register-courier", status_code=201)
+def register_courier(body: CourierRegisterIn):
+    """Courier sign-up. No session is started: the account stays 'pending' until a manager approves it in the admin panel."""
+    with db.tx() as conn:
+        if conn.execute("SELECT 1 FROM users WHERE lower(email) = lower(%s)", (body.email,)).fetchone():
+            raise ApiError(409, "email_taken", "An account with this email already exists")
+        conn.execute("INSERT INTO users (name, email, password_hash, role, locale, phone, status) VALUES (%s,%s,%s,'courier',%s,%s,'pending')",
+                     (body.name.strip(), body.email.lower(), auth.hash_password(body.password), body.locale, body.phone.strip()))
+    return {"status": "pending"}
 
 
 @router.post("/auth/logout")

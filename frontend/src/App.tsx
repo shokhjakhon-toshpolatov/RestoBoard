@@ -9,6 +9,10 @@ import { t } from './i18n'
 import PageScrollbar from './components/ui/PageScrollbar'
 
 const Kitchen = lazy(() => import('./pages/Kitchen'))
+const KitchenStock = lazy(() => import('./pages/KitchenStock'))
+const CourierApp = lazy(() => import('./pages/courier/CourierApp'))
+const CourierRegister = lazy(() => import('./pages/courier/Register'))
+const StaffPage = lazy(() => import('./pages/manage/Staff'))
 const OrderPage = lazy(() => import('./pages/order/OrderPage'))
 const Tracker = lazy(() => import('./pages/order/Tracker').then(m => ({ default: m.Tracker })))
 const OnlinePage = lazy(() => import('./pages/online/OnlinePage'))
@@ -68,6 +72,9 @@ export default function App() {
         <Route path="/v1/online/track/:id" element={<Tracker base="/v1/online" />} />
         <Route path="/v1/online/pay/:id" element={<Pay />} />
         <Route path="/kitchen" element={<RequireRole roles={['kitchen', 'manager']}><Kitchen /></RequireRole>} />
+        <Route path="/kitchen/stock" element={<RequireRole roles={['kitchen', 'manager']}><KitchenStock /></RequireRole>} />
+        <Route path="/courier/register" element={<CourierRegister />} />
+        <Route path="/courier" element={<RequireRole roles={['courier']}><CourierApp /></RequireRole>} />
         <Route path="/manage" element={<RequireRole roles={['manager']}><Shell /></RequireRole>}>
           <Route index element={<Overview />} />
           <Route element={<OrdersHub />}>
@@ -100,6 +107,7 @@ export default function App() {
           </Route>
           <Route path="reports" element={<ReportsPage />} />
           <Route path="assistant" element={<Assistant />} />
+          <Route path="staff" element={<StaffPage />} />
           <Route element={<SettingsHub />}>
             <Route path="settings" element={<SettingsPage />} />
             <Route path="tables" element={<TablesPage />} />

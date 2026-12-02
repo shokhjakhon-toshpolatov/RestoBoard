@@ -28,7 +28,9 @@
     "channels": "Kanallar",
     "interactions": "Mehmonlar murojaati",
     "complaints": "Shikoyatlar",
-    "chatArchive": "Chat arxivi"
+    "chatArchive": "Chat arxivi",
+    "staff": "Jamoa",
+    "stockView": "Ombor"
   },
   "titles": {
     "dashboard": "Boshqaruv paneli",

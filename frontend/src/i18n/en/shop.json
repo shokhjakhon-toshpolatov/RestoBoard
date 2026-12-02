@@ -203,7 +203,11 @@
     "st_done_pickup": "Picked up",
     "st_done_dine_in": "Served",
     "map": "Map of your order",
-    "destination": "Delivery address"
+    "destination": "Delivery address",
+    "callCourier": "Call the courier",
+    "callGuest": "Call the guest",
+    "yourCourier": "Your courier",
+    "courierSoon": "A courier will take your order as soon as it is ready."
   },
   "checkout": {
     "title": "Checkout",
@@ -328,7 +332,8 @@
     "q_cant": "I can't find the address",
     "privacy_courier": "This chat is only visible to you, the courier and the admin. It closes when your order is finished.",
     "privacy_restaurant": "This chat is only visible to you, the restaurant and the admin. It closes when your order is finished.",
-    "privacy_staff": "This chat is only visible to you, the guest and the admin. It closes when the order is finished."
+    "privacy_staff": "This chat is only visible to you, the guest and the admin. It closes when the order is finished.",
+    "waitingCourier": "No courier has taken your order yet. You can already write: they will see your messages as soon as they pick it up."
   },
   "complaint": {
     "btn": "Report a problem",
