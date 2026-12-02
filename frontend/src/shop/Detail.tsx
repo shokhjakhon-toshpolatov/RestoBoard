@@ -41,7 +41,7 @@ export function Detail({ item, all, cats, cart, fav, onFav, onClose, onOpen, onC
     const url = new URL(window.location.href)
     url.searchParams.set('dish', String(item.id))
     try {
-      if (navigator.share) { await navigator.share({ title: item.name, url: url.toString() }); return }
+      if (navigator.share && window.matchMedia?.('(pointer: coarse)').matches) { await navigator.share({ title: item.name, url: url.toString() }); return }
       await navigator.clipboard.writeText(url.toString()); toast(t('shop:detail.copied'))
     } catch { /* cancelled */ }
   }

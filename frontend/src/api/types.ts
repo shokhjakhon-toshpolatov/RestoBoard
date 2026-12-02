@@ -178,3 +178,17 @@ export interface DiscountReport {
 }
 export interface WasteReport { days: number; since: string; total_value: number; items: { ingredient_id: number; name: string; unit: string; qty: number; value: number }[] }
 export interface Reorder { items: { menu_id: number; qty: number }[]; unavailable: { menu_id: number; name: string }[] }
+
+export interface ChatMessage { id: number; sender: 'customer' | 'staff'; body: string; created_at: string; read: boolean }
+export interface ChatThread { open: boolean; side: 'customer' | 'staff'; channel: Channel; messages: ChatMessage[] }
+
+export type ComplaintCategory = 'not_delivered' | 'wrong_order' | 'missing_items' | 'late' | 'quality' | 'courier' | 'other'
+export type ComplaintStatus = 'open' | 'in_progress' | 'resolved' | 'rejected'
+export interface Complaint { id: number; category: ComplaintCategory; body: string; status: ComplaintStatus; admin_note: string; created_at: string; resolved_at: string | null }
+export interface ComplaintRow extends Complaint { order_id: number; channel: Channel; table_no: number | null; customer_name: string | null; customer_phone: string | null; updated_at: string; chat_messages: number }
+export interface OrderCardLite { id: number; channel: Channel; status: OrderStatus; table_no: number | null; created_at: string; customer_name: string | null; customer_phone: string | null; delivery_address: string | null; total: number; paid: boolean; items: OrderLine[] }
+export interface ComplaintDetail extends Complaint { order_id: number; updated_at: string; order: OrderCardLite; messages: ChatMessage[] }
+export interface ChatListItem { order_id: number; channel: Channel; status: OrderStatus; customer_name: string | null; customer_phone: string | null; messages: number; last_at: string; last_body: string; last_sender: 'customer' | 'staff' }
+export interface ChatArchive { order: OrderCardLite; messages: ChatMessage[]; complaints: Complaint[] }
+export interface Paged<T> { total: number; items: T[] }
+export interface InteractionsSummary { open: number; in_progress: number; complaints: number; chats: number }

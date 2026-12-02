@@ -70,7 +70,9 @@
     "skipping_other": "{{n}} ta eski buyurtma o'tkazib yuboriladi",
     "skipBody": "{{code}} ko'proq kutmoqda. Baribir shuni boshlaysizmi?",
     "startAnyway": "Baribir boshlash",
-    "keep": "Tartibni saqlash"
+    "keep": "Tartibni saqlash",
+    "cancelHint": "Bu amalni qaytarib bo'lmaydi.",
+    "chat": "Mehmon bilan chat"
   },
   "sessions": {
     "title": "Stollar va hisoblar",

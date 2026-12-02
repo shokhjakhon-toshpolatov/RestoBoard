@@ -70,7 +70,9 @@
     "skipping_other": "Skipping {{n}} older orders",
     "skipBody": "{{code}} has been waiting longer. Start this one anyway?",
     "startAnyway": "Start anyway",
-    "keep": "Keep order"
+    "keep": "Keep order",
+    "cancelHint": "This can't be undone.",
+    "chat": "Chat with guest"
   },
   "sessions": {
     "title": "Tables & bills",

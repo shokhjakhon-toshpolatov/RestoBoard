@@ -4,7 +4,7 @@ import Home from './pages/Home'
 import Landing from './pages/landing/Landing'
 import Login from './pages/Login'
 import { RequireRole } from './auth'
-import { FinanceHub, InventoryHub, MenuHub, OrdersHub, PurchasingHub, SettingsHub } from './components/shell/Hub'
+import { FinanceHub, InteractionsHub, InventoryHub, MenuHub, OrdersHub, PurchasingHub, SettingsHub } from './components/shell/Hub'
 import { t } from './i18n'
 import PageScrollbar from './components/ui/PageScrollbar'
 
@@ -41,6 +41,8 @@ const TablesPage = lazy(() => import('./pages/manage/Tables'))
 const Assistant = lazy(() => import('./pages/manage/Assistant'))
 const SettingsPage = lazy(() => import('./pages/manage/Settings'))
 const PromosPage = lazy(() => import('./pages/manage/Promos'))
+const Complaints = lazy(() => import('./pages/manage/Interactions').then(m => ({ default: m.Complaints })))
+const ChatArchive = lazy(() => import('./pages/manage/Interactions').then(m => ({ default: m.ChatArchive })))
 
 export default function App() {
   return (
@@ -71,6 +73,10 @@ export default function App() {
           <Route element={<OrdersHub />}>
             <Route path="orders" element={<Orders />} />
             <Route path="sessions" element={<SessionsPage />} />
+          </Route>
+          <Route element={<InteractionsHub />}>
+            <Route path="interactions" element={<Complaints />} />
+            <Route path="interactions/chats" element={<ChatArchive />} />
           </Route>
           <Route element={<MenuHub />}>
             <Route path="menu" element={<MenuPage />} />

@@ -110,5 +110,13 @@
   "expense_future": "An expense date cannot be in the future",
   "cashup_future": "You cannot close a day that has not happened yet",
   "expense_not_found": "This expense no longer exists",
-  "recurring_not_found": "This recurring cost no longer exists"
+  "recurring_not_found": "This recurring cost no longer exists",
+  "complaint_needs_text": "Please describe the problem.",
+  "complaint_limit": "You have sent too many complaints for this order.",
+  "chat_closed": "This chat is closed because the order is finished.",
+  "chat_limit": "Too many messages in this chat.",
+  "chat_unavailable": "Chat is only available for pickup and delivery orders.",
+  "complaint_not_found": "Complaint not found.",
+  "empty_message": "Message is empty.",
+  "bad_status": "Unknown status."
 }

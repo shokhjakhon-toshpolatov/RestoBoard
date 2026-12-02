@@ -1,12 +1,14 @@
 import { useEffect, useRef, useState } from 'react'
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
-import { AlertCircle, Bell, BellOff, BellRing, Bike, Receipt, Store, UtensilsCrossed } from 'lucide-react'
-import { Admin, Kitchen as K } from '../api'
+import { createPortal } from 'react-dom'
+import { AlertCircle, Bell, BellOff, BellRing, Bike, MessageSquareText, Receipt, Store, UtensilsCrossed } from 'lucide-react'
+import { Admin, Chat as ChatApi, Kitchen as K } from '../api'
 import type { Order } from '../api'
 import AppShell from '../components/shell/AppShell'
-import { Button, EmptyState, SegmentedControl, Skeleton, useToast } from '../components/ui'
+import { Button, EmptyState, Modal, SegmentedControl, Skeleton, useToast } from '../components/ui'
 import { elapsedMin, mmss, orderCode, tableName, time } from '../lib/format'
 import { t, usePageTitle } from '../i18n'
+import { Chat } from '../shop/Chat'
 
 type StationFilter = 'all' | 'hot' | 'cold' | 'bar'
 const stationLabel = (s: string) => t(`ops:kitchen.${s}`, { defaultValue: s })
@@ -55,6 +57,9 @@ export default function Kitchen() {
   const [sound, setSound] = useState(() => { try { return localStorage.getItem('kitchen-sound') !== '0' } catch { return true } })
   const [station, setStation] = useState<StationFilter>('all')
   const [confirmId, setConfirmId] = useState<number | null>(null)
+  const [chatFor, setChatFor] = useState<Order | null>(null)       // private chat with the guest of an online order
+  const unread = useQuery({ queryKey: ['chats-unread'], queryFn: ChatApi.staffUnread, refetchInterval: 5000, retry: false })
+  const [cancelId, setCancelId] = useState<number | null>(null)   // themed confirm for cancelling an order
   const [dismissed, setDismissed] = useState<Set<string>>(new Set())
   const seen = useRef<Set<number> | null>(null)
   const q = useQuery({ queryKey: ['kitchen'], queryFn: K.queue, refetchInterval: 3000, refetchIntervalInBackground: true })
@@ -63,7 +68,7 @@ export default function Kitchen() {
   const act = useMutation({
     mutationFn: (v: { id: number; a: Action }) => K.act(v.id, v.a),
     onSuccess: (r, v) => {
-      setConfirmId(null)
+      setConfirmId(null); setCancelId(null)
       const n = (r as { skipped_ahead?: number } | null)?.skipped_ahead
       if (v.a === 'start' && n) toast(t('ops:kitchen.started', { code: orderCode(v.id), n, count: n }))
       void qc.invalidateQueries({ queryKey: ['kitchen'] })
@@ -111,7 +116,7 @@ export default function Kitchen() {
     const h = (e: KeyboardEvent) => {
       const el = e.target as HTMLElement
       if (el.tagName === 'INPUT' || el.tagName === 'TEXTAREA' || e.metaKey || e.ctrlKey) return
-      if (!flat.length) return
+      if (!flat.length || cancelId !== null) return
       const i = Math.max(0, flat.findIndex(x => x.o.id === selected?.o.id))
       const k = e.key.toLowerCase()
       if (k === 'arrowdown' || k === 'j') { setSel(flat[Math.min(flat.length - 1, i + 1)].o.id); e.preventDefault() }
@@ -123,7 +128,7 @@ export default function Kitchen() {
         else if (k === 'escape') setConfirmId(null)
         else if (k === 'r' && col === 'preparing') act.mutate({ id: o.id, a: 'ready' })
         else if (k === 'd' && col === 'ready') { const p = primaryFor(col, o); if (p) act.mutate({ id: o.id, a: p.a }) }
-        else if (k === 'x' && (col === 'pending' || col === 'queue')) { if (confirm(t('ops:kitchen.confirmCancel', { code: orderCode(o.id) }))) act.mutate({ id: o.id, a: 'cancel' }) }
+        else if (k === 'x' && (col === 'pending' || col === 'queue')) setCancelId(o.id)
       }
     }
     window.addEventListener('keydown', h)
@@ -174,10 +179,17 @@ export default function Kitchen() {
                       <ul className="t-items">{items.map((l, i) => <li key={i}><b>{l.qty}×</b><span>{l.name}</span>{l.station && <span className={`st st-${l.station}`}>{stationLabel(l.station)}</span>}</li>)}</ul>
                       {items.length < o.items.length && <div className="hint">{t('ops:kitchen.other', { n: o.items.length - items.length })}</div>}
                       {o.note && <div className="t-note">{o.note}</div>}
-                      {o.channel && o.channel !== 'dine_in' && o.customer_name && <div className="muted">{o.customer_name}</div>}
+                      {o.channel && o.channel !== 'dine_in' && (
+                        <div className="t-guest">
+                          <span className="muted">{o.customer_name}</span>
+                          <button type="button" className="k-chat" onClick={e => { e.stopPropagation(); setChatFor(o) }} aria-label={t('ops:kitchen.chat')} title={t('ops:kitchen.chat')}>
+                            <MessageSquareText />{(unread.data?.[o.id] ?? 0) > 0 && <i>{unread.data![o.id]}</i>}
+                          </button>
+                        </div>
+                      )}
                       <div className="t-act">
                         <Button variant={c.key !== 'queue' || isHead ? 'primary' : undefined} disabled={act.isPending} onClick={e => { e.stopPropagation(); if (p.a === 'start') startOrder(o.id); else act.mutate({ id: o.id, a: p.a }) }}>{p.label}</Button>
-                        {(c.key === 'pending' || c.key === 'queue') && <Button variant="danger" disabled={act.isPending} onClick={e => { e.stopPropagation(); if (confirm(t('ops:kitchen.confirmCancel', { code: orderCode(o.id) }))) act.mutate({ id: o.id, a: 'cancel' }) }}>{t('ops:kitchen.cancelBtn')}</Button>}
+                        {(c.key === 'pending' || c.key === 'queue') && <Button variant="danger" disabled={act.isPending} onClick={e => { e.stopPropagation(); setCancelId(o.id) }}>{t('ops:kitchen.cancelBtn')}</Button>}
                       </div>
                       {confirming && (
                         <div className="t-warn" role="alert">
@@ -194,6 +206,14 @@ export default function Kitchen() {
           )
         })}
       </div>
+      {chatFor && createPortal(<Chat orderId={chatFor.id} side="staff" channel={chatFor.channel === 'delivery' ? 'delivery' : 'pickup'} cafe=""
+        onClose={() => { setChatFor(null); void qc.invalidateQueries({ queryKey: ['chats-unread'] }) }} />, document.body)}
+      {cancelId !== null && (
+        <Modal title={t('ops:kitchen.confirmCancel', { code: orderCode(cancelId) })} onClose={() => setCancelId(null)}
+          footer={<><Button onClick={() => setCancelId(null)}>{t('ops:kitchen.keep')}</Button><Button variant="danger" disabled={act.isPending} onClick={() => act.mutate({ id: cancelId, a: 'cancel' })}>{t('ops:kitchen.cancelBtn')}</Button></>}>
+          <p>{t('ops:kitchen.cancelHint')}</p>
+        </Modal>
+      )}
     </AppShell>
   )
 }

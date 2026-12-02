@@ -1,8 +1,9 @@
 import { useCallback, useEffect, useState } from 'react'
 import type { ButtonHTMLAttributes, ReactNode } from 'react'
 import { useLocation, useNavigate, useSearchParams } from 'react-router-dom'
+import { createPortal } from 'react-dom'
 import { useQueries, useQuery } from '@tanstack/react-query'
-import { ArrowLeft, Minus, Plus, Trash2 } from 'lucide-react'
+import { ArrowLeft, Check, Copy, MessageSquareText, Minus, Phone, Plus, Trash2 } from 'lucide-react'
 import { Public } from '../api'
 import type { Category, MenuItem, Order } from '../api'
 import { getToken } from '../lib/orderTokens'
@@ -62,8 +63,8 @@ export function useConfirm(): [(o: ConfirmOpts, onYes: () => void) => void, Reac
     window.addEventListener('keydown', k)
     return () => window.removeEventListener('keydown', k)
   }, [st])
-  const node = st && (
-    <div className="s-scrim s-confirm-wrap" onClick={close}>
+  const node = st && createPortal(
+    <div className="shop s-scrim s-confirm-wrap" onClick={close}>
       <div className="s-confirm" role="alertdialog" aria-modal="true" aria-label={st.o.title} onClick={e => e.stopPropagation()}>
         <span className="ic">{st.o.icon ?? <Trash2 />}</span>
         <h3>{st.o.title}</h3>
@@ -73,9 +74,42 @@ export function useConfirm(): [(o: ConfirmOpts, onYes: () => void) => void, Reac
           <button type="button" className="s-btn danger" onClick={() => { const f = st.onYes; close(); f() }}>{st.o.yes}</button>
         </div>
       </div>
-    </div>
-  )
+    </div>, document.body)
   return [(o, onYes) => setSt({ o, onYes }), node]
+}
+/** In-app contact card for the restaurant's phone. Desktop browsers answer tel: / sms: links with an ugly "Pick an app" popup, so the number is
+ *  shown and copyable here, and the real Call / Text link is offered only on touch devices (phones), where it opens the dialer directly. */
+export function useContact(): [(kind: 'call' | 'sms', phone: string) => void, ReactNode] {
+  const [st, setSt] = useState<{ kind: 'call' | 'sms'; phone: string } | null>(null)
+  const [copied, setCopied] = useState(false)
+  const close = () => { setSt(null); setCopied(false) }
+  useEffect(() => {
+    if (!st) return
+    const k = (e: KeyboardEvent) => { if (e.key === 'Escape') close() }
+    window.addEventListener('keydown', k)
+    return () => window.removeEventListener('keydown', k)
+  }, [st])
+  const touch = typeof window !== 'undefined' && window.matchMedia?.('(pointer: coarse)').matches
+  const copy = async () => {
+    if (!st) return
+    try { await navigator.clipboard.writeText(st.phone) } catch { /* clipboard blocked: the number is still on screen */ }
+    setCopied(true); setTimeout(() => setCopied(false), 1800)
+  }
+  const node = st && createPortal(
+    <div className="shop s-scrim s-confirm-wrap" onClick={close}>
+      <div className="s-confirm contact" role="dialog" aria-modal="true" aria-label={t(st.kind === 'call' ? 'shop:track.call' : 'shop:track.message')} onClick={e => e.stopPropagation()}>
+        <span className="ic">{st.kind === 'call' ? <Phone /> : <MessageSquareText />}</span>
+        <h3>{t(st.kind === 'call' ? 'shop:track.call' : 'shop:track.message')}</h3>
+        <p className="num">{st.phone}</p>
+        {!touch && <p>{t('shop:contact.desktop')}</p>}
+        <div className="acts">
+          <button type="button" className="s-btn light" onClick={close}>{t('shop:contact.close')}</button>
+          <button type="button" className={`s-btn ${touch ? 'light' : ''}`} onClick={() => void copy()}>{copied ? <><Check />{t('shop:contact.copied')}</> : <><Copy />{t('shop:contact.copy')}</>}</button>
+        </div>
+        {touch && <a className="s-btn block go" href={`${st.kind === 'call' ? 'tel' : 'sms'}:${st.phone.replace(/[^\d+]/g, '')}`}>{st.kind === 'call' ? <Phone /> : <MessageSquareText />}{t(st.kind === 'call' ? 'shop:contact.callNow' : 'shop:contact.textNow')}</a>}
+      </div>
+    </div>, document.body)
+  return [(kind, phone) => setSt({ kind, phone }), node]
 }
 export function Head({ title, onBack, right, left }: { title: string; onBack?: () => void; right?: ReactNode; left?: boolean }) {
   return (

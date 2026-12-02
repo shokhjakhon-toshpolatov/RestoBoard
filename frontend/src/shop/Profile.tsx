@@ -7,7 +7,7 @@ import { useTheme } from '../theme/theme'
 import type { ThemeMode } from '../theme/theme'
 import { THEME_LABELS } from '../theme/labels'
 import { todayLabel } from '../lib/hours'
-import { useSettings } from './kit'
+import { useContact, useSettings } from './kit'
 
 const THEMES: { m: ThemeMode; icon: JSX.Element }[] = [{ m: 'system', icon: <Monitor /> }, { m: 'light', icon: <Sun /> }, { m: 'dark', icon: <Moon /> }]
 
@@ -16,8 +16,10 @@ export function Profile({ accountLink, classicLink }: { accountLink?: { label: s
   const { lang, pick } = usePickLang()
   const { mode, setMode } = useTheme()
   const s = useSettings().data
+  const [contact, contactDialog] = useContact()
   return (
     <>
+      {contactDialog}
       <header className="s-head left"><h1>{t('shop:profile.title')}</h1></header>
       <div className="s-form">
         <div className="s-person" style={{ margin: 0 }}>
@@ -43,7 +45,7 @@ export function Profile({ accountLink, classicLink }: { accountLink?: { label: s
             <h3>{s.name}</h3>
             <div className="s-row"><Clock /><span className="grow">{todayLabel(s.opening_hours)}</span></div>
             {s.address && <div className="s-row"><MapPin /><span className="grow">{s.address}</span></div>}
-            {s.phone && <div className="s-row"><Phone /><span className="grow"><a href={`tel:${s.phone.replace(/[^\d+]/g, '')}`}>{s.phone}</a></span></div>}
+            {s.phone && <div className="s-row"><Phone /><span className="grow"><button type="button" className="s-link" onClick={() => contact('call', s.phone!)}>{s.phone}</button></span></div>}
           </div>
         )}
 

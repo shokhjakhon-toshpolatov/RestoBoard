@@ -2,8 +2,8 @@ import { useState } from 'react'
 import type { ReactNode } from 'react'
 import { NavLink, useLocation, useNavigate } from 'react-router-dom'
 import { useQuery } from '@tanstack/react-query'
-import { Bell, Bot, ChefHat, ChevronsUpDown, LayoutDashboard, LogOut, Menu, Package, PanelLeft, BarChart3, Receipt, Settings, BookOpen, Store, Truck, Wallet } from 'lucide-react'
-import { Admin, Kitchen, Public, Reports } from '../../api'
+import { Bell, Bot, ChefHat, ChevronsUpDown, LayoutDashboard, LogOut, Menu, MessagesSquare, Package, PanelLeft, BarChart3, Receipt, Settings, BookOpen, Store, Truck, Wallet } from 'lucide-react'
+import { Admin, Interactions, Kitchen, Public, Reports } from '../../api'
 import { useAuth } from '../../auth'
 import { greeting } from '../../lib/format'
 import { t, usePageTitle } from '../../i18n'
@@ -14,7 +14,7 @@ import { ThemeMenu, ThemeOptions } from '../../theme/ThemeToggle'
 /** Top-bar title per path: the sidebar section; the tab strip under it names the page. */
 const TITLES: Record<string, string> = {
   '/manage': 'titles.dashboard', '/manage/assistant': 'nav.assistant', '/manage/reports': 'nav.reports',
-  '/manage/orders': 'nav.orders', '/manage/sessions': 'nav.orders', '/manage/menu': 'nav.menu', '/manage/promos': 'nav.menu',
+  '/manage/orders': 'nav.orders', '/manage/sessions': 'nav.orders', '/manage/menu': 'nav.menu', '/manage/promos': 'nav.menu', '/manage/interactions': 'nav.interactions', '/manage/interactions/chats': 'nav.interactions',
   '/manage/ingredients': 'nav.inventory', '/manage/batches': 'nav.inventory', '/manage/movements': 'nav.inventory', '/manage/stock-counts': 'nav.inventory',
   '/manage/purchase-orders': 'nav.purchaseOrders', '/manage/suppliers': 'nav.purchaseOrders',
   '/manage/finance': 'nav.finance', '/manage/finance/expenses': 'nav.finance', '/manage/finance/cashup': 'nav.finance', '/manage/finance/budgets': 'nav.finance',
@@ -36,6 +36,7 @@ export default function AppShell({ children, defaultCollapsed = false, flush = f
   const board = useQuery({ queryKey: ['kitchen'], queryFn: Kitchen.queue, refetchInterval: 5000 })
   const active = board.data ? board.data.pending.length + board.data.queue.length + board.data.preparing.length : 0
   const sess = useQuery({ queryKey: ['sessions', 'active'], queryFn: () => Admin.sessions('active'), enabled: isManager, refetchInterval: 10000 })
+  const inter = useQuery({ queryKey: ['interactions-summary'], queryFn: Interactions.summary, enabled: isManager, refetchInterval: 15000 })
   const lowN = low.data?.length ?? 0
   const sessN = sess.data?.length ?? 0
   const toggle = () => setCollapsed(c => { try { localStorage.setItem('side-collapsed', c ? '0' : '1') } catch { /* ignore */ } return !c })
@@ -46,6 +47,7 @@ export default function AppShell({ children, defaultCollapsed = false, flush = f
     { label: t('shell:nav.operations'), items: [
       { to: '/manage/orders', icon: Receipt, t: t('shell:nav.orders'), badge: active + sessN, also: ['/manage/sessions'] },
       { to: '/kitchen', icon: ChefHat, t: t('shell:nav.kitchen') },
+      { to: '/manage/interactions', icon: MessagesSquare, t: t('shell:nav.interactions'), badge: inter.data?.open, also: ['/manage/interactions/chats'] },
       { to: '/manage/menu', icon: BookOpen, t: t('shell:nav.menu'), also: ['/manage/promos'] }] },
     { label: t('shell:nav.stock'), items: [
       { to: '/manage/ingredients', icon: Package, t: t('shell:nav.inventory'), badge: lowN, also: ['/manage/batches', '/manage/movements', '/manage/stock-counts'] },

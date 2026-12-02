@@ -1,18 +1,22 @@
+import { useState } from 'react'
+import { createPortal } from 'react-dom'
 import { useNavigate, useParams } from 'react-router-dom'
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
-import { Bell, Bike, Check, ChefHat, CircleCheck, CreditCard, HandPlatter, House, Lock, ReceiptText, Store, UserRound, MessageSquareText, Phone, Receipt, Star, Trash2, X } from 'lucide-react'
+import { Bell, Bike, Check, Flag, ChefHat, CircleCheck, CreditCard, HandPlatter, House, Lock, ReceiptText, Store, UserRound, MessageSquareText, Phone, Receipt, Star, Trash2, X } from 'lucide-react'
 import type { LucideIcon } from 'lucide-react'
-import { Public } from '../api'
+import { Chat as ChatApi, Public } from '../api'
 import type { Order } from '../api'
 import { useToast } from '../components/ui'
 import { useMenu } from '../components/menu/MenuBrowser'
 import { getToken } from '../lib/orderTokens'
 import { time, tableName } from '../lib/format'
 import { t, usePageTitle } from '../i18n'
-import { Empty, Head, Round, minsUntil, useConfirm, useNow, useSettings } from './kit'
+import { Empty, Head, Round, minsUntil, useConfirm, useContact, useNow, useSettings } from './kit'
 import { OrderCard } from './OrderCard'
 import { STATUS_ICON } from './Alerts'
 import { LiveMap } from './LiveMap'
+import { Chat } from './Chat'
+import { ComplaintSheet } from './Complaint'
 import './shop.css'
 
 type Stage = { label: string; icon: LucideIcon; at?: string | null; approx?: boolean }
@@ -86,6 +90,14 @@ export function Tracking({ base }: { base: string }) {
     onError: (e: Error) => toast(e.message, 'error'),
   })
   const [ask, dialog] = useConfirm()
+  const [contact, contactDialog] = useContact()
+  const [chatOpen, setChatOpen] = useState(false)
+  const [reportOpen, setReportOpen] = useState(false)
+  const phone = settings.data?.phone?.replace(/[^\d+]/g, '')
+  // private chat with the courier / restaurant: only for pickup + delivery orders that are still in progress (it is deleted when the order ends)
+  const chatLive = !!o && o.channel !== undefined && o.channel !== 'dine_in' && o.status !== 'served' && o.status !== 'cancelled'
+  const unreadQ = useQuery({ queryKey: ['chat-unread', oid], queryFn: () => ChatApi.unread(oid, token), enabled: chatLive && !chatOpen && !!token, refetchInterval: 5000, retry: false })
+  const unread = unreadQ.data?.unread ?? 0
   const askCancel = () => ask({ title: t('shop:alerts.cancelConfirm', { id: oid }), yes: t('shop:confirm.cancelYes'), no: t('shop:confirm.keep') }, () => cancel.mutate())
 
   /* dine-in: the table's QR token (saved when the menu was opened) unlocks waiter / bill buttons */
@@ -94,7 +106,11 @@ export function Tracking({ base }: { base: string }) {
   const bill = useMutation({ mutationFn: () => Public.requestBill(tableToken!), onSuccess: () => toast(t('shop:tab.billToast')), onError: (e: Error) => toast(e.message, 'error') })
 
   const back = () => nav(base)
-  const head = <>{dialog}<Head title={t('shop:track.title')} onBack={back}
+  const head = <>{dialog}{contactDialog}
+    {chatOpen && chatLive && o && createPortal(<Chat orderId={oid} token={token} side="customer" channel={o.channel === 'delivery' ? 'delivery' : 'pickup'} cafe={cafe}
+      onClose={() => { setChatOpen(false); void qc.invalidateQueries({ queryKey: ['chat-unread', oid] }) }} onCall={phone ? () => contact('call', phone) : undefined} />, document.body)}
+    {reportOpen && token && o && <ComplaintSheet orderId={oid} token={token} channel={o.channel ?? 'dine_in'} onClose={() => setReportOpen(false)} />}
+    <Head title={t('shop:track.title')} onBack={back}
     right={o?.status === 'pending' ? <Round onClick={askCancel} disabled={cancel.isPending} aria-label={t('shop:track.cancel')}><Trash2 /></Round> : undefined} /></>
 
   if (!token || q.error || (!o && !q.isLoading)) {
@@ -109,7 +125,6 @@ export function Tracking({ base }: { base: string }) {
   const live = ['pending', 'accepted', 'preparing'].includes(o.status)
   const left = live ? minsUntil(o.estimated_ready_at, now) : null
   const totalMin = o.estimated_ready_at ? Math.max(1, Math.round((new Date(o.estimated_ready_at).getTime() - new Date(o.created_at).getTime()) / 60000)) : 1
-  const phone = settings.data?.phone?.replace(/[^\d+]/g, '')
   const statusKey = o.status === 'ready' ? `ready_${ch}` : o.status
   const footer = [
     o.status === 'pending' && <button key="c" type="button" className="s-btn sm outline" disabled={cancel.isPending} onClick={askCancel}>{t('shop:track.cancel')}</button>,
@@ -145,12 +160,13 @@ export function Tracking({ base }: { base: string }) {
               <div className="s-person">
                 <span className="av" aria-hidden="true"><Store /></span>
                 <div className="t"><b>{cafe}</b><small><Star />{ch === 'delivery' ? t('shop:track.restaurantDelivery') : t('shop:track.restaurantPickup')}</small></div>
-                {phone && <a className="act" href={`sms:${phone}`} aria-label={t('shop:track.message')} title={t('shop:track.message')}><MessageSquareText /></a>}
-                {phone && <a className="act fill" href={`tel:${phone}`} aria-label={t('shop:track.call')} title={t('shop:track.call')}><Phone /></a>}
+                {chatLive && <button type="button" className="act chat" onClick={() => setChatOpen(true)} aria-label={t('shop:track.message')} title={t('shop:track.message')}><MessageSquareText />{unread > 0 && <i className="badge">{unread > 9 ? '9+' : unread}</i>}</button>}
+                {phone && <button type="button" className="act fill" onClick={() => contact('call', phone)} aria-label={t('shop:track.call')} title={t('shop:track.call')}><Phone /></button>}
               </div>
             )}
 
             {o.status !== 'cancelled' && <Stages o={o} />}
+            {o.status !== 'cancelled' && <button type="button" className="s-report-btn" onClick={() => setReportOpen(true)}><Flag />{t('shop:complaint.btn')}</button>}
 
             <h2 className="s-h3">{t('shop:track.details')}</h2>
             <div style={{ marginTop: -18 }}>

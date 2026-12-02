@@ -31,6 +31,27 @@ export const Public = {
   payMock: (id: number, token: string) => api.post<unknown>(`/orders/${id}/pay_mock`, {}, { token }),
   checkPromo: (b: { code: string; channel: T.Channel; items: { menu_id: number; qty: number }[] }) => api.post<T.PromoCheck>('/promo/check', b),
 }
+/** Order chat. The guest passes the order token; staff (kitchen / manager) are recognised by their login cookie. */
+export const Chat = {
+  list: (id: number, token?: string) => api.get<T.ChatThread>(`/orders/${id}/messages`, { token }),
+  unread: (id: number, token?: string) => api.get<{ unread: number }>(`/orders/${id}/messages/unread`, { token }),
+  send: (id: number, body: string, token?: string) => api.post<T.ChatMessage>(`/orders/${id}/messages`, { body }, { token }),
+  staffUnread: () => api.get<Record<string, number>>('/chats/unread'),
+}
+/** Guest complaints about an order (order token). */
+export const Complaints = {
+  mine: (id: number, token?: string) => api.get<T.Complaint[]>(`/orders/${id}/complaints`, { token }),
+  file: (id: number, b: { category: T.ComplaintCategory; body: string }, token?: string) => api.post<T.Complaint>(`/orders/${id}/complaints`, b, { token }),
+}
+/** Owner-only: complaints inbox + archive of order chats. */
+export const Interactions = {
+  summary: () => api.get<T.InteractionsSummary>('/admin/interactions/summary'),
+  complaints: (q: { status?: string; q?: string; sort?: 'asc' | 'desc'; limit?: number; offset?: number }) => api.get<T.Paged<T.ComplaintRow>>('/admin/interactions/complaints', q),
+  complaint: (id: number) => api.get<T.ComplaintDetail>(`/admin/interactions/complaints/${id}`),
+  update: (id: number, b: { status?: T.ComplaintStatus; admin_note?: string }) => api.patch<T.Complaint>(`/admin/interactions/complaints/${id}`, b),
+  chats: (q: { q?: string; sort?: 'asc' | 'desc'; limit?: number; offset?: number }) => api.get<T.Paged<T.ChatListItem>>('/admin/interactions/chats', q),
+  chat: (orderId: number) => api.get<T.ChatArchive>(`/admin/interactions/chats/${orderId}`),
+}
 export const Kitchen = {
   queue: () => api.get<T.KitchenQueue>('/kitchen/queue'),
   act: (id: number, action: 'accept' | 'start' | 'ready' | 'dispatch' | 'served' | 'cancel') =>

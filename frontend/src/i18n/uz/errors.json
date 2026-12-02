@@ -110,5 +110,13 @@
   "expense_future": "Xarajat sanasi kelajakda bo'lishi mumkin emas",
   "cashup_future": "Hali kelmagan kunni yopib bo'lmaydi",
   "expense_not_found": "Bu xarajat endi mavjud emas",
-  "recurring_not_found": "Bu doimiy xarajat endi mavjud emas"
+  "recurring_not_found": "Bu doimiy xarajat endi mavjud emas",
+  "complaint_needs_text": "Muammoni tasvirlab bering.",
+  "complaint_limit": "Bu buyurtma bo'yicha juda ko'p shikoyat yuborildi.",
+  "chat_closed": "Buyurtma tugagani uchun chat yopildi.",
+  "chat_limit": "Chatda xabarlar juda ko'p.",
+  "chat_unavailable": "Chat faqat olib ketish va yetkazib berish buyurtmalari uchun.",
+  "complaint_not_found": "Shikoyat topilmadi.",
+  "empty_message": "Xabar bo'sh.",
+  "bad_status": "Noma'lum holat."
 }
