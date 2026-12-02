@@ -1,4 +1,10 @@
 {
+  "confirm": {
+    "keep": "Qoldirish",
+    "clearYes": "Hammasini olib tashlash",
+    "cancelYes": "Buyurtmani bekor qilish",
+    "clearText": "Bu amalni qaytarib bo'lmaydi."
+  },
   "common": {
     "retry": "Qayta urinish"
   },
@@ -225,7 +231,11 @@
     "denied": "Joylashuvga ruxsat berilmagan. Brauzer sozlamalarida ruxsat bering yoki manzilni yozing.",
     "unsupported": "Bu brauzer joylashuvni bera olmaydi. Manzilni yozing.",
     "unavailable": "Joylashuvni aniqlab bo'lmadi. Qayta urinib ko'ring yoki manzilni yozing.",
-    "lookupFailed": "Joylashuv topildi, lekin ko'cha nomi topilmadi. Uni qo'shing."
+    "lookupFailed": "Joylashuv topildi, lekin ko'cha nomi topilmadi. Uni qo'shing.",
+    "primerTitle": "Joylashuvingizni ulashasizmi?",
+    "primerText": "Faqat yetkazib berish manzilini belgilash va kafedaligingizni tekshirish uchun ishlatamiz. Brauzer yana bir bor tasdiq so'raydi.",
+    "primerLater": "Hozir emas",
+    "primerAllow": "Ruxsat berish"
   },
   "promo": {
     "placeholder": "Promokod",
@@ -279,6 +289,9 @@
     "entranceShort": "{{v}}-podyezd",
     "floorShort": "{{v}}-qavat",
     "intercomShort": "domofon {{v}}",
-    "needed": "Qayerga yetkazishni tanlang."
+    "needed": "Qayerga yetkazishni tanlang.",
+    "rough": "Faqat taxminiy joylashuv topildi (tarmoq orqali). Xaritani aniq joyingizga suring.",
+    "previous": "Oldingi manzil",
+    "usePrevious": "Tanlash"
   }
 }

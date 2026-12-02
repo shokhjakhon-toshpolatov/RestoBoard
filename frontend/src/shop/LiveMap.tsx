@@ -4,6 +4,7 @@ import 'leaflet/dist/leaflet.css'
 import type { Order } from '../api'
 import { useTheme } from '../theme/theme'
 import { t } from '../i18n'
+import { themedTiles } from './mapTiles'
 
 type LatLon = [number, number]
 const TASHKENT: LatLon = [41.3111, 69.2797]
@@ -89,10 +90,7 @@ export function LiveMap({ order, restaurantAddress, cafeName }: { order: Order; 
   useEffect(() => {
     const m = map.current; if (!m) return
     tiles.current?.remove()
-    tiles.current = L.tileLayer('https://tile.openstreetmap.org/{z}/{x}/{y}.png', {
-      maxZoom: 19, className: `lm-tiles ${resolved}`,
-      attribution: '&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a>', // i18n-ignore
-    }).addTo(m)
+    tiles.current = themedTiles(resolved).addTo(m)
   }, [resolved])
 
   // markers + route; the route turns solid and animated once the food is on its way

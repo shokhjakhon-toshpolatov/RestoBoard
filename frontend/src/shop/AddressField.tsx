@@ -23,16 +23,49 @@ async function reverseGeocode({ lat, lon }: Coords): Promise<string> {
   return parts.length >= 2 ? parts.join(', ') : d.display_name ?? `${lat.toFixed(5)}, ${lon.toFixed(5)}`
 }
 
+/** Themed "why we need your location" card shown before the browser's own (unstyleable) permission prompt. Resolves true on Allow. */
+function locationPrimer(): Promise<boolean> {
+  return new Promise(resolve => {
+    const wrap = document.createElement('div')
+    wrap.className = 'shop s-scrim s-confirm-wrap'
+    const card = document.createElement('div')
+    card.className = 's-confirm loc'
+    card.setAttribute('role', 'alertdialog'); card.setAttribute('aria-modal', 'true')
+    const ic = document.createElement('span'); ic.className = 'ic'
+    ic.innerHTML = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M20 10c0 4.993-5.539 10.193-7.399 11.799a1 1 0 0 1-1.202 0C9.539 20.193 4 14.993 4 10a8 8 0 0 1 16 0"/><circle cx="12" cy="10" r="3"/></svg>'
+    const h = document.createElement('h3'); h.textContent = t('shop:address.primerTitle')
+    const p = document.createElement('p'); p.textContent = t('shop:address.primerText')
+    const acts = document.createElement('div'); acts.className = 'acts'
+    const no = document.createElement('button'); no.type = 'button'; no.className = 's-btn light'; no.textContent = t('shop:address.primerLater')
+    const yes = document.createElement('button'); yes.type = 'button'; yes.className = 's-btn'; yes.textContent = t('shop:address.primerAllow')
+    acts.append(no, yes); card.append(ic, h, p, acts); wrap.append(card); document.body.append(wrap)
+    const done = (v: boolean) => { window.removeEventListener('keydown', key); wrap.remove(); resolve(v) }
+    const key = (e: KeyboardEvent) => { if (e.key === 'Escape') done(false) }
+    window.addEventListener('keydown', key)
+    wrap.addEventListener('click', e => { if (e.target === wrap) done(false) })
+    no.onclick = () => done(false); yes.onclick = () => done(true); yes.focus()
+  })
+}
+
 /** Current position (rejects with 'denied' | 'unavailable' | 'unsupported'). */
-export function locate(): Promise<Coords> {
-  return new Promise((resolve, reject) => {
-    if (!('geolocation' in navigator) || !window.isSecureContext) { reject(new Error('unsupported')); return }
+export async function locate(): Promise<Coords> {
+  if (!('geolocation' in navigator) || !window.isSecureContext) throw new Error('unsupported')
+  let state: PermissionState | 'unknown' = 'unknown'
+  try { state = (await navigator.permissions.query({ name: 'geolocation' })).state } catch { /* Permissions API missing: just show the primer */ }
+  if (state === 'prompt' || state === 'unknown') { if (!await locationPrimer()) throw new Error('denied') }
+  // GPS first (fresh fix); on desktops without GPS that times out, so fall back to a coarse Wi-Fi / network fix
+  const attempt = (o: PositionOptions) => new Promise<Coords>((resolve, reject) => {
     navigator.geolocation.getCurrentPosition(
       p => resolve({ lat: p.coords.latitude, lon: p.coords.longitude, accuracy: p.coords.accuracy }),
       e => reject(new Error(e.code === e.PERMISSION_DENIED ? 'denied' : 'unavailable')),
-      { enableHighAccuracy: true, timeout: 15000, maximumAge: 60000 },
+      o,
     )
   })
+  try { return await attempt({ enableHighAccuracy: true, timeout: 7000, maximumAge: 0 }) }
+  catch (e) {
+    if ((e as Error).message === 'denied') throw e
+    return attempt({ enableHighAccuracy: false, timeout: 12000, maximumAge: 300000 })
+  }
 }
 
 export function AddressField({ value, onChange, coords, onCoords }: { value: string; onChange: (v: string) => void; coords: Coords | null; onCoords: (c: Coords | null) => void }) {

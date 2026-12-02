@@ -12,7 +12,7 @@ import { money } from '../lib/format'
 import { timeSlots, slotToIso } from '../lib/hours'
 import { t, usePageTitle } from '../i18n'
 import { Head, Pic, useSettings } from './kit'
-import { LocationPicker, loadAddress, saveAddress, shortAddress, addressForOrder } from './LocationPicker'
+import { LocationPicker, clearCurrent, loadAddress, loadCurrent, saveAddress, shortAddress, addressForOrder } from './LocationPicker'
 import type { DeliveryAddress } from './LocationPicker'
 import { usePromo } from './promo'
 import './shop.css'
@@ -38,8 +38,8 @@ export function Checkout() {
   const [mode, setMode] = useMode()
   const [name, setName] = useState(user?.name ?? '')
   const [phone, setPhone] = useState(() => { try { return formatLocalPhone(localStorage.getItem('online-phone') ?? '') } catch { return '' } })
-  const [addr, setAddr] = useState<DeliveryAddress | null>(loadAddress)
-  const [picking, setPicking] = useState(false)
+  const [addr, setAddr] = useState<DeliveryAddress | null>(loadCurrent)
+  const [picking, setPicking] = useState(() => mode === 'delivery' && !loadCurrent())
   const [slot, setSlot] = useState('asap')
   const [pay, setPay] = useState<'later' | 'now'>('later')
   const [busy, setBusy] = useState(false)
@@ -80,11 +80,11 @@ export function Checkout() {
 
   return (
     <div className="shop"><div className="s-screen" style={{ paddingBottom: 210 }}>
-      {picking && <LocationPicker initial={addr} onClose={() => setPicking(false)} onDone={a => { saveAddress(a); setAddr(a); setPicking(false) }} />}
+      {picking && <LocationPicker initial={addr} previous={loadAddress()} onClose={() => { setPicking(false); if (!addr) { setMode('pickup'); clearCurrent() } }} onDone={a => { saveAddress(a); setAddr(a); setPicking(false) }} />}
       <Head title={t('shop:checkout.title')} onBack={back} />
       <form className="s-form" onSubmit={e => void submit(e)} id="checkout">
         <div className="s-mode" role="radiogroup" aria-label={t('shop:cart.orderType')} style={{ margin: 0 }}>
-          <button type="button" role="radio" aria-checked={mode === 'pickup'} className={mode === 'pickup' ? 'on' : ''} onClick={() => setMode('pickup')}><Store />{t('common:channel.pickup')}</button>
+          <button type="button" role="radio" aria-checked={mode === 'pickup'} className={mode === 'pickup' ? 'on' : ''} onClick={() => { setMode('pickup'); clearCurrent(); setAddr(null) }}><Store />{t('common:channel.pickup')}</button>
           <button type="button" role="radio" aria-checked={mode === 'delivery'} className={mode === 'delivery' ? 'on' : ''} onClick={() => { setMode('delivery'); if (!addr) setPicking(true) }}><Bike />{t('common:channel.delivery')}</button>
         </div>
         {mode === 'delivery' && (

@@ -2,7 +2,7 @@ import { useCallback, useEffect, useState } from 'react'
 import type { ButtonHTMLAttributes, ReactNode } from 'react'
 import { useLocation, useNavigate, useSearchParams } from 'react-router-dom'
 import { useQueries, useQuery } from '@tanstack/react-query'
-import { ArrowLeft, Minus, Plus } from 'lucide-react'
+import { ArrowLeft, Minus, Plus, Trash2 } from 'lucide-react'
 import { Public } from '../api'
 import type { Category, MenuItem, Order } from '../api'
 import { getToken } from '../lib/orderTokens'
@@ -50,6 +50,32 @@ export function Stepper({ qty, max, onChange, name, min = 0 }: { qty: number; ma
       <button type="button" className="s-sq" disabled={qty >= max} onClick={() => onChange(qty + 1)} aria-label={t('shop:a11y.more', { name })}><Plus /></button>
     </div>
   )
+}
+/** Themed replacement for window.confirm: `const [ask, dialog] = useConfirm()`; render `{dialog}` and call `ask({...}, onYes)`. */
+export type ConfirmOpts = { title: string; text?: string; yes: string; no: string; icon?: ReactNode }
+export function useConfirm(): [(o: ConfirmOpts, onYes: () => void) => void, ReactNode] {
+  const [st, setSt] = useState<{ o: ConfirmOpts; onYes: () => void } | null>(null)
+  const close = () => setSt(null)
+  useEffect(() => {
+    if (!st) return
+    const k = (e: KeyboardEvent) => { if (e.key === 'Escape') setSt(null) }
+    window.addEventListener('keydown', k)
+    return () => window.removeEventListener('keydown', k)
+  }, [st])
+  const node = st && (
+    <div className="s-scrim s-confirm-wrap" onClick={close}>
+      <div className="s-confirm" role="alertdialog" aria-modal="true" aria-label={st.o.title} onClick={e => e.stopPropagation()}>
+        <span className="ic">{st.o.icon ?? <Trash2 />}</span>
+        <h3>{st.o.title}</h3>
+        {st.o.text && <p>{st.o.text}</p>}
+        <div className="acts">
+          <button type="button" className="s-btn light" onClick={close} autoFocus>{st.o.no}</button>
+          <button type="button" className="s-btn danger" onClick={() => { const f = st.onYes; close(); f() }}>{st.o.yes}</button>
+        </div>
+      </div>
+    </div>
+  )
+  return [(o, onYes) => setSt({ o, onYes }), node]
 }
 export function Head({ title, onBack, right, left }: { title: string; onBack?: () => void; right?: ReactNode; left?: boolean }) {
   return (

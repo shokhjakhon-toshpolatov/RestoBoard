@@ -18,7 +18,7 @@ import { OrderCard } from './OrderCard'
 import { ShopApp } from './ShopApp'
 import { usePromo } from './promo'
 import { TableGate } from './TableGate'
-import { LocationPicker, loadAddress, saveAddress, shortAddress } from './LocationPicker'
+import { LocationPicker, clearCurrent, loadAddress, loadCurrent, saveAddress, shortAddress } from './LocationPicker'
 import type { DeliveryAddress } from './LocationPicker'
 
 /* ================= dine-in (QR on the table) ================= */
@@ -142,13 +142,16 @@ export function OnlineShop() {
   const paused = cfg && !cfg.online_ordering_enabled
   const fee = Number(cfg?.delivery_fee ?? 0)
   // delivery: ask where first (auto-detected map), like delivery apps do; remembered on this device
-  const [addr, setAddr] = useState<DeliveryAddress | null>(loadAddress)
-  const [picking, setPicking] = useState(() => mode === 'delivery' && !loadAddress())
-  useEffect(() => { if (mode === 'delivery' && !addr) setPicking(true) }, [mode]) // eslint-disable-line react-hooks/exhaustive-deps
+  // every time delivery is chosen we ask where the guest is today; the last address is only offered as a one-tap suggestion inside the picker
+  const [addr, setAddr] = useState<DeliveryAddress | null>(loadCurrent)
+  const [picking, setPicking] = useState(() => mode === 'delivery' && !loadCurrent())
+  useEffect(() => {
+    if (mode === 'delivery') { if (!addr) setPicking(true) } else { clearCurrent(); setAddr(null) }
+  }, [mode]) // eslint-disable-line react-hooks/exhaustive-deps
   const delivery = mode === 'delivery'
   return (
     <>
-    {picking && <LocationPicker initial={addr} onClose={() => { setPicking(false); if (!addr) setMode('pickup') }}
+    {picking && <LocationPicker initial={addr} previous={loadAddress()} onClose={() => { setPicking(false); if (!addr) setMode('pickup') }}
       onDone={a => { saveAddress(a); setAddr(a); setPicking(false) }} />}
     <ShopApp
       scope="online" cart={cart}

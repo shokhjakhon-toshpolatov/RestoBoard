@@ -9,7 +9,7 @@ import { useMenu } from '../components/menu/MenuBrowser'
 import { getToken } from '../lib/orderTokens'
 import { time, tableName } from '../lib/format'
 import { t, usePageTitle } from '../i18n'
-import { Empty, Head, Round, minsUntil, useNow, useSettings } from './kit'
+import { Empty, Head, Round, minsUntil, useConfirm, useNow, useSettings } from './kit'
 import { OrderCard } from './OrderCard'
 import { STATUS_ICON } from './Alerts'
 import { LiveMap } from './LiveMap'
@@ -85,7 +85,8 @@ export function Tracking({ base }: { base: string }) {
     onSuccess: () => { void qc.invalidateQueries({ queryKey: ['order', oid] }); toast(t('shop:alerts.cancelledToast', { id: oid })) },
     onError: (e: Error) => toast(e.message, 'error'),
   })
-  const askCancel = () => { if (window.confirm(t('shop:alerts.cancelConfirm', { id: oid }))) cancel.mutate() }
+  const [ask, dialog] = useConfirm()
+  const askCancel = () => ask({ title: t('shop:alerts.cancelConfirm', { id: oid }), yes: t('shop:confirm.cancelYes'), no: t('shop:confirm.keep') }, () => cancel.mutate())
 
   /* dine-in: the table's QR token (saved when the menu was opened) unlocks waiter / bill buttons */
   const tableToken = (() => { try { return o?.table_no ? localStorage.getItem(`table-token:${o.table_no}`) : null } catch { return null } })()
@@ -93,8 +94,8 @@ export function Tracking({ base }: { base: string }) {
   const bill = useMutation({ mutationFn: () => Public.requestBill(tableToken!), onSuccess: () => toast(t('shop:tab.billToast')), onError: (e: Error) => toast(e.message, 'error') })
 
   const back = () => nav(base)
-  const head = <Head title={t('shop:track.title')} onBack={back}
-    right={o?.status === 'pending' ? <Round onClick={askCancel} disabled={cancel.isPending} aria-label={t('shop:track.cancel')}><Trash2 /></Round> : undefined} />
+  const head = <>{dialog}<Head title={t('shop:track.title')} onBack={back}
+    right={o?.status === 'pending' ? <Round onClick={askCancel} disabled={cancel.isPending} aria-label={t('shop:track.cancel')}><Trash2 /></Round> : undefined} /></>
 
   if (!token || q.error || (!o && !q.isLoading)) {
     return <div className="shop"><div className="s-screen">{head}

@@ -53,7 +53,7 @@
 .s-sq.soft { background: var(--s-acc-soft); color: var(--s-acc); }
 
 .s-stepper { display: inline-flex; align-items: center; gap: 12px; }
-.s-stepper > span { min-width: 12px; text-align: center; font-size: 14px; font-weight: 500; font-variant-numeric: tabular-nums; }
+.s-stepper > span { min-width: 16px; text-align: center; font-size: 16px; font-weight: 800; color: #F28500; font-variant-numeric: tabular-nums; }
 
 .s-btn { height: 54px; border: 0; border-radius: 999px; background: var(--s-acc); color: var(--s-acc-ink); font-size: 16px; font-weight: 500;
   display: inline-flex; align-items: center; justify-content: center; gap: 10px; padding: 0 22px; text-decoration: none; transition: background .12s, transform .1s, opacity .12s; white-space: nowrap; }
@@ -227,7 +227,7 @@
 .s-qty button:disabled { color: var(--s-faint); }
 .s-qty button.del { color: var(--s-ink-2); }
 .s-qty svg { width: 19px; height: 19px; }
-.s-qty span { min-width: 18px; text-align: center; font-size: 15px; font-weight: 500; font-variant-numeric: tabular-nums; }
+.s-qty span { min-width: 22px; text-align: center; font-size: 17px; font-weight: 800; color: #F28500; font-variant-numeric: tabular-nums; }
 .s-buybar .s-btn { flex: 1; min-width: 0; padding: 0 16px; gap: 8px; font-size: 15px; }
 .s-buybar .s-btn .lbl { overflow: hidden; text-overflow: ellipsis; }
 
@@ -410,6 +410,16 @@ textarea.s-input { height: auto; min-height: 80px; padding: 14px 16px; resize: v
 .s-field-err { color: var(--s-danger); font-size: 12.5px; padding-left: 4px; line-height: 1.4; }
 
 /* phone: fixed +998 prefix, customer types the local number */
+/* Browser autofill / pasted-from-suggestion text must look exactly like typed text (Chrome otherwise paints it pale and tints the field) */
+.shop :is(input, textarea, select):is(:-webkit-autofill, :-webkit-autofill:hover, :-webkit-autofill:focus, :-webkit-autofill:active, :autofill) {
+  -webkit-text-fill-color: currentColor !important; caret-color: var(--s-ink);
+  transition: background-color 600000s 0s, color 600000s 0s; /* never lets the UA tint kick in */
+  font: inherit; font-size: 15px;
+}
+.shop .s-input:-webkit-autofill, .shop .s-input:autofill { -webkit-box-shadow: 0 0 0 1000px var(--s-card) inset, var(--s-shadow); }
+.s-loc-sheet.details .s-input:-webkit-autofill { -webkit-box-shadow: 0 0 0 1000px var(--s-fill) inset; }
+.shop .s-phone input:-webkit-autofill { -webkit-box-shadow: 0 0 0 1000px var(--s-card) inset; }
+.shop ::selection { background: var(--s-acc-soft); color: var(--s-ink); }
 .s-phone { display: flex; align-items: center; gap: 10px; cursor: text; }
 .s-phone b { font-weight: 400; color: var(--s-ink); padding-right: 10px; border-right: 1px solid var(--s-line); line-height: 22px; }
 .s-phone input { flex: 1; min-width: 0; height: 100%; border: 0; outline: 0; background: none; font: inherit; font-size: 15px; color: var(--s-ink); letter-spacing: .02em; }
@@ -459,8 +469,8 @@ textarea.s-input { height: auto; min-height: 80px; padding: 14px 16px; resize: v
 .s-hero .leaf.b { transform: rotate(130deg); }
 
 /* real map (Leaflet): OSM tiles toned down to the design's grey (inverted in dark mode) */
-.lm-tiles.light { filter: grayscale(1) brightness(1.04) contrast(.92); }
-.lm-tiles.dark { filter: grayscale(1) invert(1) brightness(.78) contrast(.95); }
+.lm-tiles.light { filter: saturate(1.05); }
+.lm-tiles.dark { filter: invert(1) hue-rotate(180deg) brightness(.82) contrast(.92) saturate(.85); }
 .s-map .lm { position: absolute; inset: 0; background: var(--s-map); font-family: inherit; }
 .s-map .leaflet-control-attribution { margin-bottom: 64px !important; font-size: 9px; background: color-mix(in srgb, var(--s-card) 75%, transparent); color: var(--s-muted); border-radius: 6px 0 0 6px; }
 .s-map .leaflet-control-attribution a { color: var(--s-muted); }
@@ -490,6 +500,18 @@ textarea.s-input { height: auto; min-height: 80px; padding: 14px 16px; resize: v
 @media (prefers-reduced-motion: reduce) { .s-stages li.now .ic { animation: none; } }
 
 /* centred pop-up (table order: location check + payment) */
+.s-confirm-wrap { display: grid; place-items: center; padding: 24px; z-index: 300; backdrop-filter: blur(3px); }
+.s-confirm { width: 100%; max-width: 340px; padding: 26px 22px 20px; border-radius: 24px; background: var(--s-card); color: var(--s-ink); text-align: center; box-shadow: var(--s-shadow-lg), 0 0 0 1px var(--s-line); animation: s-pop .2s ease-out; }
+.s-confirm .ic { width: 56px; height: 56px; margin: 0 auto 14px; border-radius: 50%; display: grid; place-items: center; background: color-mix(in srgb, var(--s-danger) 14%, transparent); color: var(--s-danger); }
+.s-confirm .ic svg { width: 26px; height: 26px; stroke-width: 1.8; }
+.s-confirm h3 { margin: 0; font-size: 18px; font-weight: 600; letter-spacing: -.01em; }
+.s-confirm p { margin: 8px 0 0; font-size: 14px; line-height: 1.5; color: var(--s-ink-2); }
+.s-confirm .acts { display: flex; gap: 10px; margin-top: 22px; }
+.s-confirm .acts .s-btn { flex: 1; height: 48px; font-size: 15px; padding: 0 12px; }
+.s-confirm-wrap.shop { min-height: 0; background: rgba(0,0,0,.4); }
+.s-confirm.loc .ic { background: var(--s-acc-soft); color: var(--s-acc); }
+.s-btn.danger { background: var(--s-danger); color: #fff; } .s-btn.danger:hover:not(:disabled) { background: color-mix(in srgb, var(--s-danger) 88%, #000); }
+@keyframes s-pop { from { transform: scale(.92) translateY(8px); opacity: 0; } }
 .s-scrim { position: fixed; inset: 0; z-index: 200; background: rgba(0,0,0,.4); animation: s-fade .18s; }
 @keyframes s-fade { from { opacity: 0; } }
 .s-dlg { position: fixed; z-index: 201; left: 50%; top: 50%; transform: translate(-50%, -50%); width: calc(100% - 32px); max-width: 420px; max-height: calc(100vh - 40px); overflow-y: auto;
@@ -518,13 +540,15 @@ textarea.s-input { height: auto; min-height: 80px; padding: 14px 16px; resize: v
 .s-qa.open button { width: 26px; height: 26px; border: 0; border-radius: 50%; background: rgba(255,255,255,.2); color: inherit; display: grid; place-items: center; }
 .s-qa.open button:disabled { opacity: .4; }
 .s-qa.open span { min-width: 18px; text-align: center; }
+.s-qa.compact, .s-qa.open { background: var(--s-card); color: #F28500; font-weight: 800; box-shadow: inset 0 0 0 1.5px #F28500; }
+.s-qa.open button { background: rgba(242,133,0,.16); }
 .s-qa:disabled { opacity: .45; }
 .s-gate-loc { flex-wrap: wrap; } .s-gate-loc .s-btn { flex: 1 0 100%; }
 
 /* delivery location (map first, then address details) */
 .s-loc { position: fixed; inset: 0; z-index: 150; display: flex; flex-direction: column; max-width: 480px; margin: 0 auto; background: var(--s-bg); animation: s-fade .18s; }
 .s-loc-map { position: relative; flex: 1; min-height: 240px; z-index: 0; isolation: isolate; transition: flex .25s ease; }
-.s-loc-map.small { flex: 0 0 200px; }
+.s-loc-map.small { flex: 0 0 clamp(110px, 20vh, 170px); min-height: 0; }
 .s-loc-map .lm { position: absolute; inset: 0; background: var(--s-map); }
 .s-loc-pin { position: absolute; left: 50%; top: 50%; z-index: 500; transform: translate(-50%, -100%); color: var(--s-acc); pointer-events: none; transition: transform .15s ease; }
 .s-loc-pin svg { width: 44px; height: 44px; fill: var(--s-acc); stroke: #fff; stroke-width: 1.4; filter: drop-shadow(0 6px 8px rgba(0,0,0,.25)); }
@@ -533,12 +557,23 @@ textarea.s-input { height: auto; min-height: 80px; padding: 14px 16px; resize: v
 .s-loc-back, .s-loc-me { position: absolute; z-index: 600; }
 .s-loc-back { top: 16px; left: 16px; } .s-loc-me { right: 16px; bottom: 44px; }
 .s-loc-map .leaflet-control-attribution { font-size: 9px; }
-.s-loc-sheet { position: relative; z-index: 1; margin-top: -24px; padding: 22px 18px calc(18px + env(safe-area-inset-bottom)); border-radius: 26px 26px 0 0; background: var(--s-card); box-shadow: 0 -10px 30px rgba(0,0,0,.08); display: flex; flex-direction: column; gap: 14px; max-height: 70vh; overflow-y: auto; }
+.s-loc-sheet { position: relative; z-index: 1; margin-top: -24px; border-radius: 26px 26px 0 0; background: var(--s-card); box-shadow: 0 -10px 30px rgba(0,0,0,.08); display: flex; flex-direction: column; min-height: 0; flex: 0 1 auto; }
+.s-loc-bd { padding: 20px 18px 6px; display: flex; flex-direction: column; gap: 12px; overflow-y: auto; min-height: 0; }
+.s-loc-ft { flex: none; padding: 10px 18px calc(14px + env(safe-area-inset-bottom)); background: var(--s-card); }
+.s-loc-sheet.details .s-field { gap: 5px; }
+.s-loc-sheet.details .s-input { height: 46px; font-size: 14.5px; background: var(--s-fill); box-shadow: none; }
+.s-loc-sheet.details .s-input:focus { box-shadow: inset 0 0 0 1.5px var(--s-acc); }
 .s-loc-sheet h2 { font-size: 19px; font-weight: 500; }
+.s-prev { display: flex; align-items: center; gap: 12px; width: 100%; padding: 11px 12px; border: 0; border-radius: 16px; background: var(--s-acc-soft); text-align: left; color: var(--s-ink); }
+.s-prev .ic { width: 38px; height: 38px; flex: none; border-radius: 50%; display: grid; place-items: center; background: var(--s-card); color: var(--s-acc); }
+.s-prev .ic svg { width: 19px; height: 19px; }
+.s-prev .tx { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 1px; }
+.s-prev .tx small { font-size: 12px; color: var(--s-ink-2); } .s-prev .tx b { font-size: 14.5px; font-weight: 500; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.s-prev .go { flex: none; padding: 7px 13px; border-radius: 999px; background: var(--s-acc); color: var(--s-acc-ink); font-size: 13px; font-weight: 500; }
 .s-loc-line { display: flex; align-items: flex-start; gap: 10px; padding: 14px; border-radius: 16px; background: var(--s-fill); font-size: 15px; min-height: 52px; }
 .s-loc-line svg { width: 20px; height: 20px; flex: none; color: var(--s-acc); margin-top: 1px; }
 .s-loc-dim { color: var(--s-muted); }
-.s-loc-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
+.s-loc-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
 /* address card on checkout */
 .s-addr { display: flex; align-items: center; gap: 12px; padding: 14px; border-radius: 16px; background: var(--s-card); box-shadow: var(--s-shadow); border: 0; text-align: left; width: 100%; color: var(--s-ink); }
 .s-addr .ic { width: 42px; height: 42px; flex: none; border-radius: 50%; display: grid; place-items: center; background: var(--s-acc-soft); color: var(--s-acc); } .s-addr .ic svg { width: 20px; height: 20px; }

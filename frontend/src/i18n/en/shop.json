@@ -1,4 +1,10 @@
 {
+  "confirm": {
+    "keep": "Keep it",
+    "clearYes": "Remove all",
+    "cancelYes": "Cancel order",
+    "clearText": "This can't be undone."
+  },
   "common": {
     "retry": "Try again"
   },
@@ -225,7 +231,11 @@
     "denied": "Location access is blocked. Allow it in the browser settings, or type the address.",
     "unsupported": "This browser cannot share your location here. Please type the address.",
     "unavailable": "Could not find your location. Please try again or type the address.",
-    "lookupFailed": "Location found, but not the street name. Please add it."
+    "lookupFailed": "Location found, but not the street name. Please add it.",
+    "primerTitle": "Share your location?",
+    "primerText": "We use it only to pin where to deliver and to check you're at the cafe. Your browser will ask once more to confirm.",
+    "primerLater": "Not now",
+    "primerAllow": "Allow"
   },
   "promo": {
     "placeholder": "Promo code",
@@ -279,6 +289,9 @@
     "entranceShort": "entrance {{v}}",
     "floorShort": "floor {{v}}",
     "intercomShort": "intercom {{v}}",
-    "needed": "Choose where to deliver."
+    "needed": "Choose where to deliver.",
+    "rough": "Only a rough location was found (network based). Drag the map to your exact spot.",
+    "previous": "Previous address",
+    "usePrevious": "Use"
   }
 }
