@@ -26,7 +26,9 @@ ORDER_SQL = """
 SELECT o.order_id AS id, o.table_no, o.session_id, o.channel, o.status, o.created_at, o.accepted_at, o.ready_at, o.served_at,
        o.note, o.customer_name, o.customer_phone, o.delivery_address, o.pickup_at, o.delivery_fee,
        o.discount, (SELECT code FROM promo_codes p WHERE p.promo_id = o.promo_id) AS promo_code,
-       o.paid, o.paid_at, o.payment_method, o.user_id,
+       o.paid, o.paid_at, o.payment_method, o.user_id, o.courier_id,
+       (SELECT u.name FROM users u WHERE u.user_id = o.courier_id) AS courier_name,
+       (SELECT u.phone FROM users u WHERE u.user_id = o.courier_id) AS courier_phone,
        COALESCE((SELECT SUM(qty * unit_price) FROM order_items WHERE order_id = o.order_id), 0) - o.discount + o.delivery_fee AS total
 FROM orders o
 """

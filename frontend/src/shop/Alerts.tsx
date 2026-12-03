@@ -7,7 +7,7 @@ import { useToast } from '../components/ui'
 import { getToken } from '../lib/orderTokens'
 import { ago } from '../lib/format'
 import { t } from '../i18n'
-import { Empty, Head, noteStamp, readSeen, useNow } from './kit'
+import { Empty, Head, noteStamp, readSeen, useConfirm, useNow } from './kit'
 import { Bell, Bike, ChefHat, CircleCheck, CircleX, ConciergeBell, CookingPot, ReceiptText } from 'lucide-react'
 import type { LucideIcon } from 'lucide-react'
 
@@ -26,8 +26,9 @@ export function Alerts({ orders, loading, cafe, trackBase, onBack, onSeen }: { o
   const [seen] = useState(readSeen)
   const [busy, setBusy] = useState<number | null>(null)
   useEffect(() => { if (orders.length) onSeen() }, [orders, onSeen])
-  const cancel = async (o: Order) => {
-    if (!window.confirm(t('shop:alerts.cancelConfirm', { id: o.id }))) return
+  const [ask, dialog] = useConfirm()
+  const cancel = (o: Order) => ask({ title: t('shop:alerts.cancelConfirm', { id: o.id }), yes: t('shop:confirm.cancelYes'), no: t('shop:confirm.keep') }, () => void doCancel(o))
+  const doCancel = async (o: Order) => {
     setBusy(o.id)
     try { await Public.cancel(o.id, getToken(o.id)); await qc.invalidateQueries({ queryKey: ['order', o.id] }); toast(t('shop:alerts.cancelledToast', { id: o.id })) }
     catch (e) { toast((e as Error).message, 'error') } finally { setBusy(null) }
@@ -36,6 +37,7 @@ export function Alerts({ orders, loading, cafe, trackBase, onBack, onSeen }: { o
 
   return (
     <>
+      {dialog}
       <Head title={t('shop:alerts.title')} onBack={onBack} />
       {loading && !orders.length && <div className="s-notes">{[0, 1].map(i => <div key={i} className="s-skel" style={{ height: 96 }} />)}</div>}
       {!loading && !orders.length && <Empty art={<Bell />} title={t('shop:alerts.emptyTitle')} text={t('shop:alerts.emptyText')} />}
@@ -49,7 +51,7 @@ export function Alerts({ orders, loading, cafe, trackBase, onBack, onSeen }: { o
                 <time dateTime={stampTime(o) ?? undefined}>{ago(stampTime(o), now)}</time>
               </div>
               <div className="acts">
-                {o.status === 'pending' && <button type="button" className="s-btn xs outline" disabled={busy === o.id} onClick={() => void cancel(o)}>{t('shop:alerts.cancel')}</button>}
+                {o.status === 'pending' && <button type="button" className="s-btn xs outline" disabled={busy === o.id} onClick={() => cancel(o)}>{t('shop:alerts.cancel')}</button>}
                 <button type="button" className="s-btn xs" onClick={() => nav(`${trackBase}/track/${o.id}`)}>{t('shop:alerts.view')}</button>
               </div>
             </div>

@@ -11,6 +11,7 @@ export const setSessionHint = (on: boolean) => { try { if (on) localStorage.setI
 
 export const Auth = {
   login: (email: string, password: string) => api.post<{ user: T.User }>('/auth/login', { email, password }).then(r => { setSessionHint(true); return r }),
+  registerCourier: (b: { name: string; phone: string; email: string; password: string }) => api.post<{ status: 'pending' }>('/auth/register-courier', { ...b, locale: currentLang() }),
   register: (name: string, email: string, password: string) => api.post<{ user: T.User }>('/auth/register', { name, email, password, locale: currentLang() }).then(r => { setSessionHint(true); return r }),
   logout: () => api.post<unknown>('/auth/logout').finally(() => setSessionHint(false)),
   setLocale: (locale: string) => api.put<{ user: T.User }>('/auth/locale', { locale }),
@@ -31,8 +32,46 @@ export const Public = {
   payMock: (id: number, token: string) => api.post<unknown>(`/orders/${id}/pay_mock`, {}, { token }),
   checkPromo: (b: { code: string; channel: T.Channel; items: { menu_id: number; qty: number }[] }) => api.post<T.PromoCheck>('/promo/check', b),
 }
+/** Order chat. The guest passes the order token; staff (kitchen / manager) are recognised by their login cookie. */
+export const Chat = {
+  list: (id: number, token?: string) => api.get<T.ChatThread>(`/orders/${id}/messages`, { token }),
+  unread: (id: number, token?: string) => api.get<{ unread: number }>(`/orders/${id}/messages/unread`, { token }),
+  send: (id: number, body: string, token?: string) => api.post<T.ChatMessage>(`/orders/${id}/messages`, { body }, { token }),
+  staffUnread: () => api.get<Record<string, number>>('/chats/unread'),
+}
+/** Guest complaints about an order (order token). */
+export const Complaints = {
+  mine: (id: number, token?: string) => api.get<T.Complaint[]>(`/orders/${id}/complaints`, { token }),
+  file: (id: number, b: { category: T.ComplaintCategory; body: string }, token?: string) => api.post<T.Complaint>(`/orders/${id}/complaints`, b, { token }),
+}
+/** Owner-only: complaints inbox + archive of order chats. */
+export const Interactions = {
+  summary: () => api.get<T.InteractionsSummary>('/admin/interactions/summary'),
+  complaints: (q: { status?: string; q?: string; sort?: 'asc' | 'desc'; limit?: number; offset?: number }) => api.get<T.Paged<T.ComplaintRow>>('/admin/interactions/complaints', q),
+  complaint: (id: number) => api.get<T.ComplaintDetail>(`/admin/interactions/complaints/${id}`),
+  update: (id: number, b: { status?: T.ComplaintStatus; admin_note?: string }) => api.patch<T.Complaint>(`/admin/interactions/complaints/${id}`, b),
+  chats: (q: { q?: string; sort?: 'asc' | 'desc'; limit?: number; offset?: number }) => api.get<T.Paged<T.ChatListItem>>('/admin/interactions/chats', q),
+  chat: (orderId: number) => api.get<T.ChatArchive>(`/admin/interactions/chats/${orderId}`),
+}
+/** Courier app: the courier's own board and the delivery steps. */
+export const Courier = {
+  board: () => api.get<T.CourierBoard>('/courier/orders'),
+  claim: (id: number) => api.post<unknown>(`/courier/orders/${id}/claim`),
+  release: (id: number) => api.post<unknown>(`/courier/orders/${id}/release`),
+  pickup: (id: number) => api.post<unknown>(`/courier/orders/${id}/pickup`),
+  deliver: (id: number) => api.post<unknown>(`/courier/orders/${id}/deliver`),
+  setPhone: (phone: string) => api.put<{ phone: string }>('/courier/me', { phone }),
+}
+/** Owner-only: staff accounts (chefs, couriers, managers). */
+export const Staff = {
+  list: (q: { role?: string; status?: string; q?: string }) => api.get<T.StaffList>('/admin/staff', q),
+  pending: () => api.get<{ pending: number }>('/admin/staff/pending'),
+  create: (b: { name: string; email: string; phone?: string; role: T.StaffRole; password: string }) => api.post<T.StaffMember>('/admin/staff', b),
+  update: (id: number, b: { name?: string; phone?: string; role?: T.StaffRole; status?: T.StaffStatus; password?: string }) => api.patch<T.StaffMember>(`/admin/staff/${id}`, b),
+}
 export const Kitchen = {
   queue: () => api.get<T.KitchenQueue>('/kitchen/queue'),
+  stock: () => api.get<T.KitchenStock>('/kitchen/stock'),
   act: (id: number, action: 'accept' | 'start' | 'ready' | 'dispatch' | 'served' | 'cancel') =>
     api.post<unknown>(`/kitchen/orders/${id}/${action}`),
 }
@@ -88,6 +127,7 @@ export const Admin = {
 export const Reports = {
   summary: (date?: string, until_now?: boolean) => api.get<T.Summary>('/reports/summary', { date, until_now }),
   daily: (from: string, to: string) => api.get<T.DailySale[]>('/reports/daily_sales', { from, to }),
+  hourly: (date: string) => api.get<T.HourlySales>('/reports/hourly_sales', { date }),
   lowStock: () => api.get<T.Ingredient[]>('/reports/low_stock'),
   margins: (days: number) => api.get<T.Margins>('/reports/margins', { days }),
   waste: (days: number) => api.get<T.WasteReport>('/reports/waste', { days }),

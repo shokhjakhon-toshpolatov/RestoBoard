@@ -34,7 +34,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   return <Ctx.Provider value={value}>{children}</Ctx.Provider>
 }
 
-export function homeFor(role: Role): string { return role === 'manager' ? '/manage' : role === 'kitchen' ? '/kitchen' : '/online/account' }
+export function homeFor(role: Role): string { return role === 'manager' ? '/manage' : role === 'kitchen' ? '/kitchen' : role === 'courier' ? '/courier' : '/online/account' }
 
 export function RequireRole({ roles, children }: { roles: Role[]; children: ReactNode }) {
   const { user, loading } = useAuth()

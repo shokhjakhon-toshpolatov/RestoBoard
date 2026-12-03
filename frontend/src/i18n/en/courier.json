@@ -1,0 +1,77 @@
+{
+  "title": "Courier",
+  "signOut": "Sign out",
+  "register": {
+    "link": "Courier? Apply to deliver",
+    "title": "Become a courier",
+    "intro": "Enter your details. The manager reviews every application before you can sign in.",
+    "name": "Full name",
+    "phone": "Phone number",
+    "phoneHint": "Guests and the restaurant will call this number.",
+    "email": "Email",
+    "password": "Password",
+    "submit": "Send application",
+    "busy": "Sending…",
+    "doneTitle": "Application sent",
+    "doneText": "The manager will review it. You can sign in once your account is approved.",
+    "toLogin": "Back to sign in",
+    "haveAccount": "Already approved? Sign in",
+    "badPhone": "Enter a valid phone number, for example +998 90 123 45 67."
+  },
+  "tabs": {
+    "available": "Available",
+    "mine": "My deliveries",
+    "history": "History"
+  },
+  "stats": {
+    "today": "Today",
+    "total": "Delivered",
+    "active": "In progress"
+  },
+  "available": {
+    "empty": "No deliveries are waiting",
+    "hint": "New orders appear here as soon as the kitchen has them ready."
+  },
+  "mine": {
+    "empty": "You have no active deliveries",
+    "hint": "Take one from the Available tab."
+  },
+  "history": {
+    "empty": "Nothing delivered yet",
+    "hint": "Your last 30 deliveries will show up here."
+  },
+  "card": {
+    "done": "Delivered",
+    "onTheWay": "On the way",
+    "waiting": "Pick up at the restaurant",
+    "readyAt": "Ready {{time}}",
+    "items": "Items: {{n}}",
+    "paid": "Already paid",
+    "collect": "Collect {{amount}} in cash",
+    "take": "Take this delivery",
+    "chat": "Message",
+    "call": "Call",
+    "giveBack": "Give back",
+    "pickup": "Picked up",
+    "deliver": "Delivered",
+    "map": "Open map",
+    "copyAddr": "Copy address",
+    "copied": "Address copied",
+    "note": "Guest note"
+  },
+  "toast": {
+    "claim": "Delivery taken. Pick it up at the restaurant.",
+    "release": "Delivery given back.",
+    "pickup": "Marked as picked up. Drive safe!",
+    "deliver": "Delivered. Well done!"
+  },
+  "confirm": {
+    "giveBackTitle": "Give this delivery back?",
+    "giveBackText": "Another courier will be able to take it.",
+    "keep": "Keep it",
+    "deliverTitle": "Hand over the order?",
+    "deliverPaid": "The order is already paid. Confirm the guest has received it.",
+    "deliverCash": "Collect {{amount}} in cash, then confirm the guest has received the order.",
+    "notYet": "Not yet"
+  }
+}

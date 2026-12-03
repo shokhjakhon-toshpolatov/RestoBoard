@@ -1,7 +1,7 @@
 import { useState } from 'react'
 import { Link } from 'react-router-dom'
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
-import { Receipt } from 'lucide-react'
+import { Bike, Receipt } from 'lucide-react'
 import { Admin } from '../../api'
 import type { Order } from '../../api'
 import { Button, Select, DataTable, Drawer, Pill, SegmentedControl, statusTone, useToast } from '../../components/ui'
@@ -47,6 +47,7 @@ export default function Orders() {
           <div className="row"><Pill tone={statusTone(open.status)}>{statusLabel(open.status)}</Pill><span className="muted">{where(open)}</span></div>
           {open.customer_name && <p><b>{open.customer_name}</b>{open.customer_phone ? `, ${open.customer_phone}` : ''}</p>}
           {open.delivery_address && <p className="muted">{open.delivery_address}</p>}
+          {open.courier && <p className="row"><Bike style={{ width: 16, height: 16 }} /><span>{t('ops:orders.courier')}: <b>{open.courier.name}</b>, {open.courier.phone}</span></p>}
           <div className="receipt">
             {open.items.map((l, i) => <div key={i}><span>{l.qty} × {l.name}</span><span>{money(l.qty * l.unit_price)}</span></div>)}
             {!!open.delivery_fee && <div><span>{t('ops:orders.delivery')}</span><span>{money(open.delivery_fee)}</span></div>}

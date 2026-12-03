@@ -264,11 +264,12 @@ def test_delivery_lifecycle_dispatch_and_payment(anon, kitchen, manager):
     oid, tok = o["order_id"], o["guest_token"]
     for step in ("accept", "start", "ready"):
         assert kitchen.post(f"/api/kitchen/orders/{oid}/{step}").status_code == 200
-    assert kitchen.post(f"/api/kitchen/orders/{oid}/dispatch").json()["status"] == "out_for_delivery"
+    assert kitchen.post(f"/api/kitchen/orders/{oid}/dispatch").status_code == 403           # chefs prepare; couriers (test_staff.py) or the manager hand over
+    assert manager.post(f"/api/kitchen/orders/{oid}/dispatch").json()["status"] == "out_for_delivery"
     assert kitchen.get("/api/kitchen/queue").json()["ready"][0]["status"] == "out_for_delivery"
     r = anon.post(f"/api/orders/{oid}/pay_mock", params={"token": tok})
     assert r.status_code == 200 and r.json()["paid"] and r.json()["payment_method"] == "online_mock"
-    assert kitchen.post(f"/api/kitchen/orders/{oid}/served").json()["status"] == "served"
+    assert manager.post(f"/api/kitchen/orders/{oid}/served").json()["status"] == "served"
     s = manager.get("/api/reports/summary").json()
     assert s["revenue"] == 60000 and s["by_channel"][0]["channel"] == "delivery"      # fee counts as revenue
 
@@ -386,6 +387,31 @@ def test_reports_on_empty_database(manager):
     assert manager.get("/api/reports/low_stock").json() == []
     assert manager.get("/api/reports/expiring").json() == []
     assert manager.get("/api/reports/daily_sales", params={"from": "2026-02-01", "to": "2026-01-01"}).status_code == 422
+
+
+def test_hourly_sales_and_average_per_hour(anon, kitchen, manager):
+    _, burger = burger_setup(grams=5000)
+    ids = []
+    for _ in range(3):
+        oid = place(anon, burger, qty=2)["order_id"]                            # 100 000 each
+        for step in ("accept", "start", "ready", "served"):
+            assert kitchen.post(f"/api/kitchen/orders/{oid}/{step}").status_code == 200
+        assert manager.post(f"/api/admin/orders/{oid}/pay", json={"method": "cash"}).status_code == 200
+        ids.append(oid)
+    # one sale on the day at 13:30, the other two on earlier days at 13:10 and 19:20 (Tashkent time)
+    with db.tx() as conn:
+        for oid, ts in zip(ids, ("2026-03-10 13:30", "2026-03-09 13:10", "2026-03-07 19:20")):
+            conn.execute("UPDATE orders SET served_at = %s::timestamp AT TIME ZONE 'Asia/Tashkent' WHERE order_id = %s", (ts, oid))
+    r = manager.get("/api/reports/hourly_sales", params={"date": "2026-03-10"}).json()
+    h = {x["hour"]: x for x in r["hours"]}
+    assert r["date"] == "2026-03-10" and len(r["hours"]) == 24 and r["avg_days"] == 2    # 2 earlier days had sales
+    assert (h[13]["revenue"], h[13]["orders"], h[13]["avg_revenue"]) == (100000, 1, 50000)
+    assert (h[19]["revenue"], h[19]["avg_revenue"]) == (0, 50000)
+    assert sum(x["revenue"] for x in r["hours"]) == 100000
+    assert manager.get("/api/reports/hourly_sales", params={"date": "2026-03-10", "avg_days": 1}).json()["avg_days"] == 1
+    empty = manager.get("/api/reports/hourly_sales", params={"date": "2025-01-01"}).json()
+    assert empty["avg_days"] == 0 and all(x["revenue"] == 0 and x["avg_revenue"] == 0 for x in empty["hours"])
+    assert anon.get("/api/reports/hourly_sales").status_code in (401, 403)
 
 
 def test_unknown_api_path_is_json_404_and_spa_fallback(anon):

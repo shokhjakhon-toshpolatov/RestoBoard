@@ -4,11 +4,15 @@ import Home from './pages/Home'
 import Landing from './pages/landing/Landing'
 import Login from './pages/Login'
 import { RequireRole } from './auth'
-import { FinanceHub, InventoryHub, MenuHub, OrdersHub, PurchasingHub, SettingsHub } from './components/shell/Hub'
+import { FinanceHub, InteractionsHub, InventoryHub, MenuHub, OrdersHub, PurchasingHub, SettingsHub } from './components/shell/Hub'
 import { t } from './i18n'
 import PageScrollbar from './components/ui/PageScrollbar'
 
 const Kitchen = lazy(() => import('./pages/Kitchen'))
+const KitchenStock = lazy(() => import('./pages/KitchenStock'))
+const CourierApp = lazy(() => import('./pages/courier/CourierApp'))
+const CourierRegister = lazy(() => import('./pages/courier/Register'))
+const StaffPage = lazy(() => import('./pages/manage/Staff'))
 const OrderPage = lazy(() => import('./pages/order/OrderPage'))
 const Tracker = lazy(() => import('./pages/order/Tracker').then(m => ({ default: m.Tracker })))
 const OnlinePage = lazy(() => import('./pages/online/OnlinePage'))
@@ -41,6 +45,8 @@ const TablesPage = lazy(() => import('./pages/manage/Tables'))
 const Assistant = lazy(() => import('./pages/manage/Assistant'))
 const SettingsPage = lazy(() => import('./pages/manage/Settings'))
 const PromosPage = lazy(() => import('./pages/manage/Promos'))
+const Complaints = lazy(() => import('./pages/manage/Interactions').then(m => ({ default: m.Complaints })))
+const ChatArchive = lazy(() => import('./pages/manage/Interactions').then(m => ({ default: m.ChatArchive })))
 
 export default function App() {
   return (
@@ -66,11 +72,18 @@ export default function App() {
         <Route path="/v1/online/track/:id" element={<Tracker base="/v1/online" />} />
         <Route path="/v1/online/pay/:id" element={<Pay />} />
         <Route path="/kitchen" element={<RequireRole roles={['kitchen', 'manager']}><Kitchen /></RequireRole>} />
+        <Route path="/kitchen/stock" element={<RequireRole roles={['kitchen', 'manager']}><KitchenStock /></RequireRole>} />
+        <Route path="/courier/register" element={<CourierRegister />} />
+        <Route path="/courier" element={<RequireRole roles={['courier']}><CourierApp /></RequireRole>} />
         <Route path="/manage" element={<RequireRole roles={['manager']}><Shell /></RequireRole>}>
           <Route index element={<Overview />} />
           <Route element={<OrdersHub />}>
             <Route path="orders" element={<Orders />} />
             <Route path="sessions" element={<SessionsPage />} />
+          </Route>
+          <Route element={<InteractionsHub />}>
+            <Route path="interactions" element={<Complaints />} />
+            <Route path="interactions/chats" element={<ChatArchive />} />
           </Route>
           <Route element={<MenuHub />}>
             <Route path="menu" element={<MenuPage />} />
@@ -94,6 +107,7 @@ export default function App() {
           </Route>
           <Route path="reports" element={<ReportsPage />} />
           <Route path="assistant" element={<Assistant />} />
+          <Route path="staff" element={<StaffPage />} />
           <Route element={<SettingsHub />}>
             <Route path="settings" element={<SettingsPage />} />
             <Route path="tables" element={<TablesPage />} />

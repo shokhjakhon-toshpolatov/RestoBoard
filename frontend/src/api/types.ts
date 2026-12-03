@@ -1,5 +1,6 @@
-export type Role = 'manager' | 'kitchen' | 'customer'
-export interface User { id: number; name: string; role: Role; locale?: 'uz' | 'ru' | 'en' | null }
+/** kitchen = chef. Managers / owners run the admin panel; couriers only see their own deliveries. */
+export type Role = 'manager' | 'kitchen' | 'courier' | 'customer'
+export interface User { id: number; name: string; role: Role; locale?: 'uz' | 'ru' | 'en' | null; phone?: string | null }
 export type Channel = 'dine_in' | 'pickup' | 'delivery'
 export type OrderStatus = 'pending' | 'accepted' | 'preparing' | 'ready' | 'out_for_delivery' | 'served' | 'cancelled'
 
@@ -40,6 +41,9 @@ export interface Order {
   session_id?: number | null
   bill_requested?: boolean
   waiter_called?: string | null | boolean
+  /** Delivery: who is bringing it (name + the number they registered with); null until a courier takes it. */
+  courier?: { name: string; phone: string } | null
+  courier_name?: string | null
 }
 export interface KitchenTable { table_no: number; session_id: number; bill_requested: boolean; waiter_called: string | boolean | null }
 export interface KitchenQueue { pending: Order[]; queue: Order[]; preparing: Order[]; ready: Order[]; tables?: KitchenTable[] }
@@ -92,6 +96,9 @@ export interface DiningTable { table_no: number; label: string; qr_token: string
 export interface TopDish { name: string; qty: number; revenue: number }
 export interface Summary { date?: string; revenue: number; orders: number; avg_ticket: number; top_dishes: TopDish[]; gross_profit?: number; food_cost_pct?: number | null }
 export interface DailySale { day: string; revenue: number; orders: number }
+export interface HourSale { hour: number; revenue: number; orders: number; avg_revenue: number; avg_orders: number }
+/** Sales per hour on one day; avg_* = average per hour over the avg_days days before it that had sales. */
+export interface HourlySales { date: string; avg_days: number; hours: HourSale[] }
 
 export interface HoursDay { open: string; close: string; closed?: boolean }
 export type OpeningHours = Record<string, HoursDay>
@@ -175,3 +182,32 @@ export interface DiscountReport {
 }
 export interface WasteReport { days: number; since: string; total_value: number; items: { ingredient_id: number; name: string; unit: string; qty: number; value: number }[] }
 export interface Reorder { items: { menu_id: number; qty: number }[]; unavailable: { menu_id: number; name: string }[] }
+
+export interface ChatMessage { id: number; sender: 'customer' | 'staff'; body: string; created_at: string; read: boolean }
+export interface ChatThread { open: boolean; side: 'customer' | 'staff'; channel: Channel; messages: ChatMessage[] }
+
+export type ComplaintCategory = 'not_delivered' | 'wrong_order' | 'missing_items' | 'late' | 'quality' | 'courier' | 'other'
+export type ComplaintStatus = 'open' | 'in_progress' | 'resolved' | 'rejected'
+export interface Complaint { id: number; category: ComplaintCategory; body: string; status: ComplaintStatus; admin_note: string; created_at: string; resolved_at: string | null }
+export interface ComplaintRow extends Complaint { order_id: number; channel: Channel; table_no: number | null; customer_name: string | null; customer_phone: string | null; updated_at: string; chat_messages: number }
+export interface OrderCardLite { id: number; channel: Channel; status: OrderStatus; table_no: number | null; created_at: string; customer_name: string | null; customer_phone: string | null; delivery_address: string | null; total: number; paid: boolean; items: OrderLine[] }
+export interface ComplaintDetail extends Complaint { order_id: number; updated_at: string; order: OrderCardLite; messages: ChatMessage[] }
+export interface ChatListItem { order_id: number; channel: Channel; status: OrderStatus; customer_name: string | null; customer_phone: string | null; messages: number; last_at: string; last_body: string; last_sender: 'customer' | 'staff' }
+export interface ChatArchive { order: OrderCardLite; messages: ChatMessage[]; complaints: Complaint[] }
+export interface Paged<T> { total: number; items: T[] }
+export interface InteractionsSummary { open: number; in_progress: number; complaints: number; chats: number }
+
+export type StaffRole = 'kitchen' | 'courier' | 'manager'
+export type StaffStatus = 'active' | 'pending' | 'blocked'
+export interface StaffMember { id: number; name: string; email: string; phone: string | null; role: StaffRole; status: StaffStatus; delivered: number; active: number }
+export interface StaffList { pending: number; items: StaffMember[] }
+export interface CourierCard {
+  id: number; status: OrderStatus; created_at: string; ready_at: string | null; served_at: string | null; total: number; paid: boolean; delivery_fee: number
+  items: { name: string; qty: number }[]
+  area?: string                                   // before the order is taken: just the neighbourhood
+  customer_name?: string | null; customer_phone?: string | null; address?: string; map_link?: string | null; note?: string; unread?: number   // after
+}
+export interface CourierBoard { me: { name: string; phone: string | null }; stats: { today: number; total: number }; available: CourierCard[]; mine: CourierCard[]; history: CourierCard[] }
+export interface KitchenStockRow { ingredient_id: number; name: string; unit: string; low_level: number; on_hand: number; reserved: number; available: number; expired_qty: number; is_low: boolean }
+export interface ExpiringBatch { batch_id: number; ingredient_id: number; name: string; unit: string; on_hand: number; expires_on: string; expired: boolean }
+export interface KitchenStock { ingredients: KitchenStockRow[]; expiring: ExpiringBatch[] }

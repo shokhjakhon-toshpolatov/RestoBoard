@@ -54,9 +54,12 @@ def _check_access(order: dict, token: str | None, user: dict | None) -> None:
 
 
 def public_view(o: dict) -> dict:
-    return {k: o[k] for k in ("id", "table_no", "channel", "status", "created_at", "accepted_at", "ready_at",
+    v = {k: o[k] for k in ("id", "table_no", "channel", "status", "created_at", "accepted_at", "ready_at",
                               "served_at", "pickup_at", "customer_name", "customer_phone", "delivery_address",
                               "delivery_fee", "discount", "promo_code", "note", "items", "total", "paid", "payment_method", "estimated_ready_at")}
+    # the delivery guest sees who is bringing the order and can call them (name + number the courier registered with)
+    v["courier"] = {"name": o["courier_name"], "phone": o["courier_phone"]} if o.get("courier_id") and o["channel"] == "delivery" else None
+    return v
 
 
 @router.post("/orders", status_code=201)

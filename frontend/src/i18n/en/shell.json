@@ -25,7 +25,12 @@
     "money": "Money",
     "finance": "Finance",
     "setup": "Setup",
-    "channels": "Channels"
+    "channels": "Channels",
+    "interactions": "User interactions",
+    "complaints": "Complaints",
+    "chatArchive": "Chat archive",
+    "staff": "Team",
+    "stockView": "Stock"
   },
   "titles": {
     "dashboard": "Manager Dashboard",

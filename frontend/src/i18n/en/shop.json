@@ -1,4 +1,10 @@
 {
+  "confirm": {
+    "keep": "Keep it",
+    "clearYes": "Remove all",
+    "cancelYes": "Cancel order",
+    "clearText": "This can't be undone."
+  },
   "common": {
     "retry": "Try again"
   },
@@ -197,7 +203,11 @@
     "st_done_pickup": "Picked up",
     "st_done_dine_in": "Served",
     "map": "Map of your order",
-    "destination": "Delivery address"
+    "destination": "Delivery address",
+    "callCourier": "Call the courier",
+    "callGuest": "Call the guest",
+    "yourCourier": "Your courier",
+    "courierSoon": "A courier will take your order as soon as it is ready."
   },
   "checkout": {
     "title": "Checkout",
@@ -225,7 +235,11 @@
     "denied": "Location access is blocked. Allow it in the browser settings, or type the address.",
     "unsupported": "This browser cannot share your location here. Please type the address.",
     "unavailable": "Could not find your location. Please try again or type the address.",
-    "lookupFailed": "Location found, but not the street name. Please add it."
+    "lookupFailed": "Location found, but not the street name. Please add it.",
+    "primerTitle": "Share your location?",
+    "primerText": "We use it only to pin where to deliver and to check you're at the cafe. Your browser will ask once more to confirm.",
+    "primerLater": "Not now",
+    "primerAllow": "Allow"
   },
   "promo": {
     "placeholder": "Promo code",
@@ -279,6 +293,71 @@
     "entranceShort": "entrance {{v}}",
     "floorShort": "floor {{v}}",
     "intercomShort": "intercom {{v}}",
-    "needed": "Choose where to deliver."
+    "needed": "Choose where to deliver.",
+    "rough": "Only a rough location was found (network based). Drag the map to your exact spot.",
+    "previous": "Previous address",
+    "usePrevious": "Use"
+  },
+  "contact": {
+    "desktop": "Texting and calling open your phone's apps. On a computer, copy the number and use your phone.",
+    "close": "Close",
+    "copy": "Copy number",
+    "copied": "Copied",
+    "callNow": "Call now",
+    "textNow": "Send a text"
+  },
+  "chat": {
+    "back": "Back",
+    "courier": "Courier",
+    "restaurant": "Restaurant",
+    "guest": "Guest",
+    "orderNo": "Order #{{id}}",
+    "today": "Today",
+    "yesterday": "Yesterday",
+    "empty": "Say hello to your {{who}}",
+    "emptyStaff": "No messages yet",
+    "emptyHint": "Tell them where to find you or ask about your order.",
+    "placeholder": "Message",
+    "send": "Send",
+    "quick": "Quick replies",
+    "failed": "Couldn't send. Check your connection and try again.",
+    "ended": "This chat is closed because the order is finished.",
+    "q_here": "I'm here",
+    "q_call": "Please call me",
+    "q_door": "Leave it at the door",
+    "q_where": "Where are you?",
+    "q_way": "On my way",
+    "q_outside": "I'm outside",
+    "q_come": "Please come out",
+    "q_cant": "I can't find the address",
+    "privacy_courier": "This chat is only visible to you, the courier and the admin. It closes when your order is finished.",
+    "privacy_restaurant": "This chat is only visible to you, the restaurant and the admin. It closes when your order is finished.",
+    "privacy_staff": "This chat is only visible to you, the guest and the admin. It closes when the order is finished.",
+    "waitingCourier": "No courier has taken your order yet. You can already write: they will see your messages as soon as they pick it up."
+  },
+  "complaint": {
+    "btn": "Report a problem",
+    "title": "Report a problem",
+    "order": "Order #{{id}}",
+    "what": "What went wrong?",
+    "describe": "Details (optional)",
+    "describeReq": "Describe the problem",
+    "ph": "Tell us what happened…",
+    "send": "Send complaint",
+    "thanks": "Thank you. We received your complaint and the owner will review it.",
+    "note": "Your complaint, the order and your chat with the courier are visible to the restaurant owner.",
+    "yours": "Your complaints",
+    "reply": "Reply:",
+    "st_open": "Received",
+    "st_in_progress": "Being reviewed",
+    "st_resolved": "Resolved",
+    "st_rejected": "Closed",
+    "c_not_delivered": "My order didn't arrive",
+    "c_wrong_order": "Wrong order",
+    "c_missing_items": "Something is missing",
+    "c_late": "Very late",
+    "c_quality": "Food quality",
+    "c_courier": "Courier behaviour",
+    "c_else": "Something else"
   }
 }

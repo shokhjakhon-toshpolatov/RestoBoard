@@ -1,0 +1,77 @@
+{
+  "title": "Kuryer",
+  "signOut": "Chiqish",
+  "register": {
+    "link": "Kuryermisiz? Ariza topshiring",
+    "title": "Kuryer bo'ling",
+    "intro": "Ma'lumotlaringizni kiriting. Har bir arizani menejer ko'rib chiqadi, shundan so'ng tizimga kira olasiz.",
+    "name": "Ism va familiya",
+    "phone": "Telefon raqami",
+    "phoneHint": "Mehmonlar va restoran shu raqamga qo'ng'iroq qiladi.",
+    "email": "Elektron pochta",
+    "password": "Parol",
+    "submit": "Ariza yuborish",
+    "busy": "Yuborilmoqda…",
+    "doneTitle": "Ariza yuborildi",
+    "doneText": "Menejer uni ko'rib chiqadi. Hisobingiz tasdiqlangach, tizimga kira olasiz.",
+    "toLogin": "Kirishga qaytish",
+    "haveAccount": "Tasdiqlanganmisiz? Kirish",
+    "badPhone": "To'g'ri telefon raqamini kiriting, masalan +998 90 123 45 67."
+  },
+  "tabs": {
+    "available": "Bo'sh",
+    "mine": "Mening yetkazmalarim",
+    "history": "Tarix"
+  },
+  "stats": {
+    "today": "Bugun",
+    "total": "Yetkazildi",
+    "active": "Jarayonda"
+  },
+  "available": {
+    "empty": "Kutayotgan yetkazma yo'q",
+    "hint": "Oshxona buyurtmani tayyorlashi bilanoq bu yerda ko'rinadi."
+  },
+  "mine": {
+    "empty": "Faol yetkazmalaringiz yo'q",
+    "hint": "«Bo'sh» bo'limidan birini oling."
+  },
+  "history": {
+    "empty": "Hali hech narsa yetkazilmagan",
+    "hint": "Oxirgi 30 ta yetkazmangiz shu yerda ko'rinadi."
+  },
+  "card": {
+    "done": "Yetkazildi",
+    "onTheWay": "Yo'lda",
+    "waiting": "Restorandan oling",
+    "readyAt": "Tayyor: {{time}}",
+    "items": "Mahsulotlar: {{n}}",
+    "paid": "To'langan",
+    "collect": "{{amount}} naqd oling",
+    "take": "Yetkazmani olish",
+    "chat": "Xabar",
+    "call": "Qo'ng'iroq",
+    "giveBack": "Qaytarish",
+    "pickup": "Oldim",
+    "deliver": "Yetkazildi",
+    "map": "Xaritani ochish",
+    "copyAddr": "Manzilni nusxalash",
+    "copied": "Manzil nusxalandi",
+    "note": "Mehmon izohi"
+  },
+  "toast": {
+    "claim": "Yetkazma sizniki. Restorandan oling.",
+    "release": "Yetkazma qaytarildi.",
+    "pickup": "Buyurtma olindi. Yo'lingiz bexatar bo'lsin!",
+    "deliver": "Yetkazildi. Barakalla!"
+  },
+  "confirm": {
+    "giveBackTitle": "Yetkazmani qaytarasizmi?",
+    "giveBackText": "Uni boshqa kuryer olishi mumkin bo'ladi.",
+    "keep": "Qoldirish",
+    "deliverTitle": "Buyurtmani topshirasizmi?",
+    "deliverPaid": "Buyurtma allaqachon to'langan. Mehmon olganini tasdiqlang.",
+    "deliverCash": "{{amount}} naqd oling va mehmon buyurtmani olganini tasdiqlang.",
+    "notYet": "Hali yo'q"
+  }
+}

@@ -1,4 +1,10 @@
 {
+  "confirm": {
+    "keep": "Qoldirish",
+    "clearYes": "Hammasini olib tashlash",
+    "cancelYes": "Buyurtmani bekor qilish",
+    "clearText": "Bu amalni qaytarib bo'lmaydi."
+  },
   "common": {
     "retry": "Qayta urinish"
   },
@@ -197,7 +203,11 @@
     "st_done_pickup": "Olib ketildi",
     "st_done_dine_in": "Tortildi",
     "map": "Buyurtma xaritasi",
-    "destination": "Yetkazish manzili"
+    "destination": "Yetkazish manzili",
+    "callCourier": "Kuryerga qo'ng'iroq qilish",
+    "callGuest": "Mehmonga qo'ng'iroq qilish",
+    "yourCourier": "Sizning kuryeringiz",
+    "courierSoon": "Buyurtma tayyor bo'lishi bilan kuryer uni oladi."
   },
   "checkout": {
     "title": "Rasmiylashtirish",
@@ -225,7 +235,11 @@
     "denied": "Joylashuvga ruxsat berilmagan. Brauzer sozlamalarida ruxsat bering yoki manzilni yozing.",
     "unsupported": "Bu brauzer joylashuvni bera olmaydi. Manzilni yozing.",
     "unavailable": "Joylashuvni aniqlab bo'lmadi. Qayta urinib ko'ring yoki manzilni yozing.",
-    "lookupFailed": "Joylashuv topildi, lekin ko'cha nomi topilmadi. Uni qo'shing."
+    "lookupFailed": "Joylashuv topildi, lekin ko'cha nomi topilmadi. Uni qo'shing.",
+    "primerTitle": "Joylashuvingizni ulashasizmi?",
+    "primerText": "Faqat yetkazib berish manzilini belgilash va kafedaligingizni tekshirish uchun ishlatamiz. Brauzer yana bir bor tasdiq so'raydi.",
+    "primerLater": "Hozir emas",
+    "primerAllow": "Ruxsat berish"
   },
   "promo": {
     "placeholder": "Promokod",
@@ -279,6 +293,71 @@
     "entranceShort": "{{v}}-podyezd",
     "floorShort": "{{v}}-qavat",
     "intercomShort": "domofon {{v}}",
-    "needed": "Qayerga yetkazishni tanlang."
+    "needed": "Qayerga yetkazishni tanlang.",
+    "rough": "Faqat taxminiy joylashuv topildi (tarmoq orqali). Xaritani aniq joyingizga suring.",
+    "previous": "Oldingi manzil",
+    "usePrevious": "Tanlash"
+  },
+  "contact": {
+    "desktop": "Qo'ng'iroq va SMS telefoningiz ilovalarida ochiladi. Kompyuterda raqamni nusxalab, telefondan foydalaning.",
+    "close": "Yopish",
+    "copy": "Raqamni nusxalash",
+    "copied": "Nusxalandi",
+    "callNow": "Qo'ng'iroq qilish",
+    "textNow": "SMS yozish"
+  },
+  "chat": {
+    "back": "Orqaga",
+    "courier": "Kuryer",
+    "restaurant": "Restoran",
+    "guest": "Mehmon",
+    "orderNo": "Buyurtma №{{id}}",
+    "today": "Bugun",
+    "yesterday": "Kecha",
+    "empty": "{{who}} bilan salomlashing",
+    "emptyStaff": "Hozircha xabarlar yo'q",
+    "emptyHint": "Sizni qayerdan topish mumkinligini yozing yoki buyurtma haqida so'rang.",
+    "placeholder": "Xabar",
+    "send": "Yuborish",
+    "quick": "Tezkor javoblar",
+    "failed": "Yuborib bo'lmadi. Ulanishni tekshirib, qayta urinib ko'ring.",
+    "ended": "Buyurtma tugagani uchun bu chat yopildi.",
+    "q_here": "Men yetib keldim",
+    "q_call": "Menga qo'ng'iroq qiling",
+    "q_door": "Eshik oldiga qoldiring",
+    "q_where": "Qayerdasiz?",
+    "q_way": "Yo'ldaman",
+    "q_outside": "Eshik oldidaman",
+    "q_come": "Iltimos, chiqing",
+    "q_cant": "Manzilni topa olmayapman",
+    "privacy_courier": "Bu chat faqat sizga, kuryerga va administratorga ko'rinadi. Buyurtma tugagach yopiladi.",
+    "privacy_restaurant": "Bu chat faqat sizga, restoranga va administratorga ko'rinadi. Buyurtma tugagach yopiladi.",
+    "privacy_staff": "Bu chat faqat sizga, mehmonga va administratorga ko'rinadi. Buyurtma tugagach yopiladi.",
+    "waitingCourier": "Kuryer buyurtmangizni hali olmadi. Hoziroq yozishingiz mumkin: u buyurtmani olishi bilan xabarlaringizni ko'radi."
+  },
+  "complaint": {
+    "btn": "Muammo haqida xabar berish",
+    "title": "Muammo haqida xabar berish",
+    "order": "Buyurtma №{{id}}",
+    "what": "Nima noto'g'ri bo'ldi?",
+    "describe": "Tafsilotlar (ixtiyoriy)",
+    "describeReq": "Muammoni tasvirlang",
+    "ph": "Nima bo'lganini yozing…",
+    "send": "Shikoyat yuborish",
+    "thanks": "Rahmat. Shikoyatingiz qabul qilindi, egasi ko'rib chiqadi.",
+    "note": "Shikoyat, buyurtma va kuryer bilan chatingiz restoran egasiga ko'rinadi.",
+    "yours": "Shikoyatlaringiz",
+    "reply": "Javob:",
+    "st_open": "Qabul qilindi",
+    "st_in_progress": "Ko'rib chiqilmoqda",
+    "st_resolved": "Hal qilindi",
+    "st_rejected": "Yopildi",
+    "c_not_delivered": "Buyurtma yetib kelmadi",
+    "c_wrong_order": "Boshqa taom keltirildi",
+    "c_missing_items": "Nimadir yetishmayapti",
+    "c_late": "Juda kech",
+    "c_quality": "Taom sifati",
+    "c_courier": "Kuryer munosabati",
+    "c_else": "Boshqa"
   }
 }

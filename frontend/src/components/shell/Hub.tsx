@@ -3,7 +3,7 @@ import type { ReactNode } from 'react'
 import { NavLink, Outlet } from 'react-router-dom'
 import { useQuery } from '@tanstack/react-query'
 import { ExternalLink } from 'lucide-react'
-import { Admin, Reports } from '../../api'
+import { Admin, Interactions, Reports } from '../../api'
 import { t, useLang } from '../../i18n'
 
 interface Tab { to: string; label: string; badge?: number }
@@ -34,6 +34,15 @@ export function OrdersHub() {
   return <Hub label={t('shell:nav.orders')} tabs={[
     { to: '/manage/orders', label: t('shell:tabs.allOrders') },
     { to: '/manage/sessions', label: t('shell:nav.sessions'), badge: sess.data?.length },
+  ]} />
+}
+
+export function InteractionsHub() {
+  useLang()
+  const s = useQuery({ queryKey: ['interactions-summary'], queryFn: Interactions.summary, refetchInterval: 15000 })
+  return <Hub label={t('shell:nav.interactions')} tabs={[
+    { to: '/manage/interactions', label: t('shell:nav.complaints'), badge: s.data?.open },
+    { to: '/manage/interactions/chats', label: t('shell:nav.chatArchive') },
   ]} />
 }
 

@@ -4,6 +4,7 @@ from fastapi import APIRouter, Depends
 from fastapi.responses import StreamingResponse
 
 from .. import auth, db, state
+from ..errors import ApiError
 from ..services import orders as osvc
 from ..services import sessions as ssvc
 
@@ -14,7 +15,7 @@ def kitchen_view(o: dict) -> dict:
     return {k: o[k] for k in ("id", "table_no", "channel", "status", "created_at", "accepted_at", "ready_at",
                               "pickup_at", "customer_name", "customer_phone", "delivery_address", "note",
                               "items", "total", "paid", "session_id", "bill_requested", "waiter_called",
-                              "estimated_ready_at")}
+                              "estimated_ready_at", "courier_name")}
 
 
 @router.get("/queue")
@@ -75,16 +76,24 @@ def ready(order_id: int):
     return _result(order_id)
 
 
+def _delivery_is_for_couriers(conn, order_id: int, user: dict) -> None:
+    """Chefs prepare delivery orders; couriers (or the manager, as an override) hand them over."""
+    if user["role"] != "manager" and osvc.get_order(conn, order_id)["channel"] == "delivery":
+        raise ApiError(403, "delivery_by_courier", "Delivery orders are handed over by couriers")
+
+
 @router.post("/orders/{order_id}/dispatch")
-def dispatch(order_id: int):
+def dispatch(order_id: int, user: dict = Depends(auth.current_user)):
     with db.tx() as conn:
+        _delivery_is_for_couriers(conn, order_id, user)
         osvc.dispatch(conn, order_id)
     return _result(order_id)
 
 
 @router.post("/orders/{order_id}/served")
-def served(order_id: int):
+def served(order_id: int, user: dict = Depends(auth.current_user)):
     with db.tx() as conn:
+        _delivery_is_for_couriers(conn, order_id, user)
         osvc.served(conn, order_id)
     return _result(order_id)
 
@@ -96,6 +105,18 @@ def cancel(order_id: int):
     with state.lock:
         state.kitchen_queue.remove(order_id)
     return _result(order_id)
+
+
+@router.get("/stock")
+def stock():
+    """Read-only stock for the kitchen: what is on hand / reserved / free per ingredient, and the batches that expire soon."""
+    with db.tx() as conn:
+        ings = conn.execute("SELECT ingredient_id, name, unit, low_level, on_hand, reserved, available, expired_qty, is_low FROM stock_balance "
+                            "ORDER BY is_low DESC, name").fetchall()
+        batches = conn.execute("SELECT b.batch_id, b.ingredient_id, i.name, i.unit, b.on_hand, b.expires_on, b.expired FROM batch_balance b "
+                               "JOIN ingredients i USING (ingredient_id) WHERE b.on_hand > 0 AND b.expires_on <= current_date + 7 "
+                               "ORDER BY b.expires_on, i.name").fetchall()
+    return {"ingredients": ings, "expiring": batches}
 
 
 @router.get("/events")

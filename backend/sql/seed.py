@@ -25,6 +25,7 @@ from psycopg.types.json import Jsonb
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
 from app import auth  # noqa: E402
+import seed_staff  # noqa: E402  (same folder)
 from app.services import orders as osvc  # noqa: E402
 from app.services import finance as fsvc  # noqa: E402
 from app.services import purchasing as psvc  # noqa: E402
@@ -358,6 +359,7 @@ def seed(conn, small: bool) -> dict:
     for n, e, p, r in users:
         cur.execute("INSERT INTO users (name, email, password_hash, role) VALUES (%s,%s,%s,%s)", (n, e, auth.hash_password(p), r))
     customer_id = conn.execute("SELECT user_id FROM users WHERE role='customer'").fetchone()["user_id"]
+    seed_staff.add_staff(conn)                       # chefs, couriers (active / pending / blocked), a second manager
 
     # settings, tables, categories ------------------------------------------------------------
     cur.execute("INSERT INTO cafe_settings (id, name, address, phone, opening_hours, delivery_fee, min_delivery_order, "
@@ -502,6 +504,8 @@ def seed(conn, small: bool) -> dict:
     seed_finance(conn, rng, days)
     conn.commit()
     live = seed_live_orders(conn, rng)
+    conn.commit()
+    seed_staff.assign_couriers(conn)                 # past deliveries get a courier
     conn.commit()
     counts = {t: conn.execute(f"SELECT COUNT(*) AS n FROM {t}").fetchone()["n"]
               for t in ("menu_items", "ingredients", "stock_batches", "orders", "order_items", "stock_movements", "dining_tables")}

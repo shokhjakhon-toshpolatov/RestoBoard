@@ -7,7 +7,7 @@ import type { Cart } from '../components/menu/useCart'
 import { useToast } from '../components/ui'
 import { money } from '../lib/format'
 import { t } from '../i18n'
-import { Empty, Head, Pic, Round, Stepper } from './kit'
+import { Empty, Head, Pic, Round, Stepper, useConfirm } from './kit'
 import { usePromo } from './promo'
 import type { PromoState } from './promo'
 import type { ShopProps } from './ShopApp'
@@ -63,11 +63,13 @@ export function CartView({ scope, cart, fee, service, mode, checkout, cats, item
   const saved = note.trim() === cart.note.trim() && !!cart.note.trim()
   const feeValue = fee?.value ?? 0
   const grand = total - promo.discount + feeValue
-  const clearAll = () => { if (window.confirm(t('shop:cart.clearConfirm'))) cart.clear() }
+  const [ask, dialog] = useConfirm()
+  const clearAll = () => ask({ title: t('shop:cart.clearConfirm'), text: t('shop:confirm.clearText'), yes: t('shop:confirm.clearYes'), no: t('shop:confirm.keep') }, () => cart.clear())
   const catName = (i: MenuItem) => cats.find(c => c.id === i.category_id)?.name ?? ''
 
   return (
     <>
+      {dialog}
       <Head title={t('shop:cart.title')} onBack={onBack}
         right={<Round onClick={clearAll} disabled={!lines.length} aria-label={t('shop:cart.clear')} style={!lines.length ? { opacity: .4 } : undefined}><Trash2 /></Round>} />
 

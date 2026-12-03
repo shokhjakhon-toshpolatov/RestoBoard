@@ -19,7 +19,8 @@
     "last30": "Last 30 days",
     "allTime": "All time",
     "onTab": "This order is on {{table}}'s tab. Take payment for the whole table from Tables.",
-    "goTabs": "Open Tables"
+    "goTabs": "Open Tables",
+    "courier": "Courier"
   },
   "kitchen": {
     "title": "Kitchen",
@@ -70,7 +71,11 @@
     "skipping_other": "Skipping {{n}} older orders",
     "skipBody": "{{code}} has been waiting longer. Start this one anyway?",
     "startAnyway": "Start anyway",
-    "keep": "Keep order"
+    "keep": "Keep order",
+    "cancelHint": "This can't be undone.",
+    "chat": "Chat with guest",
+    "courierIs": "Courier: {{name}}",
+    "waitingCourier": "Waiting for a courier"
   },
   "sessions": {
     "title": "Tables & bills",
@@ -128,5 +133,20 @@
     "deleted": "Table deleted",
     "delTitle": "Delete {{name}}?",
     "delBody": "The table and its QR code will stop working. A table that already has orders can't be deleted."
+  },
+  "stock": {
+    "title": "Stock",
+    "intro": "Read-only view of what you can cook with. The manager manages deliveries and stock.",
+    "expiring": "Expiring within 7 days",
+    "ingredient": "Ingredient",
+    "onHand": "On hand",
+    "expires": "Expires",
+    "expired": "Expired",
+    "free": "Free",
+    "reserved": "Reserved",
+    "low": "Low",
+    "lowCount": "{{n}} low",
+    "hasExpired": "Has expired batch",
+    "empty": "No ingredients yet."
   }
 }

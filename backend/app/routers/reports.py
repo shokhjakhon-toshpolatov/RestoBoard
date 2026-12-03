@@ -107,6 +107,36 @@ def daily_sales(from_: date | None = Query(default=None, alias="from"), to: date
     return out
 
 
+@router.get("/reports/hourly_sales")
+def hourly_sales(date: date_t | None = Query(default=None), avg_days: int = Query(default=28, ge=1, le=365)):
+    """Sales per local hour (0-23) on `date`, plus the average per hour over the `avg_days` days before it.
+    The average divides by the days that had any sales, so closed days and days before opening don't drag it down."""
+    day = date or today()
+    start = day - timedelta(days=avg_days)
+    with db.tx() as conn:
+        rows = conn.execute(
+            "SELECT (o.served_at AT TIME ZONE 'Asia/Tashkent')::date AS day, "
+            "EXTRACT(HOUR FROM o.served_at AT TIME ZONE 'Asia/Tashkent')::int AS hour, "
+            "COUNT(*)::int AS orders, SUM(t.s - o.discount + o.delivery_fee) AS revenue FROM orders o "
+            "JOIN (SELECT order_id, SUM(qty*unit_price) AS s FROM order_items GROUP BY order_id) t USING (order_id) "
+            "WHERE o.status='served' AND o.paid "
+            "AND (o.served_at AT TIME ZONE 'Asia/Tashkent')::date BETWEEN %s AND %s GROUP BY 1, 2", (start, day)).fetchall()
+    cur = {h: [0, 0.0] for h in range(24)}
+    past = {h: [0, 0.0] for h in range(24)}
+    past_days = set()
+    for r in rows:
+        bucket = cur if r["day"] == day else past
+        if r["day"] != day:
+            past_days.add(r["day"])
+        bucket[r["hour"]][0] += r["orders"]
+        bucket[r["hour"]][1] += float(r["revenue"])
+    n = len(past_days)
+    return {"date": day, "avg_days": n, "hours": [
+        {"hour": h, "orders": cur[h][0], "revenue": round(cur[h][1], 2),
+         "avg_orders": round(past[h][0] / n, 2) if n else 0, "avg_revenue": round(past[h][1] / n, 2) if n else 0}
+        for h in range(24)]}
+
+
 @router.get("/reports/low_stock")
 def low_stock():
     with db.tx() as conn:

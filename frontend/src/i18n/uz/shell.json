@@ -25,7 +25,12 @@
     "money": "Pul",
     "finance": "Moliya",
     "setup": "Sozlash",
-    "channels": "Kanallar"
+    "channels": "Kanallar",
+    "interactions": "Mehmonlar murojaati",
+    "complaints": "Shikoyatlar",
+    "chatArchive": "Chat arxivi",
+    "staff": "Jamoa",
+    "stockView": "Ombor"
   },
   "titles": {
     "dashboard": "Boshqaruv paneli",

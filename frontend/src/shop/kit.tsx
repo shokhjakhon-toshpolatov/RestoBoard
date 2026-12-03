@@ -1,8 +1,9 @@
 import { useCallback, useEffect, useState } from 'react'
 import type { ButtonHTMLAttributes, ReactNode } from 'react'
 import { useLocation, useNavigate, useSearchParams } from 'react-router-dom'
+import { createPortal } from 'react-dom'
 import { useQueries, useQuery } from '@tanstack/react-query'
-import { ArrowLeft, Minus, Plus } from 'lucide-react'
+import { ArrowLeft, Check, Copy, MessageSquareText, Minus, Phone, Plus, Trash2 } from 'lucide-react'
 import { Public } from '../api'
 import type { Category, MenuItem, Order } from '../api'
 import { getToken } from '../lib/orderTokens'
@@ -50,6 +51,67 @@ export function Stepper({ qty, max, onChange, name, min = 0 }: { qty: number; ma
       <button type="button" className="s-sq" disabled={qty >= max} onClick={() => onChange(qty + 1)} aria-label={t('shop:a11y.more', { name })}><Plus /></button>
     </div>
   )
+}
+/** Themed replacement for window.confirm: `const [ask, dialog] = useConfirm()`; render `{dialog}` and call `ask({...}, onYes)`. */
+export type ConfirmOpts = { title: string; text?: string; yes: string; no: string; icon?: ReactNode; tone?: 'danger' | 'ok' }
+export function useConfirm(): [(o: ConfirmOpts, onYes: () => void) => void, ReactNode] {
+  const [st, setSt] = useState<{ o: ConfirmOpts; onYes: () => void } | null>(null)
+  const close = () => setSt(null)
+  useEffect(() => {
+    if (!st) return
+    const k = (e: KeyboardEvent) => { if (e.key === 'Escape') setSt(null) }
+    window.addEventListener('keydown', k)
+    return () => window.removeEventListener('keydown', k)
+  }, [st])
+  const node = st && createPortal(
+    <div className="shop s-scrim s-confirm-wrap" onClick={close}>
+      <div className="s-confirm" role="alertdialog" aria-modal="true" aria-label={st.o.title} onClick={e => e.stopPropagation()}>
+        <span className={`ic ${st.o.tone === 'ok' ? 'ok' : ''}`}>{st.o.icon ?? <Trash2 />}</span>
+        <h3>{st.o.title}</h3>
+        {st.o.text && <p>{st.o.text}</p>}
+        <div className="acts">
+          <button type="button" className="s-btn light" onClick={close} autoFocus>{st.o.no}</button>
+          <button type="button" className={`s-btn ${st.o.tone === 'ok' ? 'ok' : 'danger'}`} onClick={() => { const f = st.onYes; close(); f() }}>{st.o.yes}</button>
+        </div>
+      </div>
+    </div>, document.body)
+  return [(o, onYes) => setSt({ o, onYes }), node]
+}
+/** In-app contact card for the restaurant's phone. Desktop browsers answer tel: / sms: links with an ugly "Pick an app" popup, so the number is
+ *  shown and copyable here, and the real Call / Text link is offered only on touch devices (phones), where it opens the dialer directly. */
+type ContactKind = 'call' | 'courier' | 'guest' | 'sms'
+const contactTitle = (k: ContactKind) => t(k === 'courier' ? 'shop:track.callCourier' : k === 'guest' ? 'shop:track.callGuest' : k === 'call' ? 'shop:track.call' : 'shop:track.message')
+export function useContact(): [(kind: ContactKind, phone: string) => void, ReactNode] {
+  const [st, setSt] = useState<{ kind: ContactKind; phone: string } | null>(null)
+  const [copied, setCopied] = useState(false)
+  const close = () => { setSt(null); setCopied(false) }
+  useEffect(() => {
+    if (!st) return
+    const k = (e: KeyboardEvent) => { if (e.key === 'Escape') close() }
+    window.addEventListener('keydown', k)
+    return () => window.removeEventListener('keydown', k)
+  }, [st])
+  const touch = typeof window !== 'undefined' && window.matchMedia?.('(pointer: coarse)').matches
+  const copy = async () => {
+    if (!st) return
+    try { await navigator.clipboard.writeText(st.phone) } catch { /* clipboard blocked: the number is still on screen */ }
+    setCopied(true); setTimeout(() => setCopied(false), 1800)
+  }
+  const node = st && createPortal(
+    <div className="shop s-scrim s-confirm-wrap" onClick={close}>
+      <div className="s-confirm contact" role="dialog" aria-modal="true" aria-label={contactTitle(st.kind)} onClick={e => e.stopPropagation()}>
+        <span className="ic">{st.kind === 'sms' ? <MessageSquareText /> : <Phone />}</span>
+        <h3>{contactTitle(st.kind)}</h3>
+        <p className="num">{st.phone}</p>
+        {!touch && <p>{t('shop:contact.desktop')}</p>}
+        <div className="acts">
+          <button type="button" className="s-btn light" onClick={close}>{t('shop:contact.close')}</button>
+          <button type="button" className={`s-btn ${touch ? 'light' : ''}`} onClick={() => void copy()}>{copied ? <><Check />{t('shop:contact.copied')}</> : <><Copy />{t('shop:contact.copy')}</>}</button>
+        </div>
+        {touch && <a className="s-btn block go" href={`${st.kind === 'sms' ? 'sms' : 'tel'}:${st.phone.replace(/[^\d+]/g, '')}`}>{st.kind === 'sms' ? <MessageSquareText /> : <Phone />}{t(st.kind === 'sms' ? 'shop:contact.textNow' : 'shop:contact.callNow')}</a>}
+      </div>
+    </div>, document.body)
+  return [(kind, phone) => setSt({ kind, phone }), node]
 }
 export function Head({ title, onBack, right, left }: { title: string; onBack?: () => void; right?: ReactNode; left?: boolean }) {
   return (
