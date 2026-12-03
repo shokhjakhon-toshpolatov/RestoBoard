@@ -1,8 +1,8 @@
-import { useState } from 'react'
+import { useEffect, useState } from 'react'
 import type { ReactNode } from 'react'
 import { NavLink, useLocation, useNavigate } from 'react-router-dom'
 import { useQuery } from '@tanstack/react-query'
-import { Bell, Bot, ChefHat, ChevronsUpDown, LayoutDashboard, LogOut, Menu, MessagesSquare, Package, Users, PanelLeft, BarChart3, Receipt, Settings, BookOpen, Store, Truck, Wallet } from 'lucide-react'
+import { Bell, Bot, ChefHat, ChevronsUpDown, LayoutDashboard, LogOut, Menu, MessagesSquare, Package, Users, PanelLeft, X, BarChart3, Receipt, Settings, BookOpen, Store, Truck, Wallet } from 'lucide-react'
 import { Admin, Interactions, Kitchen, Public, Reports, Staff } from '../../api'
 import { useAuth } from '../../auth'
 import { greeting } from '../../lib/format'
@@ -22,6 +22,8 @@ const TITLES: Record<string, string> = {
 }
 
 /** also: other paths that belong to this entry (its hub tabs), so it stays highlighted on them. */
+const DRAWER_MQ = '(max-width: 860px)'   // keep in sync with the @media in styles/app.css
+
 interface Item { to: string; icon: typeof Menu; t: string; end?: boolean; badge?: number; also?: string[] }
 
 export default function AppShell({ children, defaultCollapsed = false, flush = false }: { children: ReactNode; defaultCollapsed?: boolean; flush?: boolean }) {
@@ -31,6 +33,12 @@ export default function AppShell({ children, defaultCollapsed = false, flush = f
   const isManager = user?.role === 'manager'
   const [collapsed, setCollapsed] = useState(() => { try { const v = localStorage.getItem('side-collapsed'); return v === null ? defaultCollapsed : v === '1' } catch { return defaultCollapsed } })
   const [open, setOpen] = useState(false)
+  // phones/tablets: the sidebar is a slide-in drawer, so it is never the narrow icon rail and its button closes it
+  const [drawer, setDrawer] = useState(() => window.matchMedia(DRAWER_MQ).matches)
+  useEffect(() => {
+    const mq = window.matchMedia(DRAWER_MQ); const on = () => { setDrawer(mq.matches); if (!mq.matches) setOpen(false) }
+    mq.addEventListener('change', on); return () => mq.removeEventListener('change', on)
+  }, [])
   const settings = useQuery({ queryKey: ['settings'], queryFn: Public.settings, retry: false })
   const low = useQuery({ queryKey: ['low'], queryFn: Reports.lowStock, enabled: isManager, refetchInterval: 30000 })
   const board = useQuery({ queryKey: ['kitchen'], queryFn: Kitchen.queue, refetchInterval: 5000 })
@@ -68,12 +76,14 @@ export default function AppShell({ children, defaultCollapsed = false, flush = f
   const title = t(`shell:${TITLES[loc.pathname] ?? 'nav.dashboard'}`)
   usePageTitle(title, cafe)
   return (
-    <div className={`app${collapsed ? ' collapsed' : ''}${open ? ' open' : ''}`}>
+    <div className={`app${collapsed && !drawer ? ' collapsed' : ''}${open ? ' open' : ''}`}>
       {open && <div className="overlay" style={{ zIndex: 80 }} onClick={() => setOpen(false)} />}
       <nav className="side" aria-label={t('shell:nav.main')} onClick={() => setOpen(false)}>
         <div className="brand">
           <div className="logo"><Store /></div><b>{cafe}</b>
-          <button className="collapse-btn" onClick={e => { e.stopPropagation(); toggle() }} aria-label={t('shell:nav.collapse')}><PanelLeft /></button>
+          {drawer
+            ? <button className="collapse-btn" onClick={() => setOpen(false)} aria-label={t('common:actions.close')}><X /></button>
+            : <button className="collapse-btn" onClick={e => { e.stopPropagation(); toggle() }} aria-label={t('shell:nav.collapse')}><PanelLeft /></button>}
         </div>
         <div className="nav-groups">
           {sections.map(sec => (
