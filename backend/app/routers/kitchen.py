@@ -5,6 +5,7 @@ from fastapi.responses import StreamingResponse
 
 from .. import auth, db, state
 from ..errors import ApiError
+from ..i18n import localize
 from ..services import orders as osvc
 from ..services import sessions as ssvc
 
@@ -116,6 +117,9 @@ def stock():
         batches = conn.execute("SELECT b.batch_id, b.ingredient_id, i.name, i.unit, b.on_hand, b.expires_on, b.expired FROM batch_balance b "
                                "JOIN ingredients i USING (ingredient_id) WHERE b.on_hand > 0 AND b.expires_on <= current_date + 7 "
                                "ORDER BY b.expires_on, i.name").fetchall()
+        localize(conn, ings, "ingredient", id_key="ingredient_id")           # names in the chef's language
+        localize(conn, batches, "ingredient", id_key="ingredient_id")
+    ings.sort(key=lambda r: (not r["is_low"], r["name"].casefold()))          # low first, then by the translated name
     return {"ingredients": ings, "expiring": batches}
 
 

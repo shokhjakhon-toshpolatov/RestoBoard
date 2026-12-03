@@ -180,3 +180,15 @@ def test_a_demoted_manager_loses_the_admin_panel_at_once(manager):
     assert m2.patch(f"/api/admin/staff/{first}", json={"role": "kitchen"}).status_code == 200
     assert manager.get("/api/admin/staff").status_code == 403                    # the old session keeps working only as a chef now
     assert manager.get("/api/kitchen/queue").status_code == 200
+
+
+def test_chef_stock_names_follow_the_chefs_language(kitchen):
+    from app import db
+
+    from .conftest import add_batch, add_ingredient
+    i = add_ingredient("Chicken", "g", low=100); add_batch(i, 50, days=3)
+    with db.tx() as c:
+        c.execute("INSERT INTO translations (entity, entity_id, lang, field, value) VALUES ('ingredient', %s, 'uz', 'name', 'Tovuq')", (i,))
+    s = kitchen.get("/api/kitchen/stock", headers={"Accept-Language": "uz"}).json()
+    assert s["ingredients"][0]["name"] == "Tovuq" and s["expiring"][0]["name"] == "Tovuq"
+    assert kitchen.get("/api/kitchen/stock", headers={"Accept-Language": "en"}).json()["ingredients"][0]["name"] == "Chicken"
