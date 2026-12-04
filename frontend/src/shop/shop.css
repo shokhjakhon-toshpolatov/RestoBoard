@@ -556,8 +556,8 @@ textarea.s-input { height: auto; min-height: 80px; padding: 14px 16px; resize: v
 .s-loc-map { position: relative; flex: 1; min-height: 240px; z-index: 0; isolation: isolate; transition: flex .25s ease; }
 .s-loc-map.small { flex: 0 0 clamp(110px, 20vh, 170px); min-height: 0; }
 .s-loc-map .lm { position: absolute; inset: 0; background: var(--s-map); }
-.s-loc-pin { position: absolute; left: 50%; top: 50%; z-index: 500; transform: translate(-50%, -100%); color: var(--s-acc); pointer-events: none; transition: transform .15s ease; }
-.s-loc-pin svg { width: 44px; height: 44px; fill: var(--s-acc); stroke: #fff; stroke-width: 1.4; filter: drop-shadow(0 6px 8px rgba(0,0,0,.25)); }
+.s-loc-pin { position: absolute; left: 50%; top: 50%; z-index: 500; transform: translate(-50%, -100%); color: #E5333D; pointer-events: none; transition: transform .15s ease; }
+.s-loc-pin svg { width: 44px; height: 44px; fill: #E5333D; stroke: #fff; stroke-width: 1.4; filter: drop-shadow(0 6px 8px rgba(0,0,0,.25)); }
 .s-loc-pin i { position: absolute; left: 50%; bottom: -3px; width: 8px; height: 4px; margin-left: -4px; border-radius: 50%; background: rgba(0,0,0,.35); }
 .s-loc-pin.up { transform: translate(-50%, calc(-100% - 10px)); }
 .s-loc-back, .s-loc-me { position: absolute; z-index: 600; }
@@ -682,3 +682,10 @@ textarea.s-input { height: auto; min-height: 80px; padding: 14px 16px; resize: v
 @media (prefers-reduced-motion: reduce) { .s-chat-foot .s-send.fly svg, .s-chat-foot .s-send.fly::after { animation: none; } }
 
 .s-chat-note.wait { background: color-mix(in srgb, #F28500 14%, transparent); } .s-chat-note.wait svg { color: #F28500; }
+
+/* tracking map: "centre on me" button and the minutes-left pill (both sit above the sheet that overlaps the map) */
+.s-map .lm-me { position: absolute; right: 16px; bottom: 82px; z-index: 900; color: var(--s-acc); }
+.s-map .lm-me svg { width: 21px; height: 21px; stroke-width: 2; }
+.lm-eta { position: absolute; left: 16px; bottom: 78px; z-index: 900; display: flex; align-items: center; gap: 10px; padding: 8px 16px 8px 12px; border-radius: 999px; background: var(--s-card); color: var(--s-ink); box-shadow: 0 6px 18px rgba(0,0,0,.18); }
+.lm-eta svg { width: 20px; height: 20px; flex: none; color: var(--s-acc); }
+.lm-eta span { display: flex; flex-direction: column; line-height: 1.2; } .lm-eta b { font-size: 15px; font-weight: 600; font-variant-numeric: tabular-nums; } .lm-eta small { font-size: 11px; color: var(--s-muted); }

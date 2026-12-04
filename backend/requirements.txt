@@ -7,5 +7,6 @@ pyjwt>=2.8
 pytest>=8
 httpx>=0.27
 matplotlib>=3.8
-anthropic>=0.50
+fpdf2>=2.8
+openpyxl>=3.1
 python-dotenv>=1.0

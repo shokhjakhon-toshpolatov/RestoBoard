@@ -24,6 +24,8 @@ export interface Order {
   created_at: string
   accepted_at?: string | null
   served_at?: string | null
+  ready_at?: string | null
+  dispatched_at?: string | null
   items: OrderLine[]
   total: number
   paid?: boolean
@@ -110,13 +112,16 @@ export interface CafeSettings {
   latitude?: number | null; longitude?: number | null; dine_in_radius_m?: number; dine_in_prepay?: boolean
 }
 
-export interface AiStatus { enabled: boolean; model: string; source: 'env' | 'app' | null; key_hint: string | null }
+export interface AiStatus { enabled: boolean; model: string }
+/** A report file the assistant created (download from /api/ai/files/{id}). */
+export interface AiFile { id: number; name: string; format: string; size: number }
 export interface AiConversation { id: number; title: string; preview?: string | null; updated_at?: string }
-export interface AiMessage { id: number; role: 'user' | 'assistant'; content: string; created_at?: string }
+export interface AiMessage { id: number; role: 'user' | 'assistant'; content: string; created_at?: string; files?: AiFile[] }
 export interface AiConversationFull { id: number; title: string; messages: AiMessage[] }
 export interface AiStreamHandlers {
   onTool?: (e: { name: string; label: string }) => void
   onDelta?: (text: string) => void
+  onFile?: (f: AiFile) => void
   onDone?: (e: { message_id: number; title: string }) => void
   onError?: (detail: string) => void
 }

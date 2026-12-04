@@ -23,7 +23,7 @@ from . import promos, stock
 TZ = ZoneInfo("Asia/Tashkent")
 
 ORDER_SQL = """
-SELECT o.order_id AS id, o.table_no, o.session_id, o.channel, o.status, o.created_at, o.accepted_at, o.ready_at, o.served_at,
+SELECT o.order_id AS id, o.table_no, o.session_id, o.channel, o.status, o.created_at, o.accepted_at, o.ready_at, o.dispatched_at, o.served_at,
        o.note, o.customer_name, o.customer_phone, o.delivery_address, o.pickup_at, o.delivery_fee,
        o.discount, (SELECT code FROM promo_codes p WHERE p.promo_id = o.promo_id) AS promo_code,
        o.paid, o.paid_at, o.payment_method, o.user_id, o.courier_id,
@@ -264,7 +264,7 @@ def dispatch(conn, order_id: int) -> None:
     _need(row, ("ready",), "dispatch")
     if row["channel"] != "delivery":
         raise ApiError(409, "dispatch_delivery_only", "Only delivery orders can be dispatched")
-    conn.execute("UPDATE orders SET status = 'out_for_delivery' WHERE order_id = %s", (order_id,))
+    conn.execute("UPDATE orders SET status = 'out_for_delivery', dispatched_at = now() WHERE order_id = %s", (order_id,))
 
 
 def served(conn, order_id: int) -> None:

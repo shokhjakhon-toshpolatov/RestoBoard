@@ -77,18 +77,6 @@
   "kpi": {
     "na": "n/a"
   },
-  "ai": {
-    "connectTitle": "Connect Claude",
-    "replaceTitle": "Replace Claude key",
-    "verifying": "Verifying…",
-    "saveConnect": "Save and connect",
-    "explain": "Cafe Assistant uses your own Anthropic API key. It is checked once (this costs nothing), stored on the server and never shown in full again.",
-    "getKey": "Get a key at console.anthropic.com",
-    "apiKey": "API key",
-    "hideKey": "Hide key",
-    "showKey": "Show key",
-    "connected": "Assistant connected"
-  },
   "tabs": {
     "allOrders": "All orders",
     "dishes": "Dishes",

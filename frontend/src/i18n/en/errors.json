@@ -14,10 +14,7 @@
   "invalid_credentials": "Wrong email or password.",
   "email_taken": "An account with this email already exists.",
   "conversation_not_found": "Conversation not found.",
-  "api_key_invalid_format": "That doesn't look like an Anthropic API key. Keys start with sk-ant-.",
-  "api_key_rejected": "Anthropic rejected this key. Check it was copied in full and is still active.",
-  "api_key_unreachable": "Couldn't reach Anthropic to verify the key. Check the connection and try again.",
-  "ai_not_configured": "The assistant is not connected yet. Add an API key first.",
+  "ai_not_configured": "The assistant is unavailable right now.",
   "message_empty": "The message is empty.",
   "invalid_order_token": "This order belongs to another device.",
   "online_payment_not_allowed": "Online payment is only available for pickup and delivery orders.",
@@ -130,5 +127,10 @@
   "courier_needs_phone": "A courier needs a phone number.",
   "cannot_change_self": "You cannot change your own role or block yourself.",
   "last_manager": "There must be at least one active manager.",
-  "staff_not_found": "Staff member not found."
+  "staff_not_found": "Staff member not found.",
+  "ai_key_rejected": "The assistant is unavailable right now.",
+  "ai_no_credits": "The assistant is unavailable right now.",
+  "ai_model_unavailable": "The assistant is unavailable right now.",
+  "ai_rate_limited": "The assistant is busy. Please try again in a moment.",
+  "file_not_found": "File not found."
 }

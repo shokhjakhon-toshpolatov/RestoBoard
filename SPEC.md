@@ -138,9 +138,8 @@ Staff (kitchen or manager):
 - `GET /me/orders` and `GET /orders/{id}` items include `menu_id` (enough for "order again").
 - `POST /orders/{id}/reorder?token=` (guest token or owner/staff login) → `{items:[{menu_id, qty}], unavailable:[{menu_id, name}]}`; `items` is a ready cart containing only currently active dishes with portions left (qty capped to portions available).
 
-## AI key management (migration `003_ai_key.sql`, column `cafe_settings.anthropic_api_key TEXT NULL`)
-Key resolution: env `ANTHROPIC_API_KEY`, else the DB value. All endpoints manager-only; the full key is never returned or logged.
-- `GET /ai/status` -> `{enabled, model, source: "env"|"app"|null, key_hint: "sk-ant-…ab12"|null}`.
-- `PUT /ai/key {api_key}` -> must start with `sk-ant-`; verified with a token-free `models.list(limit=1)` call. 400 `{detail}` if malformed, rejected (401/403) or Anthropic is unreachable. On success stores it and returns the status object.
-- `DELETE /ai/key` -> clears the DB key (an env key is unaffected) and returns the status object.
-- `POST /ai/conversations/{id}/messages` still returns 503 while no key is configured.
+## AI assistant provider and reports (migration `012_ai_openrouter.sql`)
+- Key and model come only from `backend/.env` (`OPENROUTER_API_KEY`, `AI_MODEL` default `qwen/qwen3.8-flash`, `AI_BASE_URL`). No key endpoints; `cafe_settings.anthropic_api_key` is dropped.
+- `GET /ai/status` -> `{enabled, model}`. `GET /ai/files/{id}` -> attachment, manager who created it only.
+- SSE events: `delta`, `tool`, `file {id,name,format,size}`, `done {message_id,title,files}`, `error {code,detail}`.
+- Report tools: `create_standard_report(kind, format, template, date_from, date_to)`, `create_custom_report(title, sections, ...)`. Injection defences: see README.

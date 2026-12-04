@@ -14,10 +14,7 @@
   "invalid_credentials": "Email yoki parol noto'g'ri.",
   "email_taken": "Bu email bilan hisob allaqachon mavjud.",
   "conversation_not_found": "Suhbat topilmadi.",
-  "api_key_invalid_format": "Bu Anthropic API kaliti emasga o'xshaydi. Kalitlar sk-ant- bilan boshlanadi.",
-  "api_key_rejected": "Anthropic bu kalitni qabul qilmadi. U to'liq nusxalanganini va faolligini tekshiring.",
-  "api_key_unreachable": "Kalitni tekshirish uchun Anthropic bilan bog'lanib bo'lmadi. Aloqani tekshirib, qayta urinib ko'ring.",
-  "ai_not_configured": "Yordamchi hali ulanmagan. Avval API kalitini kiriting.",
+  "ai_not_configured": "Yordamchi hozircha mavjud emas.",
   "message_empty": "Xabar bo'sh.",
   "invalid_order_token": "Bu buyurtma boshqa qurilmadan berilgan.",
   "online_payment_not_allowed": "Onlayn to'lov faqat olib ketish va yetkazib berish buyurtmalari uchun mavjud.",
@@ -130,5 +127,10 @@
   "courier_needs_phone": "Kuryerning telefon raqami bo'lishi shart.",
   "cannot_change_self": "O'z lavozimingizni o'zgartira yoki o'zingizni bloklay olmaysiz.",
   "last_manager": "Kamida bitta faol menejer qolishi kerak.",
-  "staff_not_found": "Xodim topilmadi."
+  "staff_not_found": "Xodim topilmadi.",
+  "ai_key_rejected": "Yordamchi hozircha mavjud emas.",
+  "ai_no_credits": "Yordamchi hozircha mavjud emas.",
+  "ai_model_unavailable": "Yordamchi hozircha mavjud emas.",
+  "ai_rate_limited": "Yordamchi band. Birozdan so'ng qayta urinib ko'ring.",
+  "file_not_found": "Fayl topilmadi."
 }

@@ -12,18 +12,15 @@
   "chips": {
     "today": "Show me today's sales",
     "reorder": "What should I reorder?",
-    "soldOut": "Which dishes are sold out?"
+    "soldOut": "Which dishes are sold out?",
+    "report": "Make a sales report PDF"
   },
-  "notConnected": "Claude isn't connected yet. Add an API key to start chatting.",
-  "connect": "Connect",
   "welcome": "Welcome to Cafe Assistant",
   "welcomeSub": "Ask about sales, stock, expiring batches and orders.",
   "thinking": "Thinking…",
   "ask": "Ask anything…",
   "message": "Message",
   "send": "Send",
-  "attach": "Attach",
-  "soon": "Coming soon",
   "counter": "{{n}}/3,000",
   "history": "Chat history",
   "clearAll": "Clear all",
@@ -32,5 +29,16 @@
   "cleared": "Chat history cleared",
   "clearTitle": "Clear chat history?",
   "deleteAll": "Delete all",
-  "clearBody": "This permanently deletes all of your Cafe Assistant conversations."
+  "clearBody": "This permanently deletes all of your Cafe Assistant conversations.",
+  "download": "Download",
+  "designs": {
+    "title": "Create a business report in a design",
+    "ask": "Create a business overview report for the last 30 days as a PDF using the {{design}} design template.",
+    "modern": "Modern",
+    "modernSub": "Coloured header, brand accent",
+    "classic": "Classic",
+    "classicSub": "Formal, centred title",
+    "minimal": "Minimal",
+    "minimalSub": "Black and white, easy to print"
+  }
 }

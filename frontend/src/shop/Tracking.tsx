@@ -70,6 +70,20 @@ function Ring({ left, total, done }: { left: number | null; total: number; done?
   )
 }
 
+const HANDOVER = 5                    // minutes for a courier to collect a ready order
+/** Approximately how many more minutes the guest waits: kitchen time, plus (delivery) pickup and the drive. null = nothing to wait for. */
+export function waitMinutes(o: Order, travel: number | null | undefined, now: number): number | null {
+  const kitchen = ['pending', 'accepted', 'preparing'].includes(o.status)
+  if (o.channel !== 'delivery') return kitchen ? minsUntil(o.estimated_ready_at, now) : null
+  if (o.status === 'served' || o.status === 'cancelled') return null
+  if (travel === undefined) return kitchen ? minsUntil(o.estimated_ready_at, now) : null
+  const drive = travel ?? 20                              // the address could not be placed on the map: a typical city drive
+  if (kitchen) return (minsUntil(o.estimated_ready_at, now) ?? 0) + HANDOVER + drive
+  if (o.status === 'ready') return HANDOVER + drive
+  const since = o.dispatched_at ? (now - new Date(o.dispatched_at).getTime()) / 60000 : 0
+  return Math.max(1, Math.round(drive - since))
+}
+
 export function Tracking({ base }: { base: string }) {
   const { id } = useParams()
   const oid = Number(id)
@@ -92,6 +106,7 @@ export function Tracking({ base }: { base: string }) {
   const [ask, dialog] = useConfirm()
   const [contact, contactDialog] = useContact()
   const [chatOpen, setChatOpen] = useState(false)
+  const [travel, setTravel] = useState<number | null | undefined>(undefined)    // delivery drive time; undefined while the map works it out
   const [reportOpen, setReportOpen] = useState(false)
   const phone = settings.data?.phone?.replace(/[^\d+]/g, '')
   // the call button inside the chat reaches whoever is on the other end: the courier on delivery orders (never the restaurant line), the restaurant on pickup
@@ -125,9 +140,9 @@ export function Tracking({ base }: { base: string }) {
   if (!o) return <div className="shop"><div className="s-screen">{head}<div className="s-pad" style={{ display: 'grid', gap: 14 }}><div className="s-skel" style={{ height: 300 }} /><div className="s-skel" style={{ height: 160 }} /></div></div></div>
 
   const ch = o.channel ?? 'dine_in'
-  const live = ['pending', 'accepted', 'preparing'].includes(o.status)
-  const left = live ? minsUntil(o.estimated_ready_at, now) : null
-  const totalMin = o.estimated_ready_at ? Math.max(1, Math.round((new Date(o.estimated_ready_at).getTime() - new Date(o.created_at).getTime()) / 60000)) : 1
+  const left = waitMinutes(o, travel, now)
+  const elapsed = Math.max(0, (now - new Date(o.created_at).getTime()) / 60000)
+  const totalMin = left != null ? Math.max(1, Math.round(elapsed + left)) : 1
   const statusKey = o.status === 'ready' ? `ready_${ch}` : o.status
   const footer = [
     o.status === 'pending' && <button key="c" type="button" className="s-btn sm outline" disabled={cancel.isPending} onClick={askCancel}>{t('shop:track.cancel')}</button>,
@@ -139,7 +154,7 @@ export function Tracking({ base }: { base: string }) {
     <div className="shop">
       <div className="s-screen s-track">
         <div className="s-map">
-          <LiveMap order={o} restaurantAddress={settings.data?.address} cafeName={cafe} />
+          <LiveMap order={o} restaurantAddress={settings.data?.address} cafeName={cafe} eta={left} onTravel={setTravel} />
           {head}
         </div>
         <div className="s-sheet">
@@ -181,7 +196,7 @@ export function Tracking({ base }: { base: string }) {
 
             <h2 className="s-h3">{t('shop:track.details')}</h2>
             <div style={{ marginTop: -18 }}>
-              <OrderCard o={o} cafe={cafe} items={menu.data?.items} cats={menu.data?.categories} now={now}
+              <OrderCard o={o} cafe={cafe} items={menu.data?.items} cats={menu.data?.categories} now={now} eta={left}
                 footer={footer.length ? <>{footer}</> : undefined} />
             </div>
             {o.status === 'accepted' && <p className="s-hint" style={{ padding: '12px 30px 0' }}>{t('shop:track.locked')}</p>}

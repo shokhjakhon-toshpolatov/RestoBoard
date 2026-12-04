@@ -8,11 +8,12 @@ import { MapPin, NotebookPen, Store } from 'lucide-react'
 const LIVE = ['pending', 'accepted', 'preparing']
 
 /** "Order Details" card: restaurant head, accent arrival bar, dish list, totals. */
-export function OrderCard({ o, cafe, items, cats, now, onClick, footer, title, compact }: {
+export function OrderCard({ o, cafe, items, cats, now, onClick, footer, title, compact, eta }: {
+  eta?: number | null                  // the tracking page's whole-wait estimate (includes the drive); otherwise kitchen time
   o: Order; cafe: string; items?: MenuItem[]; cats?: Category[]; now: number
   onClick?: () => void; footer?: ReactNode; title?: string; compact?: boolean
 }) {
-  const left = LIVE.includes(o.status) ? minsUntil(o.estimated_ready_at, now) : null
+  const left = eta ?? (LIVE.includes(o.status) ? minsUntil(o.estimated_ready_at, now) : null)
   const delivery = o.channel === 'delivery'
   const bar = o.status === 'cancelled' ? null
     : left != null ? { label: delivery ? t('shop:order.arrival') : t('shop:order.readyIn'), value: t('shop:card.min', { n: left }) }

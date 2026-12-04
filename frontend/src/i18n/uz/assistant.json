@@ -12,18 +12,15 @@
   "chips": {
     "today": "Bugungi sotuvlarni ko'rsating",
     "reorder": "Nimani qayta buyurtma qilishim kerak?",
-    "soldOut": "Qaysi taomlar tugagan?"
+    "soldOut": "Qaysi taomlar tugagan?",
+    "report": "Savdo hisobotini PDF qiling"
   },
-  "notConnected": "Claude hali ulanmagan. Suhbatni boshlash uchun API kalitini qo'shing.",
-  "connect": "Ulash",
   "welcome": "Kafe yordamchisiga xush kelibsiz",
   "welcomeSub": "Sotuvlar, ombor, muddati tugayotgan partiyalar va buyurtmalar haqida so'rang.",
   "thinking": "O'ylanmoqda…",
   "ask": "Istalgan savolni bering…",
   "message": "Xabar",
   "send": "Yuborish",
-  "attach": "Biriktirish",
-  "soon": "Tez orada",
   "counter": "{{n}}/3 000",
   "history": "Suhbatlar tarixi",
   "clearAll": "Hammasini tozalash",
@@ -32,5 +29,16 @@
   "cleared": "Suhbatlar tarixi tozalandi",
   "clearTitle": "Suhbatlar tarixi tozalansinmi?",
   "deleteAll": "Hammasini o'chirish",
-  "clearBody": "Bu kafe yordamchisi bilan barcha suhbatlaringizni butunlay o'chirib yuboradi."
+  "clearBody": "Bu kafe yordamchisi bilan barcha suhbatlaringizni butunlay o'chirib yuboradi.",
+  "download": "Yuklab olish",
+  "designs": {
+    "title": "Tanlangan dizaynda biznes hisoboti yaratish",
+    "ask": "Oxirgi 30 kun uchun biznes sharhi hisobotini {{design}} dizayn shablonida PDF qilib yarating.",
+    "modern": "Zamonaviy",
+    "modernSub": "Rangli sarlavha, brend rangi",
+    "classic": "Klassik",
+    "classicSub": "Rasmiy, markazlashgan sarlavha",
+    "minimal": "Minimal",
+    "minimalSub": "Oq-qora, chop etishga qulay"
+  }
 }

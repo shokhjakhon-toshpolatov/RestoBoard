@@ -107,7 +107,9 @@ def test_courier_delivery_flow(anon, kitchen, manager):
     c = view(anon, o)["courier"]
     assert c == {"name": "Sardor Aliyev", "phone": "+998 90 111 22 33"}           # the guest sees who is coming, and the number
     assert a.post(f"/api/courier/orders/{oid}/deliver").status_code == 409        # pick it up first
+    assert view(anon, o)["dispatched_at"] is None
     assert a.post(f"/api/courier/orders/{oid}/pickup").status_code == 200 and view(anon, o)["status"] == "out_for_delivery"
+    assert view(anon, o)["dispatched_at"]                                        # the guest's countdown starts here
     assert a.post(f"/api/courier/orders/{oid}/release").status_code == 409        # too late to give it back
     assert a.post(f"/api/courier/orders/{oid}/deliver").status_code == 200
     v = view(anon, o)

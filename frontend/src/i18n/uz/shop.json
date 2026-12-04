@@ -207,7 +207,12 @@
     "callCourier": "Kuryerga qo'ng'iroq qilish",
     "callGuest": "Mehmonga qo'ng'iroq qilish",
     "yourCourier": "Sizning kuryeringiz",
-    "courierSoon": "Buyurtma tayyor bo'lishi bilan kuryer uni oladi."
+    "courierSoon": "Buyurtma tayyor bo'lishi bilan kuryer uni oladi.",
+    "etaMin": "≈ {{n}} daqiqa",
+    "etaDelivery": "yetkazib berilguncha",
+    "etaReady": "tayyor bo'lguncha",
+    "centreMe": "Xaritani mening joyimga markazlash",
+    "you": "Siz shu yerdasiz"
   },
   "checkout": {
     "title": "Rasmiylashtirish",

@@ -207,7 +207,12 @@
     "callCourier": "Call the courier",
     "callGuest": "Call the guest",
     "yourCourier": "Your courier",
-    "courierSoon": "A courier will take your order as soon as it is ready."
+    "courierSoon": "A courier will take your order as soon as it is ready.",
+    "etaMin": "≈ {{n}} min",
+    "etaDelivery": "until delivery",
+    "etaReady": "until ready",
+    "centreMe": "Centre the map on my location",
+    "you": "Your location"
   },
   "checkout": {
     "title": "Checkout",
