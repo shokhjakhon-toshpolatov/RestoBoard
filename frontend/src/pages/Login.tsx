@@ -1,5 +1,6 @@
 import { useState } from 'react'
 import { Link, Navigate, useNavigate } from 'react-router-dom'
+import { useQueryClient } from '@tanstack/react-query'
 import BrandMark from '../components/BrandMark'
 import { Auth } from '../api'
 import { homeFor, useAuth } from '../auth'
@@ -9,15 +10,21 @@ import LangSwitcher from '../i18n/LangSwitcher'
 import { ThemeIconToggle } from '../theme/ThemeToggle'
 
 export default function Login() {
-  const nav = useNavigate()
-  const { user, refresh } = useAuth()
+  const nav = useNavigate(); const qc = useQueryClient()
+  const { user } = useAuth()
   const [email, setEmail] = useState(''); const [pw, setPw] = useState('')
   const [err, setErr] = useState(''); const [busy, setBusy] = useState(false)
   usePageTitle(t('shell:login.title'))
   if (user && user.role !== 'customer') return <Navigate to={homeFor(user.role)} replace />
   const submit = async (e: React.FormEvent) => {
     e.preventDefault(); setBusy(true); setErr('')
-    try { const r = await Auth.login(email, pw); refresh(); nav(homeFor(r.user.role), { replace: true }) }
+    try {
+      const r = await Auth.login(email, pw)
+      // put the new user in the cache before navigating, so the route guard never sees a stale signed-out state
+      qc.setQueryData(['me'], r.user)
+      qc.removeQueries({ predicate: x => x.queryKey[0] !== 'me' })
+      nav(homeFor(r.user.role), { replace: true })
+    }
     catch (x) { setErr((x as Error).message) } finally { setBusy(false) }
   }
   return (

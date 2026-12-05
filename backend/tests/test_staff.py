@@ -116,6 +116,27 @@ def test_courier_delivery_flow(anon, kitchen, manager):
     assert board["mine"] == [] and [x["id"] for x in board["history"]] == [oid] and board["stats"]["total"] == 1
 
 
+def test_courier_sees_map_points_and_earns_the_delivery_fee(anon, kitchen, manager):
+    a = courier(manager)
+    o = delivery_order(anon, kitchen); oid = o["order_id"]
+    free = a.get("/api/courier/orders").json()["available"][0]
+    assert free["approx"] == {"lat": 41.31, "lon": 69.27} and "dest" not in free      # only a rough point before the order is taken
+    a.post(f"/api/courier/orders/{oid}/claim")
+    assert a.get("/api/courier/orders").json()["mine"][0]["dest"] == {"lat": 41.31, "lon": 69.27}
+    e = a.get("/api/courier/earnings").json()
+    assert e["periods"]["today"] == {"deliveries": 0, "earned": 0, "cash": 0} and len(e["daily"]) == 14
+    a.post(f"/api/courier/orders/{oid}/pickup"); a.post(f"/api/courier/orders/{oid}/deliver")
+    fee, total = float(o["delivery_fee"]), float(o["total"])
+    board = a.get("/api/courier/orders").json()
+    assert board["stats"]["earned_today"] == fee and "cafe" in board
+    e = a.get("/api/courier/earnings", params={"days": 7}).json()
+    for p in ("today", "week", "month", "all"):
+        assert e["periods"][p] == {"deliveries": 1, "earned": fee, "cash": total}, p   # paid in cash at the door
+    assert len(e["daily"]) == 7 and e["daily"][-1]["deliveries"] == 1 and e["daily"][-1]["earned"] == fee
+    assert a.get("/api/courier/earnings", params={"days": 3}).status_code == 422
+    assert kitchen.get("/api/courier/earnings").status_code == 403
+
+
 def test_courier_can_give_an_order_back_before_pickup(anon, kitchen, manager):
     a, b = courier(manager), courier(manager, "Otabek Yusupov", "otabek@cafe.uz", "+998 91 222 33 44")
     o = delivery_order(anon, kitchen); oid = o["order_id"]

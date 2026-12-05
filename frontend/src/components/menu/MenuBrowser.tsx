@@ -2,7 +2,8 @@ import { useEffect, useMemo, useRef, useState } from 'react'
 import type { ReactNode } from 'react'
 import { Link } from 'react-router-dom'
 import { useQuery } from '@tanstack/react-query'
-import { Flame, Monitor, Moon, MoreHorizontal, Minus, Plus, Search, ShoppingBasket, Sun, Trash2, UtensilsCrossed, X } from 'lucide-react'
+import { GooeyInput } from '../ui/GooeyInput'
+import { Flame, Monitor, Moon, MoreHorizontal, Minus, Plus, ShoppingBasket, Sun, Trash2, UtensilsCrossed, X } from 'lucide-react'
 import { Button, EmptyState, Skeleton } from '../ui'
 import { Public } from '../../api'
 import type { MenuItem } from '../../api'
@@ -305,19 +306,13 @@ export function MenuBrowser({ cart, cartAction, place, service, track, accountLi
         {place.onClick
           ? <button className="c-place" onClick={place.onClick} aria-label={place.ariaLabel}>{placeBody}</button>
           : <div className="c-place">{placeBody}</div>}
+        <GooeyInput overlay overlayLeft={16} expandedOffset={55} className="m-gooey" value={q} onValueChange={setQ} placeholder={t('customer:menu.search')} aria-label={t('customer:menu.search')} />
         {headerExtra}
         <button className="c-round c-cart" onClick={() => setSheet(true)} aria-label={t('customer:menu.viewCart')}><ShoppingBasket />{count > 0 && <i>{count}</i>}</button>
       </header>
       {banner}
 
       <h1 className="m-hello">{t('customer:menu.heroA')} <span className="soft">{t('customer:menu.heroB')}</span> {t('customer:menu.heroC')}</h1>
-      <div className="m-search-row">
-        <div className="m-search">
-          <span className="ic"><Search /></span>
-          <input value={q} onChange={e => setQ(e.target.value)} placeholder={t('customer:menu.search')} aria-label={t('customer:menu.search')} />
-          {q && <button onClick={() => setQ('')} aria-label={t('customer:menu.clearSearch')}><X /></button>}
-        </div>
-      </div>
 
       {!dq && groups.length > 1 && (
         <nav className="m-cats" aria-label={t('customer:menu.categories')}>

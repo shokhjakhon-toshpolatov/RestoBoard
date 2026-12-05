@@ -7,7 +7,7 @@
     "intro": "Ma'lumotlaringizni kiriting. Har bir arizani menejer ko'rib chiqadi, shundan so'ng tizimga kira olasiz.",
     "name": "Ism va familiya",
     "phone": "Telefon raqami",
-    "phoneHint": "Mehmonlar va restoran shu raqamga qo'ng'iroq qiladi.",
+    "phoneHint": "Mijozlar va restoran shu raqamga qo'ng'iroq qiladi.",
     "email": "Elektron pochta",
     "password": "Parol",
     "submit": "Ariza yuborish",
@@ -21,12 +21,15 @@
   "tabs": {
     "available": "Bo'sh",
     "mine": "Mening yetkazmalarim",
-    "history": "Tarix"
+    "history": "Tarix",
+    "earnings": "Daromad"
   },
   "stats": {
     "today": "Bugun",
     "total": "Yetkazildi",
-    "active": "Jarayonda"
+    "active": "Jarayonda",
+    "earnedToday": "Bugungi daromad",
+    "cashOnWay": "Yo'lda olinadigan naqd pul: {{amount}}"
   },
   "available": {
     "empty": "Kutayotgan yetkazma yo'q",
@@ -38,7 +41,8 @@
   },
   "history": {
     "empty": "Hali hech narsa yetkazilmagan",
-    "hint": "Oxirgi 30 ta yetkazmangiz shu yerda ko'rinadi."
+    "hint": "Oxirgi 30 ta yetkazmangiz shu yerda ko'rinadi.",
+    "dayTotal": "{{n}} · +{{amount}}"
   },
   "card": {
     "done": "Yetkazildi",
@@ -57,7 +61,12 @@
     "map": "Xaritani ochish",
     "copyAddr": "Manzilni nusxalash",
     "copied": "Manzil nusxalandi",
-    "note": "Mehmon izohi"
+    "note": "Mijoz izohi",
+    "km": "≈ {{v}} km",
+    "youEarn": "Yetkazib berish haqi sizga tushadi",
+    "navCafe": "Restoranga yo'nalish",
+    "navCustomer": "Mijozga yo'nalish",
+    "noPin": "Xaritada nuqta yo'q: manzilni mijozdan aniqlang"
   },
   "toast": {
     "claim": "Yetkazma sizniki. Restorandan oling.",
@@ -70,8 +79,80 @@
     "giveBackText": "Uni boshqa kuryer olishi mumkin bo'ladi.",
     "keep": "Qoldirish",
     "deliverTitle": "Buyurtmani topshirasizmi?",
-    "deliverPaid": "Buyurtma allaqachon to'langan. Mehmon olganini tasdiqlang.",
-    "deliverCash": "{{amount}} naqd oling va mehmon buyurtmani olganini tasdiqlang.",
+    "deliverPaid": "Buyurtma allaqachon to'langan. Mijoz olganini tasdiqlang.",
+    "deliverCash": "{{amount}} naqd oling va mijoz buyurtmani olganini tasdiqlang.",
     "notYet": "Hali yo'q"
+  },
+  "earn": {
+    "period": "Davr",
+    "p": {
+      "today": "Bugun",
+      "week": "Hafta",
+      "month": "Oy",
+      "all": "Hammasi"
+    },
+    "earned": "Siz ishlab topdingiz",
+    "rule": "Har bir yetkazilgan buyurtma uchun yetkazib berish haqi sizga tushadi.",
+    "deliveries": "Yetkazishlar",
+    "avg": "Bir yetkazish",
+    "cash": "Mijozlardan naqd",
+    "byDay": "Kunlik daromad",
+    "nDeliveries_one": "{{count}} ta yetkazish",
+    "nDeliveries_other": "{{count}} ta yetkazish",
+    "best": "Eng yaxshi kun: {{day}}, {{amount}}",
+    "none": "Bu davrda yetkazishlar yo'q",
+    "range": "Oraliq",
+    "days": "{{n}} kun"
+  },
+  "nav": {
+    "title": "Navigatsiya",
+    "meters": "{{v}} m",
+    "km": "{{v}} km",
+    "min": "{{n}} daq",
+    "hm": "{{h}} soat {{m}} daq",
+    "m": {
+      "left": "Chapga buriling",
+      "right": "O'ngga buriling",
+      "slightLeft": "Chap tomondan yuring",
+      "slightRight": "O'ng tomondan yuring",
+      "sharpLeft": "Keskin chapga buriling",
+      "sharpRight": "Keskin o'ngga buriling",
+      "uturn": "Orqaga buriling",
+      "roundabout": "Aylanma harakatda {{n}}-chiqishga chiqing",
+      "arrive": "Manzilga yetib kelasiz",
+      "depart": "Yo'lga chiqing",
+      "straight": "To'g'riga yuring"
+    },
+    "voiceIn": "{{dist}}dan keyin: {{action}}",
+    "then": "keyin",
+    "noPin": "Bu manzil xaritada topilmadi",
+    "routing": "Yo'nalish tuzilmoqda…",
+    "routeErr": "Yo'nalishni tuzib bo'lmadi",
+    "arrived": "Siz yetib keldingiz",
+    "gpsOff": "GPS o'chiq: yo'nalish restorandan boshlanadi",
+    "close": "Navigatsiyani yopish",
+    "voice": "Ovozli ko'rsatmalar",
+    "overview": "Butun yo'nalish",
+    "demo": "Sinov yurishi",
+    "demoStop": "Sinov yurishini to'xtatish",
+    "recenter": "Meni kuzatish",
+    "arriveAt": "{{time}} da yetib borasiz",
+    "mode": "Harakat turi",
+    "modes": {
+      "car": "Mashina",
+      "bike": "Velosiped",
+      "foot": "Piyoda"
+    },
+    "toCafe": "Restoranga · {{dist}}",
+    "atCafe": "Restorandasiz",
+    "toCustomer": "Mijozga",
+    "cafePickup": "{{code}} buyurtmani oling",
+    "yandex": "Yandex",
+    "gpsFar": "Siz restorandan uzoqdasiz: yo'nalish restorandan boshlanadi",
+    "place": "Xaritada mijoz turgan joyni bosing",
+    "placeCancel": "Bekor qilish",
+    "setOnMap": "Xaritada belgilash",
+    "findYandex": "Yandexda topish",
+    "guess": "Taxminiy nuqta, manzil bo'yicha topildi. Mijozdan aniqlang yoki bayroqchani suring."
   }
 }

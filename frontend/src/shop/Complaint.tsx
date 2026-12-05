@@ -55,7 +55,7 @@ export function ComplaintSheet({ orderId, token, channel, onClose }: { orderId: 
         <div className="bd">
           {sent && <p className="s-report-ok" role="status"><CircleCheck />{t('shop:complaint.thanks')}</p>}
           <p className="lbl">{t('shop:complaint.what')}</p>
-          <div className="s-cats" role="radiogroup" aria-label={t('shop:complaint.what')}>
+          <div className="s-rcats" role="radiogroup" aria-label={t('shop:complaint.what')}>
             {cats.map(c => { const I = COMPLAINT_ICON[c]; return (
               <button key={c} type="button" role="radio" aria-checked={cat === c} className={cat === c ? 'on' : ''} onClick={() => { setCat(c); setSent(false) }}><I />{complaintLabel(c)}</button>
             ) })}

@@ -102,13 +102,15 @@ export function useContact(): [(kind: ContactKind, phone: string) => void, React
       <div className="s-confirm contact" role="dialog" aria-modal="true" aria-label={contactTitle(st.kind)} onClick={e => e.stopPropagation()}>
         <span className="ic">{st.kind === 'sms' ? <MessageSquareText /> : <Phone />}</span>
         <h3>{contactTitle(st.kind)}</h3>
-        <p className="num">{st.phone}</p>
+        <div className="num">
+          <span>{st.phone}</span>
+          <button type="button" className={`cp ${copied ? 'on' : ''}`} onClick={() => void copy()} aria-label={copied ? t('shop:contact.copied') : t('shop:contact.copy')} title={copied ? t('shop:contact.copied') : t('shop:contact.copy')}>{copied ? <Check /> : <Copy />}</button>
+        </div>
         {!touch && <p>{t('shop:contact.desktop')}</p>}
         <div className="acts">
           <button type="button" className="s-btn light" onClick={close}>{t('shop:contact.close')}</button>
-          <button type="button" className={`s-btn ${touch ? 'light' : ''}`} onClick={() => void copy()}>{copied ? <><Check />{t('shop:contact.copied')}</> : <><Copy />{t('shop:contact.copy')}</>}</button>
+          <a className="s-btn go" href={`${st.kind === 'sms' ? 'sms' : 'tel'}:${st.phone.replace(/[^\d+]/g, '')}`}>{st.kind === 'sms' ? <MessageSquareText /> : <Phone />}{t(st.kind === 'sms' ? 'shop:contact.textNow' : 'shop:contact.callNow')}</a>
         </div>
-        {touch && <a className="s-btn block go" href={`${st.kind === 'sms' ? 'sms' : 'tel'}:${st.phone.replace(/[^\d+]/g, '')}`}>{st.kind === 'sms' ? <MessageSquareText /> : <Phone />}{t(st.kind === 'sms' ? 'shop:contact.textNow' : 'shop:contact.callNow')}</a>}
       </div>
     </div>, document.body)
   return [(kind, phone) => setSt({ kind, phone }), node]

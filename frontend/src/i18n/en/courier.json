@@ -7,7 +7,7 @@
     "intro": "Enter your details. The manager reviews every application before you can sign in.",
     "name": "Full name",
     "phone": "Phone number",
-    "phoneHint": "Guests and the restaurant will call this number.",
+    "phoneHint": "Customers and the restaurant will call this number.",
     "email": "Email",
     "password": "Password",
     "submit": "Send application",
@@ -21,12 +21,15 @@
   "tabs": {
     "available": "Available",
     "mine": "My deliveries",
-    "history": "History"
+    "history": "History",
+    "earnings": "Earnings"
   },
   "stats": {
     "today": "Today",
     "total": "Delivered",
-    "active": "In progress"
+    "active": "In progress",
+    "earnedToday": "Earned today",
+    "cashOnWay": "Cash to collect on the way: {{amount}}"
   },
   "available": {
     "empty": "No deliveries are waiting",
@@ -38,7 +41,8 @@
   },
   "history": {
     "empty": "Nothing delivered yet",
-    "hint": "Your last 30 deliveries will show up here."
+    "hint": "Your last 30 deliveries will show up here.",
+    "dayTotal": "{{n}} · +{{amount}}"
   },
   "card": {
     "done": "Delivered",
@@ -57,7 +61,12 @@
     "map": "Open map",
     "copyAddr": "Copy address",
     "copied": "Address copied",
-    "note": "Guest note"
+    "note": "Customer note",
+    "km": "≈ {{v}} km",
+    "youEarn": "You earn the delivery fee",
+    "navCafe": "Route to the restaurant",
+    "navCustomer": "Route to the customer",
+    "noPin": "No map point: check the address with the customer"
   },
   "toast": {
     "claim": "Delivery taken. Pick it up at the restaurant.",
@@ -70,8 +79,80 @@
     "giveBackText": "Another courier will be able to take it.",
     "keep": "Keep it",
     "deliverTitle": "Hand over the order?",
-    "deliverPaid": "The order is already paid. Confirm the guest has received it.",
-    "deliverCash": "Collect {{amount}} in cash, then confirm the guest has received the order.",
+    "deliverPaid": "The order is already paid. Confirm the customer has received it.",
+    "deliverCash": "Collect {{amount}} in cash, then confirm the customer has received the order.",
     "notYet": "Not yet"
+  },
+  "earn": {
+    "period": "Period",
+    "p": {
+      "today": "Today",
+      "week": "Week",
+      "month": "Month",
+      "all": "All time"
+    },
+    "earned": "You earned",
+    "rule": "You earn the delivery fee for every order you deliver.",
+    "deliveries": "Deliveries",
+    "avg": "Per delivery",
+    "cash": "Cash from customers",
+    "byDay": "Earnings by day",
+    "nDeliveries_one": "{{count}} delivery",
+    "nDeliveries_other": "{{count}} deliveries",
+    "best": "Best day: {{day}}, {{amount}}",
+    "none": "No deliveries in this period",
+    "range": "Range",
+    "days": "{{n}} days"
+  },
+  "nav": {
+    "title": "Navigation",
+    "meters": "{{v}} m",
+    "km": "{{v}} km",
+    "min": "{{n}} min",
+    "hm": "{{h}} h {{m}} min",
+    "m": {
+      "left": "Turn left",
+      "right": "Turn right",
+      "slightLeft": "Keep left",
+      "slightRight": "Keep right",
+      "sharpLeft": "Turn sharp left",
+      "sharpRight": "Turn sharp right",
+      "uturn": "Make a U-turn",
+      "roundabout": "At the roundabout, take exit {{n}}",
+      "arrive": "You will arrive",
+      "depart": "Head off",
+      "straight": "Go straight"
+    },
+    "voiceIn": "In {{dist}}, {{action}}",
+    "then": "then",
+    "noPin": "Couldn't find this address on the map",
+    "routing": "Building the route…",
+    "routeErr": "Couldn't build the route",
+    "arrived": "You have arrived",
+    "gpsOff": "GPS is off: the route starts at the restaurant",
+    "close": "Close navigation",
+    "voice": "Voice prompts",
+    "overview": "Whole route",
+    "demo": "Demo ride",
+    "demoStop": "Stop the demo ride",
+    "recenter": "Follow me",
+    "arriveAt": "arrive {{time}}",
+    "mode": "Travel mode",
+    "modes": {
+      "car": "Car",
+      "bike": "Bicycle",
+      "foot": "On foot"
+    },
+    "toCafe": "To the restaurant · {{dist}}",
+    "atCafe": "At the restaurant",
+    "toCustomer": "To the customer",
+    "cafePickup": "Pick up order {{code}}",
+    "yandex": "Yandex",
+    "gpsFar": "You're far from the restaurant: the route starts there",
+    "place": "Tap the map where the customer is",
+    "placeCancel": "Cancel",
+    "setOnMap": "Set on map",
+    "findYandex": "Find in Yandex",
+    "guess": "Approximate point, found from the address. Check it with the customer or drag the flag."
   }
 }

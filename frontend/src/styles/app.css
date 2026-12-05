@@ -980,3 +980,12 @@ button:focus:not(:focus-visible) { outline: none; }
 .staff-role { display: inline-flex; align-items: center; gap: 7px; } .staff-role svg { width: 16px; height: 16px; color: var(--text-3); }
 .staff-phone { font-variant-numeric: tabular-nums; white-space: nowrap; }
 .staff-acts { display: flex; align-items: center; justify-content: flex-end; gap: 6px; flex-wrap: wrap; } .staff-acts svg { width: 14px; height: 14px; }
+
+/* gooey menu search (components/ui/GooeyInput): a round header button, like the basket, that opens over the header */
+.c-top { position: relative; }
+.c-place { transition: opacity .2s; }
+.c-top:has(.gooey.open) .c-place { opacity: 0; pointer-events: none; }
+.gooey.m-gooey { --gooey-h: 47px; --gooey-bg: var(--m-card); --gooey-fg: var(--m-ink); --gooey-placeholder: var(--m-muted); --gooey-placeholder-open: var(--m-muted);
+  --gooey-icon: var(--m-ink); --gooey-icon-box: 20px; --gooey-icon-size: 20px; --gooey-pad: 0 18px; --gooey-gap: 10px;
+  --gooey-font: 13.5px; --gooey-weight: 400; --gooey-ring: 0 0 0 1.5px var(--m-ink); --gooey-shadow: drop-shadow(0 8px 12px rgba(0,0,0,.05)); }
+@media screen { :root[data-theme="dark"] .gooey.m-gooey { --gooey-shadow: drop-shadow(0 0 .5px #3A3D45); } }

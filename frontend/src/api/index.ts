@@ -56,6 +56,7 @@ export const Interactions = {
 /** Courier app: the courier's own board and the delivery steps. */
 export const Courier = {
   board: () => api.get<T.CourierBoard>('/courier/orders'),
+  earnings: (days: number) => api.get<T.CourierEarnings>('/courier/earnings', { days }),
   claim: (id: number) => api.post<unknown>(`/courier/orders/${id}/claim`),
   release: (id: number) => api.post<unknown>(`/courier/orders/${id}/release`),
   pickup: (id: number) => api.post<unknown>(`/courier/orders/${id}/pickup`),

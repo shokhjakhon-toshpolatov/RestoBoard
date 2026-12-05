@@ -205,7 +205,7 @@
     "map": "Map of your order",
     "destination": "Delivery address",
     "callCourier": "Call the courier",
-    "callGuest": "Call the guest",
+    "callGuest": "Call the customer",
     "yourCourier": "Your courier",
     "courierSoon": "A courier will take your order as soon as it is ready."
   },
@@ -222,7 +222,9 @@
     "guestHint": "Ordering without an account",
     "signedIn": "Signed in",
     "prefs": "Preferences",
-    "classic": "Switch to the classic design"
+    "classic": "Switch to the classic design",
+    "signIn": "Sign in",
+    "signOut": "Sign out"
   },
   "address": {
     "use": "Use my current location",
@@ -299,7 +301,7 @@
     "usePrevious": "Use"
   },
   "contact": {
-    "desktop": "Texting and calling open your phone's apps. On a computer, copy the number and use your phone.",
+    "desktop": "On a computer, calling opens your computer's calling app. You can also copy the number.",
     "close": "Close",
     "copy": "Copy number",
     "copied": "Copied",
@@ -310,7 +312,7 @@
     "back": "Back",
     "courier": "Courier",
     "restaurant": "Restaurant",
-    "guest": "Guest",
+    "guest": "Customer",
     "orderNo": "Order #{{id}}",
     "today": "Today",
     "yesterday": "Yesterday",

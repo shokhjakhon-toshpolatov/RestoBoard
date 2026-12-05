@@ -205,7 +205,7 @@
     "map": "Buyurtma xaritasi",
     "destination": "Yetkazish manzili",
     "callCourier": "Kuryerga qo'ng'iroq qilish",
-    "callGuest": "Mehmonga qo'ng'iroq qilish",
+    "callGuest": "Mijozga qo'ng'iroq qilish",
     "yourCourier": "Sizning kuryeringiz",
     "courierSoon": "Buyurtma tayyor bo'lishi bilan kuryer uni oladi."
   },
@@ -222,7 +222,9 @@
     "guestHint": "Hisobsiz buyurtma",
     "signedIn": "Tizimga kirgansiz",
     "prefs": "Sozlamalar",
-    "classic": "Klassik dizaynga o'tish"
+    "classic": "Klassik dizaynga o'tish",
+    "signIn": "Kirish",
+    "signOut": "Chiqish"
   },
   "address": {
     "use": "Joriy joylashuvimni aniqlash",
@@ -299,7 +301,7 @@
     "usePrevious": "Tanlash"
   },
   "contact": {
-    "desktop": "Qo'ng'iroq va SMS telefoningiz ilovalarida ochiladi. Kompyuterda raqamni nusxalab, telefondan foydalaning.",
+    "desktop": "Kompyuterda qo'ng'iroq kompyuteringizdagi ilovani ochadi. Raqamni nusxalab olishingiz ham mumkin.",
     "close": "Yopish",
     "copy": "Raqamni nusxalash",
     "copied": "Nusxalandi",
@@ -310,7 +312,7 @@
     "back": "Orqaga",
     "courier": "Kuryer",
     "restaurant": "Restoran",
-    "guest": "Mehmon",
+    "guest": "Mijoz",
     "orderNo": "Buyurtma №{{id}}",
     "today": "Bugun",
     "yesterday": "Kecha",

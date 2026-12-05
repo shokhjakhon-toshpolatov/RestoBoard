@@ -2,8 +2,8 @@ import { useEffect, useState } from 'react'
 import { Link, useNavigate, useSearchParams } from 'react-router-dom'
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { Bell, Check, Frown, QrCode, Receipt, ReceiptText, UtensilsCrossed } from 'lucide-react'
-import { Public } from '../api'
-import type { MyTab } from '../api'
+import { Auth, Public } from '../api'
+import type { MyTab, Order } from '../api'
 import { useMenu, cartTotals } from '../components/menu/MenuBrowser'
 import { useCart } from '../components/menu/useCart'
 import { useToast } from '../components/ui'
@@ -115,18 +115,32 @@ export function DineInShop() {
 /* ================= online (pickup / delivery) ================= */
 
 function OnlineOrders() {
-  const { orders, loading } = useDeviceOrders('online')
+  const device = useDeviceOrders('online')
+  const nav = useNavigate()
   const { user } = useAuth()
-  const nav = useNavigate(); const now = useNow(); const menu = useMenu(); const cafe = useSettings().data?.name ?? t('common:app.name')
+  // signed-in customers also see orders placed from other devices; ones placed here are already in `device`
+  const mine = useQuery({ queryKey: ['my-orders', user?.id], queryFn: Auth.myOrders, enabled: user?.role === 'customer' })
+  const seen = new Set(device.orders.map(o => o.id))
+  const orders = [...device.orders, ...(mine.data ?? []).filter(o => !seen.has(o.id))]
+    .sort((a, b) => b.created_at.localeCompare(a.created_at))
+  const loading = device.loading || mine.isLoading
+  const open = (o: Order) => {
+    const tok = (o as Order & { guest_token?: string }).guest_token
+    if (tok) saveToken(o.id, tok)
+    nav(`/online/track/${o.id}`)
+  }
+  const now = useNow(); const menu = useMenu(); const cafe = useSettings().data?.name ?? t('common:app.name')
   return (
     <>
       <header className="s-head left"><h1>{t('shop:orders.title')}</h1></header>
       {loading && !orders.length && <div className="s-pad" style={{ display: 'grid', gap: 14 }}><div className="s-skel" style={{ height: 200 }} /></div>}
       {!loading && !orders.length && <Empty art={<ReceiptText />} title={t('shop:orders.emptyTitle')} text={t('shop:orders.emptyText')} />}
-      {orders.map(o => <OrderCard key={o.id} o={o} cafe={cafe} items={menu.data?.items} cats={menu.data?.categories} now={now} onClick={() => nav(`/online/track/${o.id}`)} compact />)}
-      <p className="s-hint" style={{ padding: '18px 24px 0' }}>
-        <Link to="/online/account" style={{ color: 'var(--s-acc)' }}>{user ? t('shop:orders.history') : t('shop:orders.signIn')}</Link>
-      </p>
+      {orders.map(o => <OrderCard key={o.id} o={o} cafe={cafe} items={menu.data?.items} cats={menu.data?.categories} now={now} onClick={() => open(o)} compact />)}
+      {!user && (
+        <p className="s-hint" style={{ padding: '18px 24px 0' }}>
+          <Link to={`/online/account?next=${encodeURIComponent('/online?view=orders')}`} style={{ color: 'var(--s-acc)' }}>{t('shop:orders.signIn')}</Link>
+        </p>
+      )}
     </>
   )
 }
@@ -165,7 +179,7 @@ export function OnlineShop() {
       checkout={{ label: t('shop:cart.checkout'), onClick: () => nav('/online/checkout', { state: { fromCart: true } }), disabledReason: paused ? t('customer:online.pausedShort') : null }}
       ordersView={<OnlineOrders />}
       trackBase="/online"
-      accountLink={{ label: user ? t('customer:online.myOrders') : t('customer:online.signIn'), to: '/online/account' }}
+      signInTo={`/online/account?next=${encodeURIComponent('/online?view=profile')}`}
       classicLink="/v1/online"
     />
     </>

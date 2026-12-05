@@ -1,0 +1,69 @@
+/* Gooey Input (port of the Aceternity UI component). Theme it per screen with the custom properties below;
+   the defaults are the original's look (ink pill, paper text). */
+.gooey {
+  --gooey-h: 40px;
+  --gooey-radius: 999px;
+  --gooey-bg: #0B0B0B;
+  --gooey-fg: #FFFFFF;
+  --gooey-placeholder: color-mix(in srgb, var(--gooey-fg) 80%, transparent);
+  --gooey-placeholder-open: color-mix(in srgb, var(--gooey-fg) 50%, transparent);
+  --gooey-icon: currentColor;
+  --gooey-icon-bg: transparent;
+  --gooey-icon-box: 16px;   /* icon box (grows when it has a background) */
+  --gooey-icon-size: 16px;
+  --gooey-pad: 0 16px;
+  --gooey-gap: 8px;
+  --gooey-font: 14px;
+  --gooey-weight: 500;
+  --gooey-ring: none;       /* box-shadow on the field while it is focused */
+  /* --gooey-shadow: drop-shadow(...) applied after the goo filter */
+  position: relative; display: flex; align-items: center; justify-content: center;
+}
+.gooey.fill { justify-content: flex-start; }
+/* overlay: a round icon button in a toolbar that opens leftwards over it */
+.gooey-slot { width: var(--gooey-h); height: var(--gooey-h); flex: none; }
+.gooey.gooey-overlay { justify-content: flex-end; pointer-events: none; z-index: 2; }
+.gooey.gooey-overlay .gooey-wrap { width: auto; justify-content: flex-end; pointer-events: auto; }
+.gooey.gooey-overlay:not(.open) .gooey-trigger { padding: 0; gap: 0; }
+.gooey.gooey-overlay:not(.open) .gooey-input { flex: 0 0 0; width: 0; opacity: 0; }
+.gooey.fill .gooey-wrap { width: 100%; justify-content: flex-start; }
+
+.gooey-svg { position: absolute; width: 0; height: 0; overflow: hidden; pointer-events: none; }
+.gooey-wrap { position: relative; display: flex; height: var(--gooey-h); align-items: center; justify-content: center; }
+.gooey-row { display: flex; height: var(--gooey-h); align-items: center; justify-content: center; }
+.gooey-surface { background: var(--gooey-bg); color: var(--gooey-fg); }
+
+.gooey-trigger {
+  display: flex; height: var(--gooey-h); width: 100%; cursor: pointer; align-items: center; justify-content: center; gap: var(--gooey-gap);
+  border-radius: var(--gooey-radius); padding: var(--gooey-pad); font-size: var(--gooey-font); font-weight: var(--gooey-weight);
+  outline: none; user-select: none; -webkit-tap-highlight-color: transparent; transition: box-shadow .15s;
+}
+.gooey.open .gooey-trigger { cursor: text; }
+.gooey.open .gooey-trigger:focus-within, .gooey-trigger:focus-visible { box-shadow: var(--gooey-ring); }
+.gooey.goo .gooey-trigger { box-shadow: none !important; } /* ring appears once the shape has settled */
+.gooey-trigger[aria-disabled="true"] { pointer-events: none; opacity: .5; }
+
+.gooey-icon {
+  width: var(--gooey-icon-box); height: var(--gooey-icon-box); flex-shrink: 0; color: var(--gooey-icon);
+  background: var(--gooey-icon-bg); border-radius: 50%;
+  padding: calc((var(--gooey-icon-box) - var(--gooey-icon-size)) / 2);
+}
+
+.gooey-input {
+  height: 100%; min-width: 0; flex: 1; border: 0; padding: 0; margin: 0; background: transparent;
+  font: inherit; font-size: var(--gooey-font); font-weight: var(--gooey-weight); color: var(--gooey-fg); outline: none;
+  text-overflow: ellipsis; -webkit-appearance: none; appearance: none;
+}
+.gooey-input:focus-visible { outline: none; }
+.gooey-input:disabled { opacity: 1; -webkit-text-fill-color: var(--gooey-fg); }
+.gooey-input::placeholder { color: var(--gooey-placeholder); opacity: 1; }
+.gooey.open .gooey-input::placeholder { color: var(--gooey-placeholder-open); }
+.gooey-input:disabled::placeholder { -webkit-text-fill-color: var(--gooey-placeholder); }
+.gooey:not(.open) .gooey-input { pointer-events: none; }
+.gooey-input::-webkit-search-decoration, .gooey-input::-webkit-search-cancel-button { -webkit-appearance: none; }
+
+.gooey-bubble {
+  position: absolute; top: 50%; left: 0; display: flex; width: var(--gooey-h); height: var(--gooey-h);
+  margin-top: calc(var(--gooey-h) / -2); align-items: center; justify-content: center; pointer-events: none;
+}
+.gooey-bubble-surface { display: flex; width: var(--gooey-h); height: var(--gooey-h); align-items: center; justify-content: center; border-radius: var(--gooey-radius); }

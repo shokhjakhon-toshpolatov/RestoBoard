@@ -1,6 +1,8 @@
 """Courier app API. A courier sees ready delivery orders nobody has taken yet (only the neighbourhood and total), claims one, and from
 then on sees the guest's name, phone and full address until it is delivered. Couriers can touch nothing else in the system."""
-from fastapi import APIRouter, Depends
+import re
+
+from fastapi import APIRouter, Depends, Query
 from pydantic import BaseModel, Field
 
 from .. import auth, db, state
@@ -22,6 +24,12 @@ def _split_address(addr: str | None) -> tuple[str, str | None]:
     return "\n".join(lines), link
 
 
+def _dest(link: str | None) -> dict | None:
+    """The guest's map pin, from the stored Yandex link (`pt=<lon>,<lat>`). Older or typed-in addresses have none."""
+    m = re.search(r"[?&]pt=(-?[0-9.]+),(-?[0-9.]+)", link or "")
+    return {"lat": float(m.group(2)), "lon": float(m.group(1))} if m else None
+
+
 def _items(o: dict) -> list[dict]:
     return [{"name": i["name"], "qty": i["qty"]} for i in o["items"]]
 
@@ -32,9 +40,11 @@ def _card(o: dict, mine: bool, unread: int = 0) -> dict:
          "total": o["total"], "paid": o["paid"], "delivery_fee": o["delivery_fee"], "items": _items(o)}
     if mine:
         c.update({"customer_name": o["customer_name"], "customer_phone": o["customer_phone"], "address": text, "map_link": link,
-                  "note": o["note"], "unread": unread})
+                  "note": o["note"], "unread": unread, "dest": _dest(link)})
     else:
         c["area"] = ", ".join(x.strip() for x in text.split("\n")[0].split(",")[:2] if x.strip())      # enough to decide, not enough to find the guest
+        d = _dest(link)                                  # ~1 km precision: shows how far the trip is without pinpointing the guest
+        c["approx"] = {"lat": round(d["lat"], 2), "lon": round(d["lon"], 2)} if d else None
     return c
 
 
@@ -48,12 +58,40 @@ def my_board(user: dict = Depends(auth.require_courier)):
         unread = {r["order_id"]: r["n"] for r in conn.execute(
             "SELECT m.order_id, count(*) AS n FROM order_messages m JOIN orders o USING (order_id) WHERE o.courier_id = %s "
             "AND m.sender = 'customer' AND m.read_at IS NULL AND o.status IN ('ready', 'out_for_delivery') GROUP BY m.order_id", (uid,)).fetchall()}
-        stats = conn.execute("SELECT count(*) FILTER (WHERE served_at >= date_trunc('day', now())) AS today, count(*) AS total "
+        stats = conn.execute("SELECT count(*) FILTER (WHERE served_at >= date_trunc('day', now())) AS today, count(*) AS total, "
+                             "COALESCE(sum(delivery_fee) FILTER (WHERE served_at >= date_trunc('day', now())), 0) AS earned_today "
                              "FROM orders WHERE courier_id = %s AND status = 'served'", (uid,)).fetchone()
-    return {"me": {"name": user["name"], "phone": user["phone"]}, "stats": {"today": stats["today"], "total": stats["total"]},
+        cafe = conn.execute("SELECT name, address, phone, latitude, longitude FROM cafe_settings WHERE id = 1").fetchone()
+    return {"me": {"name": user["name"], "phone": user["phone"]},
+            "stats": {"today": stats["today"], "total": stats["total"], "earned_today": stats["earned_today"]},
+            "cafe": {"name": cafe["name"], "address": cafe["address"], "phone": cafe["phone"], "lat": cafe["latitude"], "lon": cafe["longitude"]} if cafe else None,
             "available": [_card(o, False) for o in free],
             "mine": [_card(o, True, unread.get(o["id"], 0)) for o in mine],
             "history": [_card(o, True) for o in done]}
+
+
+@router.get("/earnings")
+def earnings(days: int = Query(14, ge=7, le=60), user: dict = Depends(auth.require_courier)):
+    """What the courier earned: the delivery fee of every order they delivered. Totals per period, a day-by-day series,
+    and the cash taken from guests that still belongs to the restaurant."""
+    uid = user["user_id"]
+    with db.tx() as conn:
+        periods = conn.execute(
+            "WITH d AS (SELECT o.served_at, o.delivery_fee, o.payment_method, o.delivery_fee - o.discount + "
+            "  COALESCE((SELECT sum(qty * unit_price) FROM order_items i WHERE i.order_id = o.order_id), 0) AS total "
+            "  FROM orders o WHERE o.courier_id = %s AND o.status = 'served') "
+            "SELECT p.name, count(d.served_at) AS deliveries, COALESCE(sum(d.delivery_fee), 0) AS earned, "
+            "COALESCE(sum(d.total) FILTER (WHERE d.payment_method = 'cash'), 0) AS cash "
+            "FROM (VALUES ('today', date_trunc('day', now())), ('week', date_trunc('week', now())), "
+            "             ('month', date_trunc('month', now())), ('all', '-infinity'::timestamptz)) AS p(name, since) "
+            "LEFT JOIN d ON d.served_at >= p.since GROUP BY p.name", (uid,)).fetchall()
+        daily = conn.execute(
+            "SELECT g.day::date AS day, count(o.order_id) AS deliveries, COALESCE(sum(o.delivery_fee), 0) AS earned "
+            "FROM generate_series(date_trunc('day', now()) - make_interval(days => %s - 1), date_trunc('day', now()), '1 day') AS g(day) "
+            "LEFT JOIN orders o ON o.courier_id = %s AND o.status = 'served' AND o.served_at >= g.day AND o.served_at < g.day + interval '1 day' "
+            "GROUP BY g.day ORDER BY g.day", (days, uid)).fetchall()
+    return {"periods": {r["name"]: {"deliveries": r["deliveries"], "earned": r["earned"], "cash": r["cash"]} for r in periods},
+            "daily": [{"day": r["day"].isoformat(), "deliveries": r["deliveries"], "earned": r["earned"]} for r in daily]}
 
 
 def _mine(conn, order_id: int, user: dict) -> dict:

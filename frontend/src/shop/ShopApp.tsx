@@ -1,7 +1,7 @@
-import { useEffect, useMemo, useRef, useState } from 'react'
+import { useEffect, useId, useMemo, useRef, useState } from 'react'
 import type { ReactNode } from 'react'
 import { useQuery } from '@tanstack/react-query'
-import { Bell, ChevronRight, Flame, Frown, Heart, House, Minus, Plus, Search, ShoppingBag, Ticket, User, UtensilsCrossed, X } from 'lucide-react'
+import { Bell, ChevronRight, Flame, Frown, Heart, House, Minus, Plus, Search, ShoppingBag, Ticket, User, UtensilsCrossed } from 'lucide-react'
 import { Public } from '../api'
 import type { MenuItem } from '../api'
 import { useMenu, cartTotals } from '../components/menu/MenuBrowser'
@@ -17,7 +17,11 @@ import type { Food } from './icons'
 import { CartView } from './CartView'
 import { Alerts } from './Alerts'
 import { Profile } from './Profile'
+import { Page, TabBar } from './TabBar'
+import { LayoutGroup, motion } from 'motion/react'
+import type { TabItem } from './TabBar'
 import './shop.css'
+import { GooeyInput } from '../components/ui/GooeyInput'
 
 export type Mode = 'pickup' | 'delivery'
 export interface ShopProps {
@@ -35,7 +39,8 @@ export interface ShopProps {
   checkout: { label: string; onClick: () => void; busy?: boolean; error?: string | null; disabledReason?: string | null }
   ordersView: ReactNode
   trackBase: string
-  accountLink?: { label: string; to: string }
+  /** where a guest goes to sign in (online shop only) */
+  signInTo?: string
   classicLink: string
 }
 
@@ -46,6 +51,8 @@ function useDebounced<T>(v: T, ms: number): T {
 }
 
 /* ---------- quick add: + → "− 1 +" while you tap, then shrinks back to a compact "1" ---------- */
+const QA_SPRING = { type: 'spring', stiffness: 600, damping: 42 } as const
+
 function QuickAdd({ qty, max, name, onChange }: { qty: number; max: number; name: string; onChange: (n: number) => void }) {
   const [open, setOpen] = useState(false)
   const timer = useRef<ReturnType<typeof setTimeout>>()
@@ -53,18 +60,20 @@ function QuickAdd({ qty, max, name, onChange }: { qty: number; max: number; name
   useEffect(() => () => clearTimeout(timer.current), [])
   useEffect(() => { if (qty === 0) setOpen(false) }, [qty])
   const set = (n: number) => { onChange(n); if (n > 0) poke() }
-  if (qty === 0) {
-    return <button type="button" className="s-qa add" disabled={max <= 0} onClick={e => { e.stopPropagation(); set(1) }} aria-label={t('shop:a11y.add', { name })}><Plus /></button>
-  }
-  if (!open) {
-    return <button type="button" className="s-qa compact" onClick={e => { e.stopPropagation(); poke() }} aria-label={t('shop:a11y.inCart', { name, count: qty })}>{qty}</button>
-  }
+  const state = qty === 0 ? 'add' : open ? 'open' : 'compact'
+  // one element for all three states: its size is layout-animated, the contents cross-fade
+  const fade = { initial: { opacity: 0 }, animate: { opacity: 1 }, transition: { duration: 0.16, delay: 0.05 } }
   return (
-    <div className="s-qa open" onClick={e => e.stopPropagation()} onPointerMove={poke}>
-      <button type="button" onClick={() => set(qty - 1)} aria-label={t('shop:a11y.less', { name })}><Minus /></button>
-      <span aria-live="polite">{qty}</span>
-      <button type="button" disabled={qty >= max} onClick={() => set(qty + 1)} aria-label={t('shop:a11y.more', { name })}><Plus /></button>
-    </div>
+    <motion.div layout className={`s-qa ${state}`} style={{ borderRadius: 9 }} transition={QA_SPRING}
+      onClick={e => e.stopPropagation()} onPointerMove={state === 'open' ? poke : undefined}>
+      {state === 'add' && <motion.button layout key="add" {...fade} type="button" disabled={max <= 0} onClick={() => set(1)} aria-label={t('shop:a11y.add', { name })}><Plus /></motion.button>}
+      {state === 'compact' && <motion.button layout key="n" {...fade} type="button" onClick={poke} aria-label={t('shop:a11y.inCart', { name, count: qty })}>{qty}</motion.button>}
+      {state === 'open' && <>
+        <motion.button layout key="less" {...fade} type="button" onClick={() => set(qty - 1)} aria-label={t('shop:a11y.less', { name })}><Minus /></motion.button>
+        <motion.span layout key="qty" {...fade} aria-live="polite">{qty}</motion.span>
+        <motion.button layout key="more" {...fade} type="button" disabled={qty >= max} onClick={() => set(qty + 1)} aria-label={t('shop:a11y.more', { name })}><Plus /></motion.button>
+      </>}
+    </motion.div>
   )
 }
 
@@ -111,23 +120,113 @@ function Banner({ items, sub, onOpen }: { items: MenuItem[]; sub: string; onOpen
 }
 
 /* ---------- bottom navigation ---------- */
-function Nav({ view, go, count }: { view: View; go: (v: View) => void; count: number }) {
-  const items: { v: View; icon: ReactNode; label: string; badge?: number }[] = [
-    { v: 'home', icon: <House />, label: t('shop:nav.home') },
-    { v: 'favourites', icon: <Heart />, label: t('shop:nav.favourites') },
-    { v: 'cart', icon: <ShoppingBag />, label: t('shop:nav.cart'), badge: count },
-    { v: 'orders', icon: <Ticket />, label: t('shop:nav.orders') },
-    { v: 'profile', icon: <User />, label: t('shop:nav.profile') },
-  ]
+/* The active pill is a separate accent blob (same goo filter and spring as the gooey search) that slides to the
+   tapped tab. A slower trailing drop follows it; while they move the goo filter melts them into one stretched
+   shape, and once they settle the filter is switched off so the pill is crisp. */
+/* drops that trail the pill: smaller and slower the further back they are */
+
+/* ---------- category scroll-spy: tap a category to scroll to it; a word-only bar follows the section in view ---------- */
+const secId = (id: number) => `s-sec-${id}`
+const BAR_OFFSET = 64   // height of the sticky category bar plus a little air
+
+function useScrollSpy(ids: number[], enabled: boolean) {
+  const rowRef = useRef<HTMLElement>(null)
+  const [active, setActive] = useState<number | null>(null)
+  const [stuck, setStuck] = useState(false)
+  const lock = useRef<number | null>(null)          // while we scroll to a picked section, keep it highlighted
+  const unlock = useRef<ReturnType<typeof setTimeout>>()
+  const key = ids.join(',')
+
+  useEffect(() => {
+    if (!enabled) { setStuck(false); return }
+    let raf = 0
+    const measure = () => {
+      raf = 0
+      const row = rowRef.current
+      setStuck(!!row && row.getBoundingClientRect().bottom < 8)
+      if (lock.current != null) return
+      let cur: number | null = null
+      for (const id of ids) {
+        const el = document.getElementById(secId(id))
+        if (el && el.getBoundingClientRect().top <= BAR_OFFSET + 40) cur = id
+      }
+      const atEnd = window.innerHeight + window.scrollY >= document.documentElement.scrollHeight - 4
+      if (atEnd && cur != null && ids.length) cur = ids[ids.length - 1]
+      setActive(cur)
+    }
+    const onScroll = () => {
+      if (lock.current != null) {   // the smooth scroll is still moving: release the lock once it settles
+        clearTimeout(unlock.current)
+        unlock.current = setTimeout(() => { lock.current = null; measure() }, 140)
+      }
+      if (!raf) raf = requestAnimationFrame(measure)
+    }
+    measure()
+    window.addEventListener('scroll', onScroll, { passive: true })
+    window.addEventListener('resize', onScroll)
+    return () => { window.removeEventListener('scroll', onScroll); window.removeEventListener('resize', onScroll); cancelAnimationFrame(raf); clearTimeout(unlock.current) }
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [key, enabled])
+
+  const pick = (id: number) => {
+    const el = document.getElementById(secId(id))
+    if (!el) return
+    lock.current = id
+    setActive(id)
+    clearTimeout(unlock.current)
+    unlock.current = setTimeout(() => { lock.current = null }, 1200)   // fallback if no scroll happens
+    const reduce = window.matchMedia('(prefers-reduced-motion: reduce)').matches
+    window.scrollTo({ top: el.getBoundingClientRect().top + window.scrollY - BAR_OFFSET + 6, behavior: reduce ? 'auto' : 'smooth' })
+  }
+  return { rowRef, active, stuck, pick }
+}
+
+/** back to the top and open the header's search field */
+function openSearch() {
+  window.scrollTo({ top: 0, behavior: 'smooth' })
+  setTimeout(() => document.querySelector<HTMLElement>('.s-hello .gooey-trigger')?.click(), 350)
+}
+
+function CatBar({ title, sub, groups, active, show, onPick }: { title: string; sub?: ReactNode; groups: { id: number; name: string }[]; active: number | null; show: boolean; onPick: (id: number) => void }) {
+  const row = useRef<HTMLDivElement>(null)
+  const btns = useRef<Record<number, HTMLButtonElement | null>>({})
+  const group = useId()
+  // keep the active chip in view: glide the row so it sits near the middle
+  useEffect(() => {
+    const r = row.current, b = active != null ? btns.current[active] : null
+    if (!r || !b) return
+    r.scrollTo({ left: b.offsetLeft - (r.clientWidth - b.offsetWidth) / 2, behavior: show ? 'smooth' : 'auto' })
+  }, [active, show])
   return (
-    <nav className="s-nav" aria-label={t('shop:nav.label')}>
-      {items.map(x => (
-        <button key={x.v} type="button" className={view === x.v ? 'on' : ''} onClick={() => go(x.v)} aria-label={x.label} aria-current={view === x.v ? 'page' : undefined}>
-          {x.icon}<span className="lb">{x.label}</span>{!!x.badge && <i>{x.badge}</i>}
-        </button>
-      ))}
-    </nav>
+    <div className={`s-catbar ${show ? 'on' : ''}`} aria-hidden={!show}>
+      <div className="s-cb-top">
+        <span className="s-cb-side" />
+        <div className="s-cb-ttl"><b>{title}</b>{sub && <small>{sub}</small>}</div>
+        <button type="button" className="s-cb-side" tabIndex={show ? 0 : -1} aria-label={t('shop:home.search')} onClick={openSearch}><Search /></button>
+      </div>
+      <LayoutGroup id={group}>
+        <div ref={row} className="s-cb-row">
+          {groups.map(g => (
+            <button key={g.id} ref={el => { btns.current[g.id] = el }} type="button" tabIndex={show ? 0 : -1} className={active === g.id ? 'on' : ''} onClick={() => onPick(g.id)}>
+              {active === g.id && <motion.span layoutId="cat-pill" className="s-catbar-pill" transition={{ type: 'spring', stiffness: 520, damping: 42 }} />}
+              <span className="s-cb-tx">{g.name}</span>
+            </button>
+          ))}
+        </div>
+      </LayoutGroup>
+    </div>
   )
+}
+
+/** sold-out dishes go to the end; otherwise the menu order is kept (sort is stable) */
+const inStockFirst = (xs: MenuItem[]) => [...xs].sort((a, b) => Number(isOut(a)) - Number(isOut(b)))
+
+const TABS: View[] = ['home', 'favourites', 'cart', 'orders', 'profile']
+
+function Nav({ view, go, count }: { view: View; go: (v: View) => void; count: number }) {
+  const icons: Record<string, ReactNode> = { home: <House />, favourites: <Heart />, cart: <ShoppingBag />, orders: <Ticket />, profile: <User /> }
+  const items: TabItem<View>[] = TABS.map(v => ({ key: v, icon: icons[v], label: t(`shop:nav.${v}`), badge: v === 'cart' ? count : undefined }))
+  return <TabBar items={items} active={view} onSelect={go} label={t('shop:nav.label')} />
 }
 
 export function ShopApp(p: ShopProps) {
@@ -142,22 +241,18 @@ export function ShopApp(p: ShopProps) {
   const { count } = cartTotals(cart, all)
 
   /* home state */
-  const [searching, setSearching] = useState(false)
   const [q, setQ] = useState('')
   const dq = useDebounced(q.trim(), 200)
   const search = useQuery({ queryKey: ['menu', 'q', dq], queryFn: () => Public.menu(dq), enabled: dq.length > 0 })
-  const [cat, setCat] = useState<number | null>(null)
-  const [allPopular, setAllPopular] = useState(false)
-  const searchRef = useRef<HTMLInputElement>(null)
-  useEffect(() => { if (searching) searchRef.current?.focus() }, [searching])
 
   const live = useMemo(() => (all ?? []).filter(i => i.active), [all])
   const groups = useMemo(() => {
-    const g = cats.map(c => ({ id: c.id, name: c.name, icon: c.icon, name_en: c.name_en, items: live.filter(i => i.category_id === c.id) })).filter(x => x.items.length)
-    const rest = live.filter(i => !cats.some(c => c.id === i.category_id))
+    const g = cats.map(c => ({ id: c.id, name: c.name, icon: c.icon, name_en: c.name_en, items: inStockFirst(live.filter(i => i.category_id === c.id)) })).filter(x => x.items.length)
+    const rest = inStockFirst(live.filter(i => !cats.some(c => c.id === i.category_id)))
     if (rest.length) g.push({ id: -1, name: t('shop:home.other'), icon: null, name_en: undefined, items: rest })
     return g
   }, [cats, live])
+  const spy = useScrollSpy(groups.map(g => g.id), nav.view === 'home' && !dq)
   const popular = useMemo(() => {
     const ok = live.filter(i => !isOut(i))
     return [...ok.filter(i => i.image_url), ...ok.filter(i => !i.image_url)]
@@ -179,8 +274,7 @@ export function ShopApp(p: ShopProps) {
 
   const loading = menu.isLoading || (dq && search.isLoading)
   const skeleton = <div className="s-grid">{[0, 1, 2, 3].map(i => <div key={i} className="s-skel" style={{ height: 250 }} />)}</div>
-  const results = (search.data?.items ?? []).filter(i => i.active)
-  const selected = groups.find(g => g.id === cat)
+  const results = inStockFirst((search.data?.items ?? []).filter(i => i.active))
 
   let body: ReactNode
   if (nav.view === 'cart') {
@@ -188,11 +282,11 @@ export function ShopApp(p: ShopProps) {
   } else if (nav.view === 'alerts') {
     body = <Alerts orders={device.orders} loading={device.loading} cafe={cafe} trackBase={p.trackBase} onBack={nav.back} onSeen={() => markSeen(device.orders.map(noteStamp))} />
   } else if (nav.view === 'profile') {
-    body = <Profile accountLink={p.accountLink} classicLink={p.classicLink} />
+    body = <Profile signInTo={p.signInTo} classicLink={p.classicLink} />
   } else if (nav.view === 'orders') {
     body = p.ordersView
   } else if (nav.view === 'favourites') {
-    const list = live.filter(i => favs.has(i.id))
+    const list = inStockFirst(live.filter(i => favs.has(i.id)))
     body = <>
       <header className="s-head left"><h1>{t('shop:fav.title')}</h1></header>
       {menu.isLoading ? skeleton : list.length === 0
@@ -206,24 +300,18 @@ export function ShopApp(p: ShopProps) {
           <small>{p.hello}{p.helloPlace && <> · {p.helloPlace}</>}</small>
           {p.onHelloClick ? <button type="button" onClick={p.onHelloClick}>{cafe}<ChevronRight /></button> : <b>{cafe}</b>}
         </div>
-        <Round onClick={() => { setSearching(s => !s); if (searching) setQ('') }} aria-label={t('shop:home.search')} aria-expanded={searching}>{searching ? <X /> : <Search />}</Round>
+        <GooeyInput overlay overlayLeft={18} expandedOffset={50} className="s-gooey" value={q} onValueChange={setQ} placeholder={t('shop:home.searchPh')} aria-label={t('shop:home.search')} />
         <Round onClick={() => nav.go('alerts')} aria-label={unseen ? t('shop:alerts.unread') : t('shop:alerts.title')}><Bell />{unseen && <span className="dot" />}</Round>
       </header>
-      {searching && (
-        <div className="s-search" role="search">
-          <Search />
-          <input ref={searchRef} value={q} onChange={e => setQ(e.target.value)} placeholder={t('shop:home.searchPh')} aria-label={t('shop:home.search')} onKeyDown={e => { if (e.key === 'Escape') { setSearching(false); setQ('') } }} />
-          {q && <button type="button" onClick={() => setQ('')} aria-label={t('shop:home.clear')}><X /></button>}
-        </div>
-      )}
       {p.notice}
 
+      {!dq && groups.length > 0 && <CatBar title={cafe} sub={p.helloPlace} groups={groups} active={spy.active} show={spy.stuck} onPick={spy.pick} />}
       {!dq && groups.length > 0 && (
-        <nav className="s-cats" aria-label={t('shop:home.categories')}>
+        <nav ref={spy.rowRef} className="s-cats" aria-label={t('shop:home.categories')}>
           {groups.map(g => {
             const kind = (g.icon as Food | null | undefined) ?? foodFor(g.name, g.name_en)
             return (
-              <button key={g.id} type="button" className={`s-cat ${cat === g.id ? 'on' : ''}`} aria-pressed={cat === g.id} onClick={() => { setCat(c => c === g.id ? null : g.id); window.scrollTo({ top: 0, behavior: 'smooth' }) }}>
+              <button key={g.id} type="button" className={`s-cat ${spy.active === g.id ? 'on' : ''}`} onClick={() => spy.pick(g.id)}>
                 <span className="ic" aria-hidden="true"><FoodIcon kind={kind} /></span>
                 <span className="lb">{g.name}</span>
               </button>
@@ -235,28 +323,19 @@ export function ShopApp(p: ShopProps) {
       {dq ? <>
         <div className="s-sec-h"><h2>{t('shop:home.results', { q: dq })}</h2></div>
         {loading ? skeleton : results.length ? <div className="s-grid">{results.map(card)}</div> : <Empty art={<Search />} title={t('shop:home.noMatch')} text={t('shop:home.noMatchText')} />}
-      </> : selected ? <>
-        <div className="s-sec-h"><h2>{selected.name}</h2><button type="button" onClick={() => setCat(null)}>{t('shop:home.clearFilter')}</button></div>
-        <div className="s-grid">{selected.items.map(card)}</div>
       </> : <>
         {popular.length > 0 && <Banner items={popular.slice(0, 3)} sub={p.scope === 'dine_in' ? t('shop:home.todayPick') : t('shop:home.orderOnline')} onOpen={i => nav.openDish(i.id)} />}
         {menu.error && <Empty art={<Frown />} title={t('shop:home.loadError')} action={<button type="button" className="s-btn sm" onClick={() => void menu.refetch()}>{t('shop:common.retry')}</button>} />}
         {loading && <><div className="s-sec-h"><h2>{t('shop:home.popular')}</h2></div>{skeleton}</>}
         {!loading && !menu.error && live.length === 0 && <Empty art={<UtensilsCrossed />} title={t('shop:home.empty')} />}
         {popular.length > 0 && <>
-          <div className="s-sec-h">
-            <h2>{t('shop:home.popular')}</h2>
-            {popular.length > 4 && <button type="button" onClick={() => setAllPopular(v => !v)}>{allPopular ? t('shop:home.showLess') : t('shop:home.seeAll')}</button>}
-          </div>
-          <div className="s-grid">{popular.slice(0, allPopular ? undefined : 4).map(card)}</div>
+          <div className="s-sec-h"><h2>{t('shop:home.popular')}</h2></div>
+          <div className="s-grid">{popular.slice(0, 4).map(card)}</div>
         </>}
-        {!allPopular && groups.map(g => (
-          <section key={g.id}>
-            <div className="s-sec-h">
-              <h2>{g.name}</h2>
-              {g.items.length > 4 && <button type="button" onClick={() => { setCat(g.id); window.scrollTo({ top: 0, behavior: 'smooth' }) }}>{t('shop:home.seeAll')}</button>}
-            </div>
-            <div className="s-grid">{g.items.slice(0, 4).map(card)}</div>
+        {groups.map(g => (
+          <section key={g.id} id={secId(g.id)} className="s-sec">
+            <div className="s-sec-h"><h2>{g.name}</h2></div>
+            <div className="s-grid">{g.items.map(card)}</div>
           </section>
         ))}
       </>}
@@ -266,7 +345,7 @@ export function ShopApp(p: ShopProps) {
   return (
     <div className="shop">
       <div className="s-screen">
-        {body}
+        <Page page={nav.view} index={TABS.indexOf(nav.view)}>{body}</Page>
         {nav.view !== 'cart' && nav.view !== 'alerts' && <Nav view={nav.view} go={nav.go} count={count} />}
       </div>
       {detail && (

@@ -1,5 +1,5 @@
 import { Link } from 'react-router-dom'
-import { ChevronRight, Clock, Globe, Hand, LayoutTemplate, MapPin, Monitor, Moon, Phone, Sun, SunMoon, UserRound } from 'lucide-react'
+import { ChevronRight, Clock, Globe, Hand, LayoutTemplate, LogOut, MapPin, Monitor, Moon, Phone, Sun, SunMoon, UserRound } from 'lucide-react'
 import { useAuth } from '../auth'
 import { LANGS, LANG_NAME, t } from '../i18n'
 import { usePickLang } from '../i18n/LangSwitcher'
@@ -11,8 +11,8 @@ import { useContact, useSettings } from './kit'
 
 const THEMES: { m: ThemeMode; icon: JSX.Element }[] = [{ m: 'system', icon: <Monitor /> }, { m: 'light', icon: <Sun /> }, { m: 'dark', icon: <Moon /> }]
 
-export function Profile({ accountLink, classicLink }: { accountLink?: { label: string; to: string }; classicLink: string }) {
-  const { user } = useAuth()
+export function Profile({ signInTo, classicLink }: { signInTo?: string; classicLink: string }) {
+  const { user, logout } = useAuth()
   const { lang, pick } = usePickLang()
   const { mode, setMode } = useTheme()
   const s = useSettings().data
@@ -25,7 +25,7 @@ export function Profile({ accountLink, classicLink }: { accountLink?: { label: s
         <div className="s-person" style={{ margin: 0 }}>
           <span className="av" aria-hidden="true">{user ? <UserRound /> : <Hand />}</span>
           <div className="t"><b>{user?.name ?? t('shop:profile.guest')}</b><small>{user ? t('shop:profile.signedIn') : t('shop:profile.guestHint')}</small></div>
-          {accountLink && <Link className="s-btn xs" to={accountLink.to}>{accountLink.label}</Link>}
+          {!user && signInTo && <Link className="s-btn xs" to={signInTo}>{t('shop:profile.signIn')}</Link>}
         </div>
 
         <div className="s-group">
@@ -51,7 +51,7 @@ export function Profile({ accountLink, classicLink }: { accountLink?: { label: s
 
         <div className="s-group">
           <Link to={classicLink} className="s-row" style={{ color: 'inherit', textDecoration: 'none' }}><LayoutTemplate /><span className="grow">{t('shop:profile.classic')}</span><ChevronRight style={{ color: 'var(--s-muted)' }} /></Link>
-          {accountLink && <Link to={accountLink.to} className="s-row" style={{ color: 'inherit', textDecoration: 'none' }}><UserRound /><span className="grow">{accountLink.label}</span><ChevronRight style={{ color: 'var(--s-muted)' }} /></Link>}
+          {user && <button type="button" className="s-row" onClick={() => void logout()} style={{ color: 'inherit', background: 'none', border: 0, width: '100%', font: 'inherit', textAlign: 'start', cursor: 'pointer' }}><LogOut /><span className="grow">{t('shop:profile.signOut')}</span></button>}
         </div>
       </div>
     </>

@@ -1,5 +1,5 @@
-import { useState } from 'react'
-import { Link, useNavigate } from 'react-router-dom'
+import { useEffect, useState } from 'react'
+import { Link, useNavigate, useSearchParams } from 'react-router-dom'
 import { useQuery } from '@tanstack/react-query'
 import { Auth, Public } from '../../api'
 import type { Order } from '../../api'
@@ -17,6 +17,10 @@ export default function Account() {
   const [name, setName] = useState(''); const [email, setEmail] = useState(''); const [pw, setPw] = useState('')
   const [err, setErr] = useState(''); const [busy, setBusy] = useState(false)
   const nav = useNavigate(); const toast = useToast()
+  // the shop sends guests here with ?next=…; once signed in, take them straight back
+  const raw = useSearchParams()[0].get('next')
+  const next = raw && raw.startsWith('/') && !raw.startsWith('//') ? raw : null
+  useEffect(() => { if (user && next) nav(next, { replace: true }) }, [user, next]) // eslint-disable-line react-hooks/exhaustive-deps
   const [again, setAgain] = useState<number | null>(null)
   const orderAgain = async (o: Order) => {
     setAgain(o.id)
@@ -49,7 +53,7 @@ export default function Account() {
           <div className="row" style={{ padding: '4px 16px 0' }}><span className="muted">{user.name}</span><Button size="sm" onClick={() => void logout()}>{t('customer:account.signOut')}</Button></div>
           {orders.isLoading && <div className="c-pad"><Skeleton h={80} /></div>}
           {orders.error && <p className="err-text c-pad">{orders.error.message}</p>}
-          {orders.data?.length === 0 && <EmptyState text={t('customer:account.none')} />}
+          {(orders.data?.length === 0 || user.role !== 'customer') && <EmptyState text={t('customer:account.none')} />}
           <ul className="dishes c-pad">
             {orders.data?.map((o: Order) => (
               <li key={o.id} className="dish" style={{ alignItems: 'center' }}>

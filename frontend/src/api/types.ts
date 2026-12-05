@@ -205,9 +205,18 @@ export interface CourierCard {
   id: number; status: OrderStatus; created_at: string; ready_at: string | null; served_at: string | null; total: number; paid: boolean; delivery_fee: number
   items: { name: string; qty: number }[]
   area?: string                                   // before the order is taken: just the neighbourhood
+  approx?: LatLon | null                          // before: the guest's point rounded to ~1 km, for the trip length
   customer_name?: string | null; customer_phone?: string | null; address?: string; map_link?: string | null; note?: string; unread?: number   // after
+  dest?: LatLon | null                            // after: the guest's exact map pin (null for typed-in addresses)
 }
-export interface CourierBoard { me: { name: string; phone: string | null }; stats: { today: number; total: number }; available: CourierCard[]; mine: CourierCard[]; history: CourierCard[] }
+export interface LatLon { lat: number; lon: number }
+export interface CourierCafe { name: string; address: string; phone: string; lat: number | null; lon: number | null }
+export interface CourierBoard {
+  me: { name: string; phone: string | null }; stats: { today: number; total: number; earned_today: number }; cafe: CourierCafe | null
+  available: CourierCard[]; mine: CourierCard[]; history: CourierCard[]
+}
+export interface CourierPeriod { deliveries: number; earned: number; cash: number }
+export interface CourierEarnings { periods: Record<'today' | 'week' | 'month' | 'all', CourierPeriod>; daily: { day: string; deliveries: number; earned: number }[] }
 export interface KitchenStockRow { ingredient_id: number; name: string; unit: string; low_level: number; on_hand: number; reserved: number; available: number; expired_qty: number; is_low: boolean }
 export interface ExpiringBatch { batch_id: number; ingredient_id: number; name: string; unit: string; on_hand: number; expires_on: string; expired: boolean }
 export interface KitchenStock { ingredients: KitchenStockRow[]; expiring: ExpiringBatch[] }
