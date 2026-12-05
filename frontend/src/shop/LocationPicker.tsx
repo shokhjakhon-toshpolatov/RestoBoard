@@ -1,7 +1,7 @@
 import { useEffect, useRef, useState } from 'react'
 import L from 'leaflet'
 import 'leaflet/dist/leaflet.css'
-import { ArrowLeft, History, LoaderCircle, LocateFixed, MapPin } from 'lucide-react'
+import { ArrowLeft, History, LoaderCircle, MapPin, Navigation } from 'lucide-react'
 import { currentLang, t } from '../i18n'
 import { useTheme } from '../theme/theme'
 import { locate } from './AddressField'
@@ -139,7 +139,7 @@ export function LocationPicker({ initial, previous, onDone, onClose }: { initial
         <div ref={el} className="lm" />
         <div className={`s-loc-pin ${moving ? 'up' : ''}`} aria-hidden="true"><MapPin /><i /></div>
         <button type="button" className="s-round s-loc-back" onClick={step === 'details' ? () => setStep('map') : onClose} aria-label={t('shop:addr.back')}><ArrowLeft /></button>
-        {step === 'map' && <button type="button" className="s-round s-loc-me" onClick={() => void detect()} disabled={locating} aria-label={t('shop:addr.locateMe')}>{locating ? <LoaderCircle className="spin" /> : <LocateFixed />}</button>}
+        {step === 'map' && <button type="button" className="s-round s-loc-me" onClick={() => void detect()} disabled={locating} aria-label={t('shop:addr.locateMe')}>{locating ? <LoaderCircle className="spin" /> : <Navigation />}</button>}
       </div>
 
       <div className={`s-loc-sheet ${step}`}>

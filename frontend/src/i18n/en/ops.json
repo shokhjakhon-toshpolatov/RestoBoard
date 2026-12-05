@@ -137,7 +137,6 @@
   "stock": {
     "title": "Stock",
     "intro": "Read-only view of what you can cook with. The manager manages deliveries and stock.",
-    "expiring": "Expiring within 7 days",
     "ingredient": "Ingredient",
     "onHand": "On hand",
     "expires": "Expires",
@@ -147,6 +146,9 @@
     "low": "Low",
     "lowCount": "{{n}} low",
     "hasExpired": "Has expired batch",
-    "empty": "No ingredients yet."
+    "empty": "No ingredients yet.",
+    "expiringCount": "Expiring: {{n}}",
+    "nothingExpiring": "Nothing expires in the next 7 days.",
+    "nothingLow": "Nothing is running low."
   }
 }

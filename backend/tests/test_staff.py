@@ -107,7 +107,9 @@ def test_courier_delivery_flow(anon, kitchen, manager):
     c = view(anon, o)["courier"]
     assert c == {"name": "Sardor Aliyev", "phone": "+998 90 111 22 33"}           # the guest sees who is coming, and the number
     assert a.post(f"/api/courier/orders/{oid}/deliver").status_code == 409        # pick it up first
+    assert view(anon, o)["dispatched_at"] is None
     assert a.post(f"/api/courier/orders/{oid}/pickup").status_code == 200 and view(anon, o)["status"] == "out_for_delivery"
+    assert view(anon, o)["dispatched_at"]                                        # the guest's countdown starts here
     assert a.post(f"/api/courier/orders/{oid}/release").status_code == 409        # too late to give it back
     assert a.post(f"/api/courier/orders/{oid}/deliver").status_code == 200
     v = view(anon, o)
@@ -201,3 +203,15 @@ def test_a_demoted_manager_loses_the_admin_panel_at_once(manager):
     assert m2.patch(f"/api/admin/staff/{first}", json={"role": "kitchen"}).status_code == 200
     assert manager.get("/api/admin/staff").status_code == 403                    # the old session keeps working only as a chef now
     assert manager.get("/api/kitchen/queue").status_code == 200
+
+
+def test_chef_stock_names_follow_the_chefs_language(kitchen):
+    from app import db
+
+    from .conftest import add_batch, add_ingredient
+    i = add_ingredient("Chicken", "g", low=100); add_batch(i, 50, days=3)
+    with db.tx() as c:
+        c.execute("INSERT INTO translations (entity, entity_id, lang, field, value) VALUES ('ingredient', %s, 'uz', 'name', 'Tovuq')", (i,))
+    s = kitchen.get("/api/kitchen/stock", headers={"Accept-Language": "uz"}).json()
+    assert s["ingredients"][0]["name"] == "Tovuq" and s["expiring"][0]["name"] == "Tovuq"
+    assert kitchen.get("/api/kitchen/stock", headers={"Accept-Language": "en"}).json()["ingredients"][0]["name"] == "Chicken"

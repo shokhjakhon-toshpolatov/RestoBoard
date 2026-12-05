@@ -28,22 +28,31 @@ Seed logins: `manager@cafe.local / manager123`, `kitchen@cafe.local / kitchen123
 QR tokens are in the `dining_tables` table / manager "Tables" page (e.g. table 1: `SELECT qr_token FROM dining_tables`).
 
 ## AI Cafe Assistant (optional)
-Managers get a chat assistant (`/api/ai/*`) that answers questions about sales, stock, expiry and orders using read-only
-tools over the cafe database. It uses the Claude API; without a key `/api/ai/status` returns `enabled: false` and message
-endpoints return 503.
-
-Easiest: open **Assistant** and press *Connect* (or Settings > AI assistant) and paste a key from
-console.anthropic.com/settings/keys. It is verified with a free `models.list` call and stored server-side in
-`cafe_settings.anthropic_api_key` (never returned in full; the API shows only `sk-ant-…ab12`). The `ANTHROPIC_API_KEY`
-env var, if set, takes precedence. Existing DBs: `psql -d cafe -f backend/sql/migrations/003_ai_key.sql`.
+Managers get a chat assistant (`/api/ai/*`) that answers questions about the business (sales, menu, stock, expiry, orders, finance,
+team, complaints) and creates report files. It runs on **OpenRouter** (default model `qwen/qwen3.8-flash`). The key is configured
+only on the server; there is no key screen in the app.
 
 ```bash
 cd backend
-cp .env.example .env        # .env is git-ignored; paste your key after ANTHROPIC_API_KEY=
-# or: export ANTHROPIC_API_KEY=sk-ant-...
+cp .env.example .env          # .env is git-ignored
+# set OPENROUTER_API_KEY=sk-or-...   (optional: AI_MODEL, AI_BASE_URL), then restart the backend
 ```
-`AI_MODEL` overrides the model (default `claude-sonnet-5-5`). On an existing database, create the chat tables with just the
-AI block of `schema.sql` (re-running the whole file would wipe data): copy the section after "AI assistant chat history" into `psql -d cafe`.
+Without a key `/api/ai/status` returns `enabled: false` and message endpoints return 503.
+Existing databases: `psql -d cafe -f backend/sql/migrations/012_ai_openrouter.sql`.
+
+**Reports.** PDF, Excel (with charts), HTML and CSV in three design templates (`modern`, `classic`, `minimal`). Standard reports
+(business overview, sales, menu performance, stock, profit and loss, operations; EN / RU / UZ) take every figure straight from the
+database. Files are stored in `ai_files` and can be downloaded only by the manager who asked.
+
+**Prompt injection.** No prompt makes a language model immune, so the protection is layered:
+1. Capability limits: tools are fixed read-only queries; no network, no SQL from the model, no changes to business data. The only
+   thing it can create is a report file in its own store (at most 4 per reply).
+2. Text typed by other people (names, complaints) is cleaned before the model sees it: invisible characters removed, text that
+   reads like instructions withheld, phone numbers and e-mails redacted from complaints; each tool result is fenced as data.
+3. Output limits: links, images and HTML are stripped from replies (server and UI), HTML reports allow no scripts or external
+   resources, spreadsheet cells can never be formulas.
+
+Business data used to answer a question is sent to OpenRouter and the model provider. Staff phone numbers and e-mails are not.
 
 ## Run: production-style (one process on :8000)
 

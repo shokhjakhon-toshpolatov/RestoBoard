@@ -137,7 +137,6 @@
   "stock": {
     "title": "Ombor",
     "intro": "Nimadan pishirish mumkinligini faqat ko'rish. Ombor va yetkazmalarni menejer boshqaradi.",
-    "expiring": "7 kun ichida muddati tugaydi",
     "ingredient": "Masalliq",
     "onHand": "Mavjud",
     "expires": "Muddati",
@@ -147,6 +146,9 @@
     "low": "Kam",
     "lowCount": "Kam: {{n}}",
     "hasExpired": "Muddati o'tgan partiya bor",
-    "empty": "Hozircha masalliqlar yo'q."
+    "empty": "Hozircha masalliqlar yo'q.",
+    "expiringCount": "Muddati yaqin: {{n}}",
+    "nothingExpiring": "Keyingi 7 kunda muddati tugaydigan narsa yo'q.",
+    "nothingLow": "Kamayib qolgan narsa yo'q."
   }
 }

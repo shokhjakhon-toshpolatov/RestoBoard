@@ -155,8 +155,6 @@ export const Finance = {
 
 export const Ai = {
   status: () => api.get<T.AiStatus>('/ai/status'),
-  setKey: (api_key: string) => api.put<T.AiStatus>('/ai/key', { api_key }),
-  removeKey: () => api.del<T.AiStatus>('/ai/key'),
   list: (q?: string) => api.get<T.AiConversation[]>('/ai/conversations', { q }),
   create: () => api.post<{ id: number; title: string }>('/ai/conversations'),
   get: (id: number) => api.get<T.AiConversationFull>(`/ai/conversations/${id}`),
@@ -188,6 +186,7 @@ export const Ai = {
       try { j = JSON.parse(data.join('\n')) } catch { return }
       if (ev === 'tool') h.onTool?.(j as { name: string; label: string })
       else if (ev === 'delta') h.onDelta?.(String(j.text ?? ''))
+      else if (ev === 'file') h.onFile?.(j as unknown as T.AiFile)
       else if (ev === 'done') h.onDone?.(j as unknown as { message_id: number; title: string })
       else if (ev === 'error') h.onError?.(translateError(j.code as string | undefined, undefined, String(j.detail ?? tr('errors:generic'))))
     }

@@ -77,18 +77,6 @@
   "kpi": {
     "na": "yo'q"
   },
-  "ai": {
-    "connectTitle": "Claude ni ulash",
-    "replaceTitle": "Claude kalitini almashtirish",
-    "verifying": "Tekshirilmoqda…",
-    "saveConnect": "Saqlash va ulash",
-    "explain": "Kafe yordamchisi sizning Anthropic API kalitingizdan foydalanadi. Kalit bir marta tekshiriladi (bepul), serverda saqlanadi va qayta to'liq ko'rsatilmaydi.",
-    "getKey": "Kalitni console.anthropic.com saytidan oling",
-    "apiKey": "API kaliti",
-    "hideKey": "Kalitni yashirish",
-    "showKey": "Kalitni ko'rsatish",
-    "connected": "Yordamchi ulandi"
-  },
   "tabs": {
     "allOrders": "Barcha buyurtmalar",
     "dishes": "Taomlar",

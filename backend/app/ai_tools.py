@@ -1,13 +1,15 @@
-"""Read-only tools for the Cafe Assistant. Every tool runs parameterized SQL against existing tables/views
-and returns JSON-serialisable data. TOOLS holds the Anthropic tool definitions + human labels."""
+"""Tools for the Cafe Assistant. Data tools run fixed, parameterized, read-only SQL; the only thing the assistant can create is
+a report file in its own store (ai_files). It has no network access, cannot run SQL of its own and cannot change business data -
+this is the main protection against prompt injection. Every string returned to the model is cleaned by ai_safety."""
 from __future__ import annotations
 
 import json
+from dataclasses import dataclass, field
 from datetime import date, datetime, timedelta
 from decimal import Decimal
 from zoneinfo import ZoneInfo
 
-from . import db
+from . import ai_reports, ai_safety, db
 from .services import costing, finance
 
 TZ = ZoneInfo("Asia/Tashkent")
@@ -195,9 +197,127 @@ def get_cashup(date_: str | None = None) -> dict:
             "counted_cash_uzs": c["counted_cash"], "variance_uzs": c["variance"], "unpaid_served_orders": c["unpaid_orders"]}
 
 
-def _tool(name, label, description, props, fn, required=()):
-    return {"name": name, "label": label, "fn": fn, "description": description,
-            "input_schema": {"type": "object", "properties": props, "required": list(required)}}
+# ------------------------------------------------------------------------------------ business information
+def get_business_info() -> dict:
+    """Facts about the business itself (no personal data)."""
+    with db.tx() as conn:
+        st = conn.execute("SELECT name, address, phone, opening_hours, delivery_fee, min_delivery_order, online_ordering_enabled, dine_in_prepay "
+                          "FROM cafe_settings WHERE id = 1").fetchone() or {}
+        c = conn.execute("SELECT (SELECT COUNT(*) FROM menu_items WHERE active) AS active_dishes, (SELECT COUNT(*) FROM categories) AS categories, "
+                         "(SELECT COUNT(*) FROM ingredients) AS ingredients, (SELECT COUNT(*) FROM dining_tables) AS tables, "
+                         "(SELECT COUNT(*) FROM users WHERE role = 'customer') AS registered_customers, "
+                         "(SELECT COUNT(*) FROM orders WHERE created_at > now() - interval '30 days') AS orders_last_30_days, "
+                         "(SELECT MIN(served_at)::date FROM orders WHERE status = 'served') AS first_sale").fetchone()
+        staff = conn.execute("SELECT role, status, COUNT(*) AS n FROM users WHERE role <> 'customer' GROUP BY role, status ORDER BY role, status").fetchall()
+    return {"business": st, "counts": c, "staff_by_role": staff, "currency": "UZS", "timezone": "Asia/Tashkent"}
+
+
+def get_menu(query: str = "") -> list[dict]:
+    like = "%" + str(query or "").strip().replace("\\", "\\\\").replace("%", "\\%").replace("_", "\\_") + "%"
+    with db.tx() as conn:
+        return conn.execute("SELECT m.name, c.name AS category, m.price AS price_uzs, m.active, m.prep_minutes FROM menu_items m "
+                            "JOIN categories c USING (category_id) WHERE m.name ILIKE %s OR c.name ILIKE %s ORDER BY c.sort_order, m.name LIMIT 150",
+                            (like, like)).fetchall()
+
+
+def get_team() -> list[dict]:
+    """Staff names, roles and delivery counts. Phone numbers and e-mails are deliberately not given to the model."""
+    with db.tx() as conn:
+        return conn.execute("SELECT u.name, u.role, u.status, (SELECT COUNT(*) FROM orders o WHERE o.courier_id = u.user_id AND o.status = 'served') AS deliveries "
+                            "FROM users u WHERE u.role <> 'customer' ORDER BY u.role, u.name LIMIT 100").fetchall()
+
+
+def get_customer_feedback(days: int = 30) -> dict:
+    """Complaints: counts and the latest texts. The texts are customer-written, so they are cleaned and contact details removed."""
+    days = _days(days, 30)
+    with db.tx() as conn:
+        counts = conn.execute("SELECT category, status, COUNT(*) AS n FROM complaints WHERE created_at > now() - make_interval(days => %s) "
+                              "GROUP BY category, status ORDER BY n DESC", (days,)).fetchall()
+        latest = conn.execute("SELECT complaint_id, order_id, category, status, body, created_at::date AS day FROM complaints "
+                              "WHERE created_at > now() - make_interval(days => %s) ORDER BY complaint_id DESC LIMIT 20", (days,)).fetchall()
+    for r in latest:
+        r["customer_text"] = ai_safety.free_text(r.pop("body"))
+    return {"days": days, "counts": counts, "latest": latest}
+
+
+# ---------------------------------------------------------------------------------------------- report files
+MAX_FILES_PER_REPLY = 4
+MAX_FILE_BYTES = 6 * 1024 * 1024
+
+
+@dataclass
+class ToolContext:
+    user_id: int
+    conversation_id: int
+    lang: str = "en"
+    files: list = field(default_factory=list)
+
+
+def _save_report(ctx: ToolContext, report: ai_reports.Report, fmt: str, template: str) -> dict:
+    if fmt not in ai_reports.FORMATS:
+        raise ValueError(f"format must be one of {', '.join(ai_reports.FORMATS)}")
+    if template not in ai_reports.TEMPLATES:
+        raise ValueError(f"template must be one of {', '.join(ai_reports.TEMPLATES)}")
+    if len(ctx.files) >= MAX_FILES_PER_REPLY:
+        raise ValueError(f"at most {MAX_FILES_PER_REPLY} files per reply")
+    data = ai_reports.render(report, fmt, template)
+    if len(data) > MAX_FILE_BYTES:
+        raise ValueError("the report is too large; use a shorter period or fewer rows")
+    name = ai_reports.safe_filename(report.title, fmt)
+    with db.tx() as conn:
+        fid = conn.execute("INSERT INTO ai_files (user_id, conversation_id, filename, mime, size, content) VALUES (%s,%s,%s,%s,%s,%s) RETURNING file_id",
+                           (ctx.user_id, ctx.conversation_id, name, ai_reports.FORMATS[fmt], len(data), data)).fetchone()["file_id"]
+    meta = {"id": fid, "name": name, "format": fmt, "size": len(data)}
+    ctx.files.append(meta)
+    return {"created": True, "file": meta, "note": "The manager gets a download button under your reply. Do not write a link or a file path."}
+
+
+def create_standard_report(ctx: ToolContext, kind: str, format: str = "pdf", template: str = "modern",
+                           date_from: str | None = None, date_to: str | None = None) -> dict:
+    if kind not in ai_reports.KINDS:
+        raise ValueError(f"kind must be one of {', '.join(ai_reports.KINDS)}")
+    a, b = ai_reports.default_range(date_from, date_to)
+    return _save_report(ctx, ai_reports.standard_report(kind, a, b, ctx.lang), format, template) | {"period": f"{a} to {b}"}
+
+
+def _text(v, limit: int) -> str:
+    return ai_safety.strip_invisible(str(v if v is not None else ""))[:limit]
+
+
+def _cell(v):
+    return v if isinstance(v, (int, float)) and not isinstance(v, bool) else _text(v, 200)
+
+
+def _section(raw) -> ai_reports.Section:
+    if not isinstance(raw, dict):
+        raise ValueError("every section must be an object")
+    s = ai_reports.Section(heading=_text(raw.get("heading"), 120), text=_text(raw.get("text"), 4000))
+    s.kpis = [(_text(k.get("label"), 60), _cell(k.get("value"))) for k in (raw.get("kpis") or [])[:8] if isinstance(k, dict)]
+    table = raw.get("table")
+    if isinstance(table, dict):
+        s.columns = [_text(c, 60) for c in (table.get("columns") or [])[:10]]
+        rows = [r for r in (table.get("rows") or [])[:300] if isinstance(r, list)]
+        s.rows = [[_cell(v) for v in (r + [""] * len(s.columns))[:len(s.columns)]] for r in rows]
+    chart = raw.get("chart")
+    if isinstance(chart, dict):
+        labels, values = (chart.get("labels") or [])[:60], (chart.get("values") or [])[:60]
+        if len(labels) != len(values) or not all(isinstance(v, (int, float)) for v in values):
+            raise ValueError("chart labels and numeric values must have the same length")
+        s.chart = {"kind": "line" if chart.get("kind") == "line" else "bar", "labels": [_text(x, 60) for x in labels], "values": values,
+                   "label": _text(chart.get("label"), 60)}
+    return s
+
+
+def create_custom_report(ctx: ToolContext, title: str, sections: list, format: str = "pdf", template: str = "modern", subtitle: str = "") -> dict:
+    if not isinstance(sections, list) or not 1 <= len(sections) <= 12:
+        raise ValueError("sections must be a list of 1 to 12 objects")
+    report = ai_reports.Report(title=_text(title, 120) or "Report", subtitle=_text(subtitle, 200), sections=[_section(x) for x in sections])
+    return _save_report(ctx, report, format, template)
+
+
+def _tool(name, label, description, props, fn, required=(), needs_ctx=False):
+    return {"name": name, "label": label, "fn": fn, "description": description, "needs_ctx": needs_ctx,
+            "input_schema": {"type": "object", "properties": props, "required": list(required), "additionalProperties": False}}
 
 
 _D = {"type": "integer"}
@@ -238,22 +358,61 @@ TOOLS = [
           "End-of-day takings for one day (default today) by payment method (cash, card, online), cash paid out of the till, "
           "expected cash in the drawer, counted cash and the difference if the day has been closed.",
           {"date_": {"type": "string", "description": "YYYY-MM-DD"}}, get_cashup),
+    _tool("get_business_info", "Reading business details",
+          "The business: name, address, phone, opening hours, delivery fee, minimum order, whether online ordering is on, and counts of dishes, tables, staff, customers and recent orders.",
+          {}, get_business_info),
+    _tool("get_menu", "Reading the menu", "Dishes with category, price (UZS), whether active and prep minutes. Optional name or category fragment.",
+          {"query": {"type": "string"}}, get_menu),
+    _tool("get_team", "Looking at the team", "Staff names, roles (kitchen = chef), account status and courier delivery counts.", {}, get_team),
+    _tool("get_customer_feedback", "Reading complaints", "Customer complaints over the last N days: counts by category and status, and the latest texts (customer-written).",
+          {"days": {**_D, "description": "default 30"}}, get_customer_feedback),
+    _tool("create_standard_report", "Building the report file",
+          "Create a downloadable report file whose figures are read directly from the database. Prefer this whenever one of the kinds fits: "
+          "business_overview, sales, menu_performance, stock, finance, operations. Formats: pdf, xlsx (Excel with charts), html, csv. "
+          "Design templates: modern (coloured header, brand accent), classic (formal, centred, serif-like), minimal (black and white, print friendly). Default period: last 30 days.",
+          {"kind": {"type": "string", "enum": list(ai_reports.KINDS)}, "format": {"type": "string", "enum": list(ai_reports.FORMATS)},
+           "template": {"type": "string", "enum": list(ai_reports.TEMPLATES)},
+           "date_from": {"type": "string", "description": "YYYY-MM-DD"}, "date_to": {"type": "string", "description": "YYYY-MM-DD"}},
+          create_standard_report, ("kind",), needs_ctx=True),
+    _tool("create_custom_report", "Building your document",
+          "Create a downloadable document with your own structure, when no standard report fits. Use only figures you obtained from the tools. "
+          "Each section may have: heading, text, kpis [{label, value}], table {columns, rows}, chart {kind: bar|line, labels, values, label}. "
+          "Same formats and design templates as create_standard_report.",
+          {"title": {"type": "string"}, "subtitle": {"type": "string"},
+           "sections": {"type": "array", "items": {"type": "object", "properties": {
+               "heading": {"type": "string"}, "text": {"type": "string"},
+               "kpis": {"type": "array", "items": {"type": "object", "properties": {"label": {"type": "string"}, "value": {}}}},
+               "table": {"type": "object", "properties": {"columns": {"type": "array", "items": {"type": "string"}}, "rows": {"type": "array", "items": {"type": "array", "items": {}}}}},
+               "chart": {"type": "object", "properties": {"kind": {"type": "string"}, "labels": {"type": "array", "items": {"type": "string"}}, "values": {"type": "array", "items": {"type": "number"}}, "label": {"type": "string"}}}}}},
+           "format": {"type": "string", "enum": list(ai_reports.FORMATS)}, "template": {"type": "string", "enum": list(ai_reports.TEMPLATES)}},
+          create_custom_report, ("title", "sections"), needs_ctx=True),
 ]
 BY_NAME = {t["name"]: t for t in TOOLS}
 
 
 def api_tools() -> list[dict]:
-    return [{k: t[k] for k in ("name", "description", "input_schema")} for t in TOOLS]
+    """Tool definitions in the OpenAI / OpenRouter format."""
+    return [{"type": "function", "function": {"name": t["name"], "description": t["description"], "parameters": t["input_schema"]}} for t in TOOLS]
 
 
-def run_tool(name: str, args: dict | None) -> str:
-    """Execute a tool; returns JSON text (errors are returned as {"error": ...}, never raised)."""
+def run_tool(name: str, args: dict | None, ctx: ToolContext | None = None) -> str:
+    """Execute a tool; returns JSON text with every string cleaned (errors are returned as {"error": ...}, never raised)."""
     t = BY_NAME.get(name)
     if t is None:
-        return json.dumps({"error": f"unknown tool {name}"})
+        return json.dumps({"error": "unknown tool"})
+    if args is not None and not isinstance(args, dict):
+        return json.dumps({"error": "bad arguments: expected an object"})
     try:
-        return json.dumps(t["fn"](**(args or {})), default=lambda o: _num(o) if isinstance(o, Decimal) else str(o))
-    except TypeError as e:
-        return json.dumps({"error": f"bad arguments: {e}"})
+        if t["needs_ctx"]:
+            if ctx is None:
+                return json.dumps({"error": "this tool is only available inside a chat"})
+            result = t["fn"](ctx, **(args or {}))
+        else:
+            result = t["fn"](**(args or {}))
+        return json.dumps(ai_safety.sanitize(result), default=str, ensure_ascii=False)
+    except TypeError:
+        return json.dumps({"error": "bad arguments"})
+    except ValueError as e:
+        return json.dumps({"error": str(e)[:200]})
     except Exception as e:  # noqa: BLE001 - surfaced to the model so it can recover
         return json.dumps({"error": f"tool failed: {type(e).__name__}"})
