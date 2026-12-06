@@ -26,7 +26,7 @@ export function TableGate({ settings, tableToken, body, total, onPlaced, onClose
   onPlaced: (r: PlaceOrderResult) => void; onClose: () => void
 }) {
   const needLoc = settings?.latitude != null && settings?.longitude != null
-  const prepay = settings?.dine_in_prepay !== false
+  const prepay = settings?.dine_in_prepay !== false && settings?.demo_payments !== false   // no online payment yet: the waiter takes it
   const [loc, setLoc] = useState<Coords | null>(null)
   const [locErr, setLocErr] = useState('')
   const [locating, setLocating] = useState(needLoc)

@@ -190,6 +190,9 @@ export function Tracking({ base }: { base: string }) {
                 <button type="button" className="act fill" onClick={() => contact('courier', courier.phone)} aria-label={t('shop:track.callCourier')} title={t('shop:track.callCourier')}><Phone /></button>
               </div>
             ) : o.status !== 'served' && <p className="s-hint" style={{ padding: '10px 30px 0' }}>{t('shop:track.courierSoon')}</p>)}
+            {ch === 'delivery' && o.delivery_code && (
+              <div className="s-dcode"><small>{t('shop:track.codeLabel')}</small><b>{o.delivery_code}</b><span>{t('shop:track.codeHint')}</span></div>
+            )}
 
             {o.status !== 'cancelled' && <Stages o={o} />}
             {o.status !== 'cancelled' && <button type="button" className="s-report-btn" onClick={() => setReportOpen(true)}><Flag />{t('shop:complaint.btn')}</button>}

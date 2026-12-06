@@ -53,7 +53,7 @@ export default function CourierApp() {
   })
   const cafe = useMemo(() => cafeQ.data ?? null, [cafeQ.data])
   const act = useMutation({
-    mutationFn: (v: { id: number; step: Step }) => Courier[v.step](v.id),
+    mutationFn: (v: { id: number; step: Step; code?: string }) => v.step === 'deliver' ? Courier.deliver(v.id, v.code) : Courier[v.step](v.id),
     onSuccess: (_r, v) => {
       toast(t(`courier:toast.${v.step}`))
       if (v.step === 'claim') setTab('mine')
@@ -67,8 +67,8 @@ export default function CourierApp() {
   const giveBack = (c: CourierCard) => ask({ title: t('courier:confirm.giveBackTitle'), text: t('courier:confirm.giveBackText'), yes: t('courier:card.giveBack'), no: t('courier:confirm.keep'), icon: <Undo2 /> }, () => act.mutate({ id: c.id, step: 'release' }))
   const handOver = (c: CourierCard) => ask({
     title: t('courier:confirm.deliverTitle'), text: c.paid ? t('courier:confirm.deliverPaid') : t('courier:confirm.deliverCash', { amount: money(c.total) }),
-    yes: t('courier:card.deliver'), no: t('courier:confirm.notYet'), icon: <PackageCheck />, tone: 'ok',
-  }, () => act.mutate({ id: c.id, step: 'deliver' }))
+    yes: t('courier:card.deliver'), no: t('courier:confirm.notYet'), icon: <PackageCheck />, tone: 'ok', codeLabel: t('courier:confirm.codeLabel'),
+  }, code => act.mutate({ id: c.id, step: 'deliver', code }))
 
   const chatCard = b?.mine.find(c => c.id === chatFor) ?? null
   const navCard = b?.mine.find(c => c.id === navFor) ?? null

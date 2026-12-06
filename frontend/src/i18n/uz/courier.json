@@ -81,7 +81,8 @@
     "deliverTitle": "Buyurtmani topshirasizmi?",
     "deliverPaid": "Buyurtma allaqachon to'langan. Mijoz olganini tasdiqlang.",
     "deliverCash": "{{amount}} naqd oling va mijoz buyurtmani olganini tasdiqlang.",
-    "notYet": "Hali yo'q"
+    "notYet": "Hali yo'q",
+    "codeLabel": "Mijozdan yetkazish kodi"
   },
   "earn": {
     "period": "Davr",

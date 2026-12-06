@@ -76,7 +76,7 @@ export default function Account() {
           <p className="muted">{t('customer:account.optional')}</p>
           {reg && <Field label={t('customer:account.name')}><Input value={name} onChange={e => setName(e.target.value)} required /></Field>}
           <Field label={t('customer:account.email')}><Input type="email" value={email} onChange={e => setEmail(e.target.value)} required /></Field>
-          <Field label={t('customer:account.password')}><Input type="password" value={pw} onChange={e => setPw(e.target.value)} required minLength={6} /></Field>
+          <Field label={t('customer:account.password')}><Input type="password" value={pw} onChange={e => setPw(e.target.value)} required minLength={reg ? 8 : undefined} /></Field>
           {err && <p className="err-text">{err}</p>}
           <Button variant="primary" size="lg" block type="submit" disabled={busy}>{reg ? t('customer:account.create') : t('customer:account.signIn')}</Button>
           <Button variant="ghost" block onClick={() => setReg(!reg)}>{reg ? t('customer:account.haveAccount') : t('customer:account.create')}</Button>

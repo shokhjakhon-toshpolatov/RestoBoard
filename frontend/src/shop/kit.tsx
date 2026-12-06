@@ -53,10 +53,13 @@ export function Stepper({ qty, max, onChange, name, min = 0 }: { qty: number; ma
   )
 }
 /** Themed replacement for window.confirm: `const [ask, dialog] = useConfirm()`; render `{dialog}` and call `ask({...}, onYes)`. */
-export type ConfirmOpts = { title: string; text?: string; yes: string; no: string; icon?: ReactNode; tone?: 'danger' | 'ok' }
-export function useConfirm(): [(o: ConfirmOpts, onYes: () => void) => void, ReactNode] {
-  const [st, setSt] = useState<{ o: ConfirmOpts; onYes: () => void } | null>(null)
-  const close = () => setSt(null)
+export type ConfirmOpts = { title: string; text?: string; yes: string; no: string; icon?: ReactNode; tone?: 'danger' | 'ok'; codeLabel?: string }
+export function useConfirm(): [(o: ConfirmOpts, onYes: (code: string) => void) => void, ReactNode] {
+  const [st, setSt] = useState<{ o: ConfirmOpts; onYes: (code: string) => void } | null>(null)
+  const [code, setCode] = useState('')
+  const close = () => { setSt(null); setCode('') }
+  const needCode = !!st?.o.codeLabel
+  const ok = !needCode || /^\d{4}$/.test(code)
   useEffect(() => {
     if (!st) return
     const k = (e: KeyboardEvent) => { if (e.key === 'Escape') setSt(null) }
@@ -69,9 +72,12 @@ export function useConfirm(): [(o: ConfirmOpts, onYes: () => void) => void, Reac
         <span className={`ic ${st.o.tone === 'ok' ? 'ok' : ''}`}>{st.o.icon ?? <Trash2 />}</span>
         <h3>{st.o.title}</h3>
         {st.o.text && <p>{st.o.text}</p>}
+        {needCode && <label className="s-code">{st.o.codeLabel}
+          <input inputMode="numeric" autoComplete="one-time-code" pattern="[0-9]{4}" maxLength={4} value={code} autoFocus
+            onChange={e => setCode(e.target.value.replace(/\D/g, '').slice(0, 4))} placeholder="••••" /></label>}
         <div className="acts">
-          <button type="button" className="s-btn light" onClick={close} autoFocus>{st.o.no}</button>
-          <button type="button" className={`s-btn ${st.o.tone === 'ok' ? 'ok' : 'danger'}`} onClick={() => { const f = st.onYes; close(); f() }}>{st.o.yes}</button>
+          <button type="button" className="s-btn light" onClick={close} autoFocus={!needCode}>{st.o.no}</button>
+          <button type="button" className={`s-btn ${st.o.tone === 'ok' ? 'ok' : 'danger'}`} disabled={!ok} onClick={() => { const f = st.onYes, c = code; close(); f(c) }}>{st.o.yes}</button>
         </div>
       </div>
     </div>, document.body)

@@ -5,9 +5,10 @@ from typing import Literal
 from fastapi import APIRouter, Depends, Query
 from pydantic import BaseModel, Field
 
-from .. import auth, db
+from .. import auth, db, ratelimit
 from ..errors import ApiError
 from ..services import orders as osvc
+from .orders import order_token, token_matches
 
 router = APIRouter()
 CATEGORIES = ("not_delivered", "wrong_order", "missing_items", "late", "quality", "courier", "other")
@@ -29,8 +30,7 @@ def _guest_check(conn, order: dict, token: str | None, user: dict | None) -> Non
     """Only the guest who placed the order (token) or its account owner may file / read complaints - not staff."""
     if user and user["role"] == "customer" and order["user_id"] == user["user_id"]:
         return
-    row = conn.execute("SELECT guest_token FROM orders WHERE order_id = %s", (order["id"],)).fetchone()
-    if token and row and token == row["guest_token"]:
+    if token_matches(conn, order["id"], token):
         return
     raise ApiError(403, "invalid_order_token", "Invalid order token")
 
@@ -41,7 +41,7 @@ def _guest_view(r: dict) -> dict:
 
 
 @router.get("/orders/{order_id}/complaints")
-def my_complaints(order_id: int, token: str | None = None, user: dict | None = Depends(auth.current_user_optional)):
+def my_complaints(order_id: int, token: str | None = Depends(order_token), user: dict | None = Depends(auth.current_user_optional)):
     with db.tx() as conn:
         o = osvc.get_order(conn, order_id)
         _guest_check(conn, o, token, user)
@@ -49,8 +49,8 @@ def my_complaints(order_id: int, token: str | None = None, user: dict | None = D
     return [_guest_view(r) for r in rows]
 
 
-@router.post("/orders/{order_id}/complaints", status_code=201)
-def file_complaint(order_id: int, body: ComplaintIn, token: str | None = None, user: dict | None = Depends(auth.current_user_optional)):
+@router.post("/orders/{order_id}/complaints", status_code=201, dependencies=[Depends(ratelimit.limit("complaint", 10, 3600))])
+def file_complaint(order_id: int, body: ComplaintIn, token: str | None = Depends(order_token), user: dict | None = Depends(auth.current_user_optional)):
     text = body.body.strip()
     if body.category == "other" and len(text) < 3:
         raise ApiError(422, "complaint_needs_text", "Please describe the problem")

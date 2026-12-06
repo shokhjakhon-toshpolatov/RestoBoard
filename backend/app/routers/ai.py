@@ -14,7 +14,7 @@ from pydantic import BaseModel, Field
 from typing import Literal
 
 from ..errors import ApiError
-from .. import ai_client, ai_safety, ai_tools, auth, db
+from .. import ai_client, ai_safety, ai_tools, auth, db, ratelimit
 
 HISTORY_LIMIT = 20
 MAX_TOOL_ROUNDS = 8
@@ -180,7 +180,7 @@ def _run(cid: int, ctx: ai_tools.ToolContext, locale: str | None):
         for _ in range(MAX_TOOL_ROUNDS):
             scrub, final = _LineScrubber(), None
             started = False
-            for kind, value in client.stream(messages, ai_tools.api_tools()):
+            for kind, value in client.stream(messages, ai_tools.api_tools(include_files=ctx.allow_files)):
                 if kind == "delta":
                     piece = scrub.feed(value)
                     if piece:
@@ -216,6 +216,10 @@ def _run(cid: int, ctx: ai_tools.ToolContext, locale: str | None):
                 for f in ctx.files[before:]:
                     yield _sse("file", f)
                 messages.append({"role": "tool", "tool_call_id": c["id"], "content": ai_safety.wrap(tool["name"] if tool else "unknown", result)})
+        if ctx.flagged:                                   # said by the server, not the model: a hijacked model cannot hide it
+            note = ("\n\n" if shown else "") + ai_safety.FLAGGED_NOTICE.get(ctx.lang, ai_safety.FLAGGED_NOTICE["en"])
+            shown.append(note)
+            yield _sse("delta", {"text": note})
         answer = "".join(shown).strip() or "(no answer)"
         mid, title = _persist(cid, answer, ctx)
         yield _sse("done", {"message_id": mid, "title": title, "files": ctx.files})
@@ -236,13 +240,15 @@ def send_message(cid: int, body: MessageIn, user: dict = Depends(auth.current_us
     content = body.content.strip()
     if not content:
         raise ApiError(422, "message_empty", "Message is empty")
+    ratelimit.hit(f"ai:{user['user_id']}", 30, 600)          # provider calls cost money
     with db.tx() as conn:
         _owned(conn, cid, user)
         first = conn.execute("SELECT 1 FROM ai_messages WHERE conversation_id = %s LIMIT 1", (cid,)).fetchone() is None
         conn.execute("INSERT INTO ai_messages (conversation_id, role, content) VALUES (%s,'user',%s)", (cid, content))
         if first:
             conn.execute("UPDATE ai_conversations SET title = %s, updated_at = now() WHERE id = %s", (_title_from(content), cid))
-    ctx = ai_tools.ToolContext(user_id=user["user_id"], conversation_id=cid, lang=body.locale or "en")
+    ctx = ai_tools.ToolContext(user_id=user["user_id"], conversation_id=cid, lang=body.locale or "en",
+                               allow_files=ai_safety.wants_file(content))
     return StreamingResponse(_run(cid, ctx, body.locale), media_type="text/event-stream",
                              headers={"Cache-Control": "no-cache", "X-Accel-Buffering": "no"})
 

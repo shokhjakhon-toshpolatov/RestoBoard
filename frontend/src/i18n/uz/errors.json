@@ -132,5 +132,13 @@
   "ai_no_credits": "Yordamchi hozircha mavjud emas.",
   "ai_model_unavailable": "Yordamchi hozircha mavjud emas.",
   "ai_rate_limited": "Yordamchi band. Birozdan so'ng qayta urinib ko'ring.",
-  "file_not_found": "Fayl topilmadi."
+  "file_not_found": "Fayl topilmadi.",
+  "rate_limited": "Urinishlar juda ko'p. Biroz kutib, qayta urinib ko'ring.",
+  "payments_unavailable": "Onlayn to'lov hozircha mavjud emas. Restoranda yoki kuryerga to'lang.",
+  "too_many_open_orders": "Bu raqamda allaqachon {{max}} ta buyurtma bajarilmoqda. Ulardan biri tugashini kuting.",
+  "promo_already_used": "Siz bu promokoddan allaqachon foydalangansiz.",
+  "wrong_delivery_code": "Kod noto'g'ri. Mijozdan buyurtma sahifasidagi 4 ta raqamni so'rang.",
+  "password_too_short": "Kamida {{min}} ta belgi ishlating.",
+  "password_too_common": "Bu parolni topish juda oson. Boshqasini tanlang.",
+  "password_contains_email": "Parolda e-pochtangizdagi ism bo'lmasligi kerak."
 }

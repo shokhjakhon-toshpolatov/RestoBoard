@@ -132,7 +132,11 @@
     "saved": "Stol saqlandi",
     "deleted": "Stol o'chirildi",
     "delTitle": "{{name}} o'chirilsinmi?",
-    "delBody": "Stol va uning QR kodi ishlamay qoladi. Buyurtmalari bor stolni o'chirib bo'lmaydi."
+    "delBody": "Stol va uning QR kodi ishlamay qoladi. Buyurtmalari bor stolni o'chirib bo'lmaydi.",
+    "newQr": "Yangi QR kod",
+    "newQrTitle": "{{name}} uchun yangi QR kod?",
+    "qrRotated": "Yangi QR kod tayyor. Uni chop eting va eskisini almashtiring.",
+    "newQrBody": "Hozirgi QR kod darhol ishlamay qoladi, uning nusxalari va suratlari ham. Yangi kodni chop etib, stolga qo'ying."
   },
   "stock": {
     "title": "Ombor",

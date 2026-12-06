@@ -29,7 +29,7 @@ function StaffModal({ member, onClose }: { member: StaffMember | null; onClose: 
   })
   const phoneNeeded = f.role === 'courier'
   const phoneOk = f.phone.trim() ? PHONE.test(f.phone.trim()) : !phoneNeeded
-  const ready = f.name.trim().length >= 2 && phoneOk && (member ? true : f.email.includes('@') && f.password.length >= 6) && (!f.password || f.password.length >= 6)
+  const ready = f.name.trim().length >= 2 && phoneOk && (member ? true : f.email.includes('@') && f.password.length >= 8) && (!f.password || f.password.length >= 8)
   return (
     <Modal title={member ? t('staff:edit') : t('staff:add')} onClose={onClose}
       footer={<><Button onClick={onClose}>{t('common:actions.cancel')}</Button><Button variant="primary" disabled={!ready || save.isPending} onClick={() => { setErr(''); save.mutate() }}>{t('common:actions.save')}</Button></>}>

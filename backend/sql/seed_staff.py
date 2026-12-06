@@ -18,7 +18,19 @@ import psycopg
 from psycopg.rows import dict_row
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
-from app import auth  # noqa: E402
+from app import auth, config  # noqa: E402
+
+
+def demo_password(default: str) -> str:
+    """The well-known demo passwords are for a local database only. SEED_PASSWORD replaces all of them; in production
+    (APP_ENV=production) it is required, so a public server is never seeded with manager123 and friends."""
+    pw = (os.environ.get("SEED_PASSWORD") or "").strip()
+    if pw:
+        auth.check_password(pw)
+        return pw
+    if config.PRODUCTION:
+        raise SystemExit("Refusing to seed demo passwords in production: set SEED_PASSWORD to a strong password first.")
+    return default
 
 PASSWORD = "staff123"
 # (name, role, status)
@@ -39,7 +51,7 @@ def email_for(name: str) -> str:
 
 def add_staff(conn) -> int:
     rng = random.Random(2024)                              # same numbers on every run
-    pw = auth.hash_password(PASSWORD)
+    pw = auth.hash_password(demo_password(PASSWORD))
     added = 0
     for name, role, status in STAFF:
         phone = f"+998 {rng.choice([90, 91, 93, 94, 95, 97, 99, 33, 88])} {rng.randint(100, 999)} {rng.randint(10, 99)} {rng.randint(10, 99)}"

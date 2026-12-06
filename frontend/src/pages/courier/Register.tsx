@@ -42,7 +42,7 @@ export default function CourierRegister() {
           <Field label={t('courier:register.name')}><Input value={f.name} onChange={set('name')} autoComplete="name" minLength={2} maxLength={80} required autoFocus /></Field>
           <Field label={t('courier:register.phone')} hint={t('courier:register.phoneHint')}><Input type="tel" value={f.phone} onChange={set('phone')} autoComplete="tel" maxLength={30} placeholder="+998 90 123 45 67" required /></Field>
           <Field label={t('courier:register.email')}><Input type="email" value={f.email} onChange={set('email')} autoComplete="email" required /></Field>
-          <Field label={t('courier:register.password')}><Input type="password" value={f.password} onChange={set('password')} autoComplete="new-password" minLength={6} maxLength={72} required /></Field>
+          <Field label={t('courier:register.password')}><Input type="password" value={f.password} onChange={set('password')} autoComplete="new-password" minLength={8} maxLength={72} required /></Field>
           {err && <p className="err-text" role="alert">{err}</p>}
           <Button variant="primary" size="lg" block type="submit" disabled={busy}>{busy ? t('courier:register.busy') : t('courier:register.submit')}</Button>
           <p className="hint" style={{ textAlign: 'center' }}><Link to="/login">{t('courier:register.haveAccount')}</Link></p>

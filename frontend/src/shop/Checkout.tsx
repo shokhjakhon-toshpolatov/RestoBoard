@@ -136,7 +136,7 @@ export function Checkout() {
           <span>{t('customer:checkout.payment')}</span>
           <div className="s-mode" role="radiogroup" aria-label={t('customer:checkout.payment')} style={{ margin: 0 }}>
             <button type="button" role="radio" aria-checked={pay === 'later'} className={pay === 'later' ? 'on' : ''} onClick={() => setPay('later')}><Banknote />{mode === 'delivery' ? t('shop:checkout.onDelivery') : t('shop:checkout.atPickup')}</button>
-            <button type="button" role="radio" aria-checked={pay === 'now'} className={pay === 'now' ? 'on' : ''} onClick={() => setPay('now')}><CreditCard />{t('shop:checkout.card')}</button>
+            {s.data?.demo_payments !== false && <button type="button" role="radio" aria-checked={pay === 'now'} className={pay === 'now' ? 'on' : ''} onClick={() => setPay('now')}><CreditCard />{t('shop:checkout.card')}</button>}
           </div>
         </div>
       </form>

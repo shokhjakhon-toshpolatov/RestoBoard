@@ -62,9 +62,9 @@ def test_order_kitchen_and_admin_lists_are_localised(anon, kitchen, manager):
     tr("menu_item", burger, "ru", "name", "Бургер")
     tr("ingredient", ing, "ru", "name", "Курица")
     o = place(anon, burger)
-    got = anon.get(f"/api/orders/{o['order_id']}?token={o['guest_token']}&lang=ru").json()
+    got = anon.get(f"/api/orders/{o['order_id']}?lang=ru", headers={"X-Order-Token": o['guest_token']}).json()
     assert got["items"][0]["name"] == "Бургер"
-    assert anon.get(f"/api/orders/{o['order_id']}?token={o['guest_token']}").json()["items"][0]["name"] == "Burger"
+    assert anon.get(f"/api/orders/{o['order_id']}", headers={"X-Order-Token": o['guest_token']}).json()["items"][0]["name"] == "Burger"
     q = kitchen.get("/api/kitchen/queue", headers={"Accept-Language": "ru"}).json()
     assert q["pending"][0]["items"][0]["name"] == "Бургер"
     assert manager.get("/api/admin/orders?lang=ru").json()[0]["items"][0]["name"] == "Бургер"
@@ -103,7 +103,7 @@ def test_user_locale_is_saved_and_returned():
     assert c.get("/api/auth/me").json()["user"]["locale"] == "uz"
     assert make_client().put("/api/auth/locale", json={"locale": "ru"}).status_code == 401
     assert c.put("/api/auth/locale", json={"locale": "de"}).status_code == 422
-    r = make_client().post("/api/auth/register", json={"name": "Ann", "email": "ann@x.io", "password": "secret1", "locale": "ru"})
+    r = make_client().post("/api/auth/register", json={"name": "Ann", "email": "ann@x.io", "password": "Sunny-garden-42", "locale": "ru"})
     assert r.json()["user"]["locale"] == "ru"
 
 
@@ -151,7 +151,7 @@ def test_order_error_codes(anon, kitchen, manager):
     assert r.json()["code"] == "dish_not_on_menu"
     r = kitchen.post(f"/api/kitchen/orders/{ok['order_id']}/ready")                # accepted -> cannot mark ready
     assert r.status_code == 409 and r.json()["code"] == "invalid_transition" and r.json()["params"]["status"] == "accepted"
-    assert anon.get(f"/api/orders/{ok['order_id']}?token=bad").json()["code"] == "invalid_order_token"
+    assert anon.get(f"/api/orders/{ok['order_id']}", headers={"X-Order-Token": "bad"}).json()["code"] == "invalid_order_token"
     assert kitchen.post("/api/kitchen/orders/9999/accept").json()["code"] == "order_not_found"
 
 

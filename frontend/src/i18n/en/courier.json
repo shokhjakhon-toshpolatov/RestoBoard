@@ -81,7 +81,8 @@
     "deliverTitle": "Hand over the order?",
     "deliverPaid": "The order is already paid. Confirm the customer has received it.",
     "deliverCash": "Collect {{amount}} in cash, then confirm the customer has received the order.",
-    "notYet": "Not yet"
+    "notYet": "Not yet",
+    "codeLabel": "Delivery code from the guest"
   },
   "earn": {
     "period": "Period",

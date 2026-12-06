@@ -1,16 +1,21 @@
 """Courier app API. A courier sees ready delivery orders nobody has taken yet (only the neighbourhood and total), claims one, and from
 then on sees the guest's name, phone and full address until it is delivered. Couriers can touch nothing else in the system."""
 import re
+import secrets
 
 from fastapi import APIRouter, Depends, Query
 from pydantic import BaseModel, Field
 
-from .. import auth, db, state
+from .. import auth, db, ratelimit, state
 from ..errors import ApiError
 from ..services import orders as osvc
 
 router = APIRouter(prefix="/courier", dependencies=[Depends(auth.require_courier)])
 MAX_ACTIVE = 5                                           # deliveries one courier can hold at once
+
+
+class DeliverIn(BaseModel):
+    code: str = Field(default="", max_length=4)       # the 4 digits the guest sees on their order page
 
 
 class PhoneIn(BaseModel):
@@ -139,12 +144,20 @@ def pickup(order_id: int, user: dict = Depends(auth.require_courier)):
 
 
 @router.post("/orders/{order_id}/deliver")
-def deliver(order_id: int, user: dict = Depends(auth.require_courier)):
-    """Handed over. An unpaid order was paid in cash to the courier, so it is recorded as paid."""
+def deliver(order_id: int, body: DeliverIn | None = None, user: dict = Depends(auth.require_courier)):
+    """Handed over: the guest's delivery code proves the courier was at the door. An unpaid order was paid in cash to the
+    courier, so it is recorded as paid."""
     with db.tx() as conn:
         o = _mine(conn, order_id, user)
         if o["status"] != "out_for_delivery":
             raise ApiError(409, "not_picked_up", "Pick the order up first")
+        if o.get("delivery_code"):                                        # orders from before the codes existed have none
+            key = f"deliver-code:{order_id}"
+            ratelimit.hit(key, 5, 600, record=False)                      # 5 wrong guesses, then wait (10 000 codes)
+            if not secrets.compare_digest((body.code if body else "").strip().encode(), o["delivery_code"].encode()):
+                ratelimit.hit(key, 6, 600)
+                raise ApiError(422, "wrong_delivery_code", "Wrong delivery code. Ask the guest for the 4 digits on their order page.")
+            ratelimit.clear(key)
         osvc.served(conn, order_id)
         if not o["paid"]:
             osvc.pay(conn, order_id, "cash")

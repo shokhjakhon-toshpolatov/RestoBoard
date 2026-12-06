@@ -136,7 +136,7 @@ def test_accept_is_all_or_nothing(anon, kitchen):
     r = kitchen.post(f"/api/kitchen/orders/{o['order_id']}/accept")
     assert r.status_code == 409
     assert balance(a)["reserved"] == 0                      # A's reservation was rolled back too
-    assert anon.get(f"/api/orders/{o['order_id']}", params={"token": o["guest_token"]}).json()["status"] == "pending"
+    assert anon.get(f"/api/orders/{o['order_id']}", headers={"X-Order-Token": o["guest_token"]}).json()["status"] == "pending"
 
 
 def test_full_lifecycle_consumes_stock_and_reports_sales(anon, kitchen, manager):
@@ -158,7 +158,7 @@ def test_full_lifecycle_consumes_stock_and_reports_sales(anon, kitchen, manager)
     n = manager.get("/api/reports/summary", params={"until_now": "true"}).json()
     assert n["orders"] in (0, 1) and set(n) >= {"orders", "revenue", "avg_ticket"}
     assert manager.post(f"/api/admin/orders/{oid}/pay", json={"method": "cash"}).status_code == 409
-    got = anon.get(f"/api/orders/{oid}", params={"token": tok}).json()
+    got = anon.get(f"/api/orders/{oid}", headers={"X-Order-Token": tok}).json()
     assert got["status"] == "served" and got["paid"] and got["items"][0]["qty"] == 2
 
 
@@ -213,12 +213,12 @@ def test_customer_cancel_only_pending_and_token_required(anon, kitchen):
     o = place(anon, burger)
     oid, tok = o["order_id"], o["guest_token"]
     assert anon.get(f"/api/orders/{oid}").status_code == 403
-    assert anon.get(f"/api/orders/{oid}", params={"token": "wrong"}).status_code == 403
-    assert anon.get(f"/api/orders/9999", params={"token": tok}).status_code == 404
+    assert anon.get(f"/api/orders/{oid}", headers={"X-Order-Token": "wrong"}).status_code == 403
+    assert anon.get(f"/api/orders/9999", headers={"X-Order-Token": tok}).status_code == 404
     o2 = place(anon, burger)
     kitchen.post(f"/api/kitchen/orders/{o2['order_id']}/accept")
-    assert anon.post(f"/api/orders/{o2['order_id']}/cancel", params={"token": o2["guest_token"]}).status_code == 409
-    r = anon.post(f"/api/orders/{oid}/cancel", params={"token": tok})
+    assert anon.post(f"/api/orders/{o2['order_id']}/cancel", headers={"X-Order-Token": o2["guest_token"]}).status_code == 409
+    r = anon.post(f"/api/orders/{oid}/cancel", headers={"X-Order-Token": tok})
     assert r.status_code == 200 and r.json()["status"] == "cancelled"
 
 
@@ -267,7 +267,7 @@ def test_delivery_lifecycle_dispatch_and_payment(anon, kitchen, manager):
     assert kitchen.post(f"/api/kitchen/orders/{oid}/dispatch").status_code == 403           # chefs prepare; couriers (test_staff.py) or the manager hand over
     assert manager.post(f"/api/kitchen/orders/{oid}/dispatch").json()["status"] == "out_for_delivery"
     assert kitchen.get("/api/kitchen/queue").json()["ready"][0]["status"] == "out_for_delivery"
-    r = anon.post(f"/api/orders/{oid}/pay_mock", params={"token": tok})
+    r = anon.post(f"/api/orders/{oid}/pay_mock", headers={"X-Order-Token": tok})
     assert r.status_code == 200 and r.json()["paid"] and r.json()["payment_method"] == "online_mock"
     assert manager.post(f"/api/kitchen/orders/{oid}/served").json()["status"] == "served"
     s = manager.get("/api/reports/summary").json()
@@ -286,7 +286,7 @@ def test_pickup_cannot_be_dispatched_and_serves_from_ready(anon, kitchen):
 def test_dine_in_cannot_use_online_payment(anon):
     ing, burger = burger_setup()
     o = place(anon, burger)
-    assert anon.post(f"/api/orders/{o['order_id']}/pay_mock", params={"token": o["guest_token"]}).status_code == 409
+    assert anon.post(f"/api/orders/{o['order_id']}/pay_mock", headers={"X-Order-Token": o["guest_token"]}).status_code == 409
 
 
 # ------------------------------------------------------------------ auth
@@ -304,15 +304,15 @@ def test_roles_and_auth(anon, kitchen, manager):
 
 def test_register_login_and_my_orders(anon):
     ing, burger = burger_setup()
-    r = anon.post("/api/auth/register", json={"name": "Sara", "email": "sara@example.com", "password": "secret1"})
+    r = anon.post("/api/auth/register", json={"name": "Sara", "email": "sara@example.com", "password": "Sunny-garden-42"})
     assert r.status_code == 201 and r.json()["user"]["role"] == "customer"
-    assert anon.post("/api/auth/register", json={"name": "S", "email": "SARA@example.com", "password": "secret1"}).status_code == 409
+    assert anon.post("/api/auth/register", json={"name": "S", "email": "SARA@example.com", "password": "Sunny-garden-42"}).status_code == 409
     o = place(anon, burger)                                   # logged-in customer: order is linked to the account
     mine = anon.get("/api/me/orders").json()
     assert [m["id"] for m in mine] == [o["order_id"]] and mine[0]["guest_token"] == o["guest_token"]
     assert anon.get(f"/api/orders/{o['order_id']}").status_code == 200   # owner needs no token
     other = make_client()
-    other.post("/api/auth/login", json={"email": "sara@example.com", "password": "secret1"})
+    other.post("/api/auth/login", json={"email": "sara@example.com", "password": "Sunny-garden-42"})
     assert len(other.get("/api/me/orders").json()) == 1
     assert make_client().get("/api/me/orders").status_code == 401
 

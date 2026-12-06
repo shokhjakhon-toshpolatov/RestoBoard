@@ -8,7 +8,7 @@ from pydantic import BaseModel, Field
 from psycopg.types.json import Jsonb
 
 from ..errors import ApiError
-from .. import auth, db, state
+from .. import auth, config, db, state
 from ..i18n import (FIELDS, attach_admin_translations, current_lang, localize, save_translations)
 from ..services import costing
 from typing import Literal
@@ -78,14 +78,15 @@ def _settings(conn) -> dict:
 @router.get("/settings")
 def get_settings():
     with db.tx() as conn:
-        return _settings(conn)
+        st = _settings(conn)
+    return {**st, "demo_payments": config.DEMO_PAYMENTS} if st else st
 
 
 class SettingsIn(BaseModel):
     name: str = Field(min_length=1, max_length=80)
-    address: str
+    address: str = Field(max_length=300)
     phone: str = Field(max_length=40)
-    opening_hours: dict[str, Any]
+    opening_hours: dict[str, Any] = Field(max_length=14)
     delivery_fee: float = Field(ge=0)
     min_delivery_order: float = Field(ge=0)
     online_ordering_enabled: bool
@@ -183,10 +184,12 @@ class RecipeLine(BaseModel):
 
 class MenuIn(BaseModel):
     name: str = Field(min_length=1, max_length=80)
-    description: str = ""
-    price: float = Field(ge=0)
+    description: str = Field(default="", max_length=1000)
+    price: float = Field(ge=0, le=1_000_000_000)
     category_id: int
-    image_url: str | None = None
+    # our own uploads / bundled photos, or an https image; nothing that could run code or leak over plain http
+    image_url: str | None = Field(default=None, max_length=500,
+                                  pattern=r"^(/api/uploads/[A-Za-z0-9_-]{8,40}\.(jpg|png|webp|gif)|/img/[A-Za-z0-9/_.-]{1,200}|https://[^\s\"'<>\\]{4,480})$")
     active: bool = True
     allergens: list[Literal["gluten", "dairy", "nuts", "egg", "soy", "fish", "shellfish", "sesame"]] = []
     dietary: list[Literal["vegetarian", "vegan", "spicy", "halal"]] = []
@@ -337,6 +340,10 @@ class TableIn(BaseModel):
     label: str | None = Field(default=None, max_length=40)
 
 
+def new_qr_token() -> str:
+    return secrets.token_urlsafe(18)          # 144 bits: cannot be guessed
+
+
 @router.get("/admin/tables", dependencies=[admin])
 def list_tables():
     with db.tx() as conn:
@@ -350,7 +357,7 @@ def create_table(b: TableIn):
             no = b.table_no or conn.execute("SELECT COALESCE(MAX(table_no), 0) + 1 AS n FROM dining_tables").fetchone()["n"]
             return conn.execute("INSERT INTO dining_tables (table_no, label, qr_token) VALUES (%s,%s,%s) "
                                 "RETURNING table_no, label, qr_token",
-                                (no, (b.label or f"Table {no}").strip(), secrets.token_urlsafe(9))).fetchone()
+                                (no, (b.label or f"Table {no}").strip(), new_qr_token())).fetchone()
     except pge.UniqueViolation:
         raise ApiError(409, "table_exists", "This table already exists")
 
@@ -360,6 +367,17 @@ def update_table(table_no: int, b: TableIn):
     with db.tx() as conn:
         row = conn.execute("UPDATE dining_tables SET label=%s WHERE table_no=%s RETURNING table_no, label, qr_token",
                            ((b.label or f"Table {table_no}").strip(), table_no)).fetchone()
+    if row is None:
+        raise ApiError(404, "table_not_found", "Table not found")
+    return row
+
+
+@router.post("/admin/tables/{table_no}/rotate-qr", dependencies=[admin])
+def rotate_qr(table_no: int):
+    """New QR code for a table: the old one (e.g. photographed by a past guest) stops working. Print the new one."""
+    with db.tx() as conn:
+        row = conn.execute("UPDATE dining_tables SET qr_token=%s WHERE table_no=%s RETURNING table_no, label, qr_token",
+                           (new_qr_token(), table_no)).fetchone()
     if row is None:
         raise ApiError(404, "table_not_found", "Table not found")
     return row

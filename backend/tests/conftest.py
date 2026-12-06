@@ -19,14 +19,16 @@ def _test_url() -> str:
 
 
 os.environ["DATABASE_URL"] = _test_url()
+os.environ["JWT_SECRET"] = "test-only-secret-" + "x" * 40
+os.environ.setdefault("DEMO_PAYMENTS", "1")
 
 import psycopg  # noqa: E402
 from fastapi.testclient import TestClient  # noqa: E402
 
-from app import auth, db, state  # noqa: E402
+from app import auth, db, ratelimit, state  # noqa: E402
 from app.main import app  # noqa: E402
 
-TABLES = ("cash_counts, budgets, expenses, expense_templates, promo_codes, translations, stock_count_lines, stock_counts, purchase_order_lines, purchase_orders, table_sessions, suppliers, ai_messages, ai_conversations, stock_movements, stock_batches, order_items, orders, recipe_ingredients, ingredients, menu_items, "
+TABLES = ("revoked_tokens, cash_counts, budgets, expenses, expense_templates, promo_codes, translations, stock_count_lines, stock_counts, purchase_order_lines, purchase_orders, table_sessions, suppliers, ai_messages, ai_conversations, stock_movements, stock_batches, order_items, orders, recipe_ingredients, ingredients, menu_items, "
           "categories, dining_tables, cafe_settings, users")
 _HASH = {}
 
@@ -43,6 +45,7 @@ def _schema():
 @pytest.fixture(autouse=True)
 def clean(_schema):
     """Wipe data and insert the fixed baseline: users, settings, 3 tables, one category."""
+    ratelimit.reset()
     with db.tx() as conn:
         conn.execute(f"TRUNCATE {TABLES} RESTART IDENTITY CASCADE")
         for name, email, pw, role in (("Mia Manager", "manager@cafe.local", "manager123", "manager"),

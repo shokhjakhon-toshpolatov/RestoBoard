@@ -13,6 +13,7 @@ import argparse
 import os
 import random
 import re
+import secrets
 import sys
 from datetime import date, datetime, timedelta, timezone
 from decimal import Decimal
@@ -357,7 +358,7 @@ def seed(conn, small: bool) -> dict:
              ("Kitchen Staff", "kitchen@cafe.local", "kitchen123", "kitchen"),
              ("Demo Customer", "customer@cafe.local", "customer123", "customer")]
     for n, e, p, r in users:
-        cur.execute("INSERT INTO users (name, email, password_hash, role) VALUES (%s,%s,%s,%s)", (n, e, auth.hash_password(p), r))
+        cur.execute("INSERT INTO users (name, email, password_hash, role) VALUES (%s,%s,%s,%s)", (n, e, auth.hash_password(seed_staff.demo_password(p)), r))
     customer_id = conn.execute("SELECT user_id FROM users WHERE role='customer'").fetchone()["user_id"]
     seed_staff.add_staff(conn)                       # chefs, couriers (active / pending / blocked), a second manager
 
@@ -368,7 +369,7 @@ def seed(conn, small: bool) -> dict:
                  CAFE["min_delivery_order"], CAFE["online_ordering_enabled"]))
     for n in range(1, 13):
         cur.execute("INSERT INTO dining_tables (table_no, label, qr_token) VALUES (%s,%s,%s)",
-                    (n, f"Table {n}", "t%02d-%012x" % (n, rng.getrandbits(48))))
+                    (n, f"Table {n}", secrets.token_urlsafe(18)))      # unguessable, unlike the seeded random numbers
     cat_id = {}
     for i, c in enumerate(CATEGORIES):
         cat_id[c] = cur.execute("INSERT INTO categories (name, sort_order, station) VALUES (%s,%s,%s) RETURNING category_id",

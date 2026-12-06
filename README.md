@@ -22,7 +22,7 @@ psql -d cafe -f sql/schema.sql
 
 The database is chosen by `DATABASE_URL` (default `postgresql://localhost/cafe`). If your PostgreSQL does not listen on
 5432, set e.g. `export PGPORT=5434` (libpq honours it) or `export DATABASE_URL=postgresql://localhost:5434/cafe`.
-Other env vars: `JWT_SECRET` (set in production), `DB_POOL_MAX`.
+Other env vars: `JWT_SECRET`, `APP_ENV`, `DEMO_PAYMENTS`, `COOKIE_SECURE`, `CORS_ORIGINS`, `SEED_PASSWORD`, `DB_POOL_MAX` (see *Security / production* below).
 
 Seed logins: `manager@cafe.local / manager123`, `kitchen@cafe.local / kitchen123`, `customer@cafe.local / customer123`.
 QR tokens are in the `dining_tables` table / manager "Tables" page (e.g. table 1: `SELECT qr_token FROM dining_tables`).
@@ -62,6 +62,23 @@ cd ../backend && .venv/bin/uvicorn app.main:app --port 8000
 ```
 Open http://localhost:8000/ - FastAPI serves `/api/*` and `frontend/dist` (unknown non-API paths fall back to `index.html`).
 If `frontend/dist` does not exist yet, the API still works and other paths return 404.
+
+## Security / production
+
+Set these in `backend/.env` (git-ignored) on a public server:
+
+| Variable | Production value | Why |
+|---|---|---|
+| `APP_ENV` | `production` | Turns on the checks below, hides `/docs`, sends HSTS |
+| `JWT_SECRET` | 48+ random chars (`python -c "import secrets;print(secrets.token_urlsafe(48))"`) | The app refuses to start without it. In development one is generated into `backend/.env` |
+| `DEMO_PAYMENTS` | leave unset (off) | "Pay online" is a demo with no provider: when on, it marks orders paid without charging. Off in production by default |
+| `COOKIE_SECURE` | on by default in production | Login cookie only over HTTPS. Serve the site over HTTPS |
+| `CORS_ORIGINS` | usually empty (same origin) | Comma-separated extra origins allowed to call the API |
+| `SEED_PASSWORD` | a strong password | Seeding refuses the demo passwords (`manager123`, `staff123`) in production |
+
+Existing databases: `psql -d cafe -f backend/sql/migrations/014_security.sql`.
+Behind a reverse proxy run uvicorn with `--proxy-headers --forwarded-allow-ips=<proxy ip>` so rate limits see real client IPs.
+Rate limits are kept in memory per process; with several workers, add the same limits in the proxy.
 
 ## Run: development (hot reload)
 

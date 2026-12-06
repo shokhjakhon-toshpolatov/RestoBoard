@@ -46,7 +46,7 @@ def test_rules_reject_with_stable_codes(manager, anon):
     make(manager, code="OLD", starts_on=str(today - timedelta(days=9)), ends_on=str(today - timedelta(days=2)))
     make(manager, code="ONLINE", channels=["pickup", "delivery"])
     make(manager, code="MIN", min_order=50000)
-    expect = {"NOPE": "promo_not_found", "OFF": "promo_inactive", "SOON": "promo_not_started", "OLD": "promo_expired",
+    expect = {"NOPE": "promo_not_found", "OFF": "promo_not_found", "SOON": "promo_not_started", "OLD": "promo_expired",
               "ONLINE": "promo_wrong_channel", "MIN": "promo_min_order"}
     for code, err in expect.items():
         r = check(anon, code, dish)
@@ -62,7 +62,7 @@ def test_max_uses_counts_live_orders_and_cancel_frees_a_use(manager, anon, kitch
     make(manager, code="ONCE", max_uses=1)
     o = place(anon, dish, promo_code="ONCE")
     assert check(anon, "ONCE", dish).json()["code"] == "promo_used_up"
-    assert anon.post(f"/api/orders/{o['order_id']}/cancel", json={}, params={"token": o["guest_token"]}).status_code == 200
+    assert anon.post(f"/api/orders/{o['order_id']}/cancel", json={}, headers={"X-Order-Token": o["guest_token"]}).status_code == 200
     assert check(anon, "ONCE", dish).status_code == 200
 
 
@@ -76,7 +76,7 @@ def test_revenue_reports_are_net_of_discount(manager, anon, kitchen):
     assert manager.post(f"/api/admin/orders/{oid}/pay", json={"method": "cash"}).status_code == 200
     s = manager.get("/api/reports/summary").json()
     assert float(s["revenue"]) == 50000
-    order = anon.get(f"/api/orders/{oid}", params={"token": o["guest_token"]}).json()
+    order = anon.get(f"/api/orders/{oid}", headers={"X-Order-Token": o["guest_token"]}).json()
     assert order["promo_code"] == "HALF" and float(order["discount"]) == 50000 and float(order["total"]) == 50000
 
 

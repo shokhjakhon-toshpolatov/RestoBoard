@@ -1,0 +1,2 @@
+/* Sets the colour theme before the first paint (a file, not inline: the CSP allows no inline scripts). */
+(function(){try{var m=localStorage.getItem('theme-mode');if(m!=='light'&&m!=='dark')m='system';var d=m==='dark'||(m==='system'&&window.matchMedia('(prefers-color-scheme: dark)').matches);var e=document.documentElement;e.setAttribute('data-theme',d?'dark':'light');e.setAttribute('data-theme-mode',m);}catch(x){}})();

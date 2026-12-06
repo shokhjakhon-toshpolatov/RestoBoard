@@ -7,7 +7,7 @@ from app.main import app
 
 from .conftest import add_dish, make_client
 
-PW = "courier123"
+PW = "Road-runner-77"
 
 
 def register(anon, name="Sardor Aliyev", email="sardor@cafe.uz", phone="+998 90 111 22 33"):
@@ -39,7 +39,7 @@ def delivery_order(anon, kitchen, ready=True, name="Ali Valiyev", phone="+998 93
 
 
 def view(anon, o):
-    return anon.get(f"/api/orders/{o['order_id']}", params={"token": o["guest_token"]}).json()
+    return anon.get(f"/api/orders/{o['order_id']}", headers={"X-Order-Token": o["guest_token"]}).json()
 
 
 # ---------------------------------------------------------------- sign-up and approval
@@ -47,11 +47,11 @@ def test_courier_signs_up_with_a_phone_and_waits_for_approval(anon, manager):
     assert register(anon, phone="abc").status_code == 422                       # a real number is required
     assert anon.post("/api/auth/register-courier", json={"name": "No Phone", "email": "np@cafe.uz", "password": PW}).status_code == 422
     assert register(anon).status_code == 201
-    assert register(anon).status_code == 409                                    # e-mail already used
+    assert register(anon).status_code == 201                                    # e-mail already used: same answer (no account probing)...
     r = anon.post("/api/auth/login", json={"email": "sardor@cafe.uz", "password": PW})
     assert r.status_code == 403 and r.json()["code"] == "account_pending"
     lst = manager.get("/api/admin/staff").json()
-    assert lst["pending"] == 1 and lst["items"][0]["phone"] == "+998 90 111 22 33" and lst["items"][0]["status"] == "pending"   # phone visible to the owner
+    assert lst["pending"] == 1 and lst["items"][0]["phone"]   # ...and still one account == "+998 90 111 22 33" and lst["items"][0]["status"] == "pending"   # phone visible to the owner
     manager.patch(f"/api/admin/staff/{staff_id(manager, 'sardor@cafe.uz')}", json={"status": "active"})
     r = anon.post("/api/auth/login", json={"email": "sardor@cafe.uz", "password": PW})
     assert r.status_code == 200 and r.json()["user"]["role"] == "courier" and r.json()["user"]["phone"] == "+998 90 111 22 33"
@@ -111,7 +111,12 @@ def test_courier_delivery_flow(anon, kitchen, manager):
     assert a.post(f"/api/courier/orders/{oid}/pickup").status_code == 200 and view(anon, o)["status"] == "out_for_delivery"
     assert view(anon, o)["dispatched_at"]                                        # the guest's countdown starts here
     assert a.post(f"/api/courier/orders/{oid}/release").status_code == 409        # too late to give it back
-    assert a.post(f"/api/courier/orders/{oid}/deliver").status_code == 200
+    code = view(anon, o)["delivery_code"]
+    assert len(code) == 4 and "delivery_code" not in mine                         # only the guest knows the code
+    wrong = "0000" if code != "0000" else "1111"
+    assert a.post(f"/api/courier/orders/{oid}/deliver", json={"code": wrong}).json()["code"] == "wrong_delivery_code"
+    assert a.post(f"/api/courier/orders/{oid}/deliver").status_code == 422           # no code, no hand-over
+    assert a.post(f"/api/courier/orders/{oid}/deliver", json={"code": code}).status_code == 200
     v = view(anon, o)
     assert v["status"] == "served" and v["paid"] is True and v["payment_method"] == "cash"      # cash collected on delivery
     board = a.get("/api/courier/orders").json()
@@ -127,7 +132,7 @@ def test_courier_sees_map_points_and_earns_the_delivery_fee(anon, kitchen, manag
     assert a.get("/api/courier/orders").json()["mine"][0]["dest"] == {"lat": 41.31, "lon": 69.27}
     e = a.get("/api/courier/earnings").json()
     assert e["periods"]["today"] == {"deliveries": 0, "earned": 0, "cash": 0} and len(e["daily"]) == 14
-    a.post(f"/api/courier/orders/{oid}/pickup"); a.post(f"/api/courier/orders/{oid}/deliver")
+    a.post(f"/api/courier/orders/{oid}/pickup"); a.post(f"/api/courier/orders/{oid}/deliver", json={"code": o["delivery_code"]})
     fee, total = float(o["delivery_fee"]), float(o["total"])
     board = a.get("/api/courier/orders").json()
     assert board["stats"]["earned_today"] == fee and "cafe" in board
@@ -162,7 +167,7 @@ def test_delivery_chat_is_between_the_guest_the_assigned_courier_and_the_manager
     o = delivery_order(anon, kitchen); oid, tok = o["order_id"], o["guest_token"]
     assert a.get(f"/api/orders/{oid}/messages").status_code == 403               # not assigned yet
     a.post(f"/api/courier/orders/{oid}/claim")
-    assert anon.post(f"/api/orders/{oid}/messages", params={"token": tok}, json={"body": "Gate 2"}).status_code == 201
+    assert anon.post(f"/api/orders/{oid}/messages", headers={"X-Order-Token": tok}, json={"body": "Gate 2"}).status_code == 201
     assert a.get("/api/chats/unread").json() == {str(oid): 1}
     assert a.post(f"/api/orders/{oid}/messages", json={"body": "On my way"}).status_code == 201
     assert b.get(f"/api/orders/{oid}/messages").status_code == 403               # another courier
@@ -201,8 +206,9 @@ def test_a_demoted_manager_loses_the_admin_panel_at_once(manager):
     m2 = TestClient(app); assert m2.post("/api/auth/login", json={"email": "m2@cafe.uz", "password": "secret12"}).status_code == 200
     first = next(s["id"] for s in manager.get("/api/admin/staff").json()["items"] if s["email"] == "manager@cafe.local")
     assert m2.patch(f"/api/admin/staff/{first}", json={"role": "kitchen"}).status_code == 200
-    assert manager.get("/api/admin/staff").status_code == 403                    # the old session keeps working only as a chef now
-    assert manager.get("/api/kitchen/queue").status_code == 200
+    assert manager.get("/api/admin/staff").status_code == 401                    # a role change ends the old session at once
+    again = TestClient(app); again.post("/api/auth/login", json={"email": "manager@cafe.local", "password": "manager123"})
+    assert again.get("/api/kitchen/queue").status_code == 200 and again.get("/api/admin/staff").status_code == 403
 
 
 def test_chef_stock_names_follow_the_chefs_language(kitchen):

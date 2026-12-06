@@ -10,7 +10,7 @@ import psycopg.errors as pge
 from fastapi import APIRouter, Depends
 from pydantic import BaseModel, Field, field_validator, model_validator
 
-from .. import auth, db
+from .. import auth, db, ratelimit
 from ..errors import ApiError
 from ..services import promos
 
@@ -30,7 +30,7 @@ class CheckIn(BaseModel):
     items: list[CheckItem] = Field(min_length=1, max_length=40)
 
 
-@router.post("/promo/check")
+@router.post("/promo/check", dependencies=[Depends(ratelimit.limit("promo-check", 20, 600))])
 def check(body: CheckIn):
     """Validate a code against the cart; prices come from the menu, never from the client."""
     qty: dict[int, int] = {}
@@ -53,6 +53,7 @@ class PromoIn(BaseModel):
     ends_on: date | None = None
     channels: list[Channel] = Field(default_factory=lambda: ["dine_in", "pickup", "delivery"], min_length=1)
     active: bool = True
+    once_per_customer: bool = True
 
     @field_validator("code")
     @classmethod
@@ -86,14 +87,14 @@ def list_promos():
 
 
 def _save(conn, b: PromoIn, pid: int | None) -> int:
-    vals = (b.code, b.kind, b.value, b.min_order, b.max_uses, b.starts_on, b.ends_on, b.channels, b.active)
+    vals = (b.code, b.kind, b.value, b.min_order, b.max_uses, b.starts_on, b.ends_on, b.channels, b.active, b.once_per_customer)
     try:
         if pid is None:
             return conn.execute("INSERT INTO promo_codes (code, kind, value, min_order, max_uses, starts_on, ends_on, channels, "
-                                "active) VALUES (%s,%s,%s,%s,%s,%s,%s,%s,%s) RETURNING promo_id", vals).fetchone()["promo_id"]
+                                "active, once_per_customer) VALUES (%s,%s,%s,%s,%s,%s,%s,%s,%s,%s) RETURNING promo_id", vals).fetchone()["promo_id"]
         _get(conn, pid)
         conn.execute("UPDATE promo_codes SET code=%s, kind=%s, value=%s, min_order=%s, max_uses=%s, starts_on=%s, ends_on=%s, "
-                     "channels=%s, active=%s WHERE promo_id=%s", (*vals, pid))
+                     "channels=%s, active=%s, once_per_customer=%s WHERE promo_id=%s", (*vals, pid))
         return pid
     except pge.UniqueViolation:
         raise ApiError(409, "promo_exists", "A promo code with this name already exists", promo=b.code) from None

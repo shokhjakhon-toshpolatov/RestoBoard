@@ -251,6 +251,8 @@ class ToolContext:
     conversation_id: int
     lang: str = "en"
     files: list = field(default_factory=list)
+    allow_files: bool = True          # False unless the manager's own message asked for a file (see ai_safety.wants_file)
+    flagged: bool = False             # some tool data looked like instructions and was withheld
 
 
 def _save_report(ctx: ToolContext, report: ai_reports.Report, fmt: str, template: str) -> dict:
@@ -390,9 +392,13 @@ TOOLS = [
 BY_NAME = {t["name"]: t for t in TOOLS}
 
 
-def api_tools() -> list[dict]:
-    """Tool definitions in the OpenAI / OpenRouter format."""
-    return [{"type": "function", "function": {"name": t["name"], "description": t["description"], "parameters": t["input_schema"]}} for t in TOOLS]
+FILE_TOOLS = {"create_standard_report", "create_custom_report"}
+
+
+def api_tools(include_files: bool = True) -> list[dict]:
+    """Tool definitions in the OpenAI / OpenRouter format. Without include_files the model is not even told the file tools exist."""
+    return [{"type": "function", "function": {"name": t["name"], "description": t["description"], "parameters": t["input_schema"]}}
+            for t in TOOLS if include_files or t["name"] not in FILE_TOOLS]
 
 
 def run_tool(name: str, args: dict | None, ctx: ToolContext | None = None) -> str:
@@ -402,6 +408,8 @@ def run_tool(name: str, args: dict | None, ctx: ToolContext | None = None) -> st
         return json.dumps({"error": "unknown tool"})
     if args is not None and not isinstance(args, dict):
         return json.dumps({"error": "bad arguments: expected an object"})
+    if name in FILE_TOOLS and ctx is not None and not ctx.allow_files:
+        return json.dumps({"error": "not allowed: the manager did not ask for a file in their message"})
     try:
         if t["needs_ctx"]:
             if ctx is None:
@@ -409,7 +417,10 @@ def run_tool(name: str, args: dict | None, ctx: ToolContext | None = None) -> st
             result = t["fn"](ctx, **(args or {}))
         else:
             result = t["fn"](**(args or {}))
-        return json.dumps(ai_safety.sanitize(result), default=str, ensure_ascii=False)
+        out = json.dumps(ai_safety.sanitize(result), default=str, ensure_ascii=False)
+        if ctx is not None and ai_safety.WITHHELD in out:
+            ctx.flagged = True
+        return out
     except TypeError:
         return json.dumps({"error": "bad arguments"})
     except ValueError as e:

@@ -49,5 +49,6 @@
     "expired": "Muddati tugagan",
     "scheduled": "Rejalashtirilgan",
     "usedUp": "Tugagan"
-  }
+  },
+  "oncePerCustomer": "Har bir mijoz uchun bir marta (akkaunt, telefon raqami yoki stol)"
 }

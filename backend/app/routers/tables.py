@@ -1,10 +1,10 @@
 """Dine-in table tabs: customer endpoints (by table QR token) and staff endpoints."""
 from typing import Literal
 
-from fastapi import APIRouter, Depends, HTTPException
+from fastapi import APIRouter, Depends
 from pydantic import BaseModel
 
-from .. import auth, db, state
+from .. import auth, db, ratelimit, state
 from ..services import sessions as ssvc
 
 router = APIRouter()
@@ -15,14 +15,17 @@ def _tab(conn, table: dict, session: dict | None) -> dict:
             "session": ssvc.detail(conn, session) if session else None}
 
 
-@router.get("/tables/{qr_token}/session")
+@router.get("/tables/{qr_token}/session", dependencies=[Depends(ratelimit.limit("table-read", 120, 60))])
 def my_session(qr_token: str):
     with db.tx() as conn:
         t = ssvc.get_by_qr(conn, qr_token)
         return _tab(conn, t, ssvc.open_session(conn, t["table_no"], create=False))
 
 
-@router.post("/tables/{qr_token}/request-bill")
+_table_calls = Depends(ratelimit.limit("table-call", 6, 60))      # a photographed QR code cannot be used to spam the staff
+
+
+@router.post("/tables/{qr_token}/request-bill", dependencies=[_table_calls])
 def request_bill(qr_token: str):
     with db.tx() as conn:
         t = ssvc.get_by_qr(conn, qr_token)
@@ -32,7 +35,7 @@ def request_bill(qr_token: str):
     return out
 
 
-@router.post("/tables/{qr_token}/call-waiter")
+@router.post("/tables/{qr_token}/call-waiter", dependencies=[_table_calls])
 def call_waiter(qr_token: str):
     with db.tx() as conn:
         t = ssvc.get_by_qr(conn, qr_token)

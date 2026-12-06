@@ -43,7 +43,7 @@ def test_prepay_is_required_and_marks_the_order_paid(anon):
     assert r.status_code == 402 and r.json()["code"] == "payment_required"
     r = anon.post("/api/orders", json=body(dish, payment="online_mock"))
     assert r.status_code == 201
-    o = anon.get(f"/api/orders/{r.json()['order_id']}", params={"token": r.json()["guest_token"]}).json()
+    o = anon.get(f"/api/orders/{r.json()['order_id']}", headers={"X-Order-Token": r.json()["guest_token"]}).json()
     assert o["paid"] is True and o["payment_method"] == "online_mock"
 
 

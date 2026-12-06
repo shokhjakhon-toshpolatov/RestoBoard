@@ -303,8 +303,8 @@ def test_menu_info_and_estimated_ready(anon, kitchen, manager):
     assert o1["estimated_ready_at"]
     kitchen.post(f"/api/kitchen/orders/{o1['order_id']}/accept")
     kitchen.post(f"/api/kitchen/orders/{o2['order_id']}/accept")
-    g1 = anon.get(f"/api/orders/{o1['order_id']}", params={"token": o1["guest_token"]}).json()
-    g2 = anon.get(f"/api/orders/{o2['order_id']}", params={"token": o2["guest_token"]}).json()
+    g1 = anon.get(f"/api/orders/{o1['order_id']}", headers={"X-Order-Token": o1["guest_token"]}).json()
+    g2 = anon.get(f"/api/orders/{o2['order_id']}", headers={"X-Order-Token": o2["guest_token"]}).json()
     from datetime import datetime
     t1 = datetime.fromisoformat(g1["estimated_ready_at"]) - datetime.fromisoformat(g1["accepted_at"])
     t2 = datetime.fromisoformat(g2["estimated_ready_at"]) - datetime.fromisoformat(g2["accepted_at"])
@@ -312,7 +312,7 @@ def test_menu_info_and_estimated_ready(anon, kitchen, manager):
     assert t2.total_seconds() == (15 + 3) * 60                 # one order ahead x 3 min
     kitchen.post(f"/api/kitchen/orders/{o1['order_id']}/start")
     kitchen.post(f"/api/kitchen/orders/{o1['order_id']}/ready")
-    assert anon.get(f"/api/orders/{o1['order_id']}", params={"token": o1["guest_token"]}).json()["estimated_ready_at"] is None
+    assert anon.get(f"/api/orders/{o1['order_id']}", headers={"X-Order-Token": o1["guest_token"]}).json()["estimated_ready_at"] is None
 
 
 def test_reorder_filters_unavailable(anon):
@@ -321,13 +321,13 @@ def test_reorder_filters_unavailable(anon):
     a = add_dish("Steak", 80000, [(ing, 100)])
     b = add_dish("Water", 5000)
     o = anon.post("/api/orders", json={"table_no": 1, "table_token": "tok1", "items": [{"menu_id": a, "qty": 2}, {"menu_id": b, "qty": 1}]}).json()
-    r = anon.post(f"/api/orders/{o['order_id']}/reorder", params={"token": o["guest_token"]})
+    r = anon.post(f"/api/orders/{o['order_id']}/reorder", headers={"X-Order-Token": o["guest_token"]})
     assert r.status_code == 200 and sorted((i["menu_id"], i["qty"]) for i in r.json()["items"]) == [(a, 2), (b, 1)]
     with db.tx() as c:
         c.execute("UPDATE menu_items SET active = FALSE WHERE menu_id = %s", (b,))
         c.execute("UPDATE stock_batches SET received_qty = 150 WHERE ingredient_id = %s", (ing,))
-    r = anon.post(f"/api/orders/{o['order_id']}/reorder", params={"token": o["guest_token"]}).json()
+    r = anon.post(f"/api/orders/{o['order_id']}/reorder", headers={"X-Order-Token": o["guest_token"]}).json()
     assert r["items"] == [{"menu_id": a, "qty": 1}] and r["unavailable"] == [{"menu_id": b, "name": "Water"}]
-    assert anon.post(f"/api/orders/{o['order_id']}/reorder", params={"token": "bad"}).status_code == 403
-    assert anon.get(f"/api/orders/{o['order_id']}", params={"token": o["guest_token"]}).json()["items"][0]["menu_id"] == a
+    assert anon.post(f"/api/orders/{o['order_id']}/reorder", headers={"X-Order-Token": "bad"}).status_code == 403
+    assert anon.get(f"/api/orders/{o['order_id']}", headers={"X-Order-Token": o["guest_token"]}).json()["items"][0]["menu_id"] == a
 

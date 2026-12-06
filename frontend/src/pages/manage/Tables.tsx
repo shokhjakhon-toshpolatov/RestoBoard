@@ -27,7 +27,14 @@ export default function TablesPage() {
   const [f, setF] = useState({ table_no: '', label: '' })
   const [edit, setEdit] = useState<DiningTable | null>(null)
   const [del, setDel] = useState<DiningTable | null>(null)
+  const [rotate, setRotate] = useState<DiningTable | null>(null)
   const qc = useQueryClient(); const toast = useToast()
+  // a new QR code stops the old one working (e.g. one a past guest photographed); the new one has to be printed
+  const rotateQr = useMutation({
+    mutationFn: (no: number) => Admin.rotateTableQr(no),
+    onSuccess: tb => { toast(t('ops:tables.qrRotated')); setRotate(null); setShow(tb); void qc.invalidateQueries({ queryKey: ['admin-tables'] }) },
+    onError: (e: Error) => toast(e.message, 'error'),
+  })
   const create = useMutation({
     mutationFn: () => Admin.createTable({ table_no: Number(f.table_no), label: f.label.trim() || `Table ${f.table_no}` }),
     onSuccess: () => { toast(t('ops:tables.created')); setAdd(false); setF({ table_no: '', label: '' }); void qc.invalidateQueries({ queryKey: ['admin-tables'] }) },
@@ -54,7 +61,7 @@ export default function TablesPage() {
   return (
     <>
       <DataTable<DiningTable> primary={<><Button onClick={print} disabled={!q.data?.length}><Printer />{t('ops:tables.printAll')}</Button>
-        <Button variant="primary" onClick={() => { setF({ table_no: String(next), label: '' }); setAdd(true) }}><Plus />{t('ops:tables.new')}</Button></>} search={tb => `${tb.table_no} ${tb.label}`} kebab={tb => [{ label: t('ops:tables.showQr'), onClick: () => setShow(tb) }, { label: t('ops:tables.rename'), onClick: () => { setF({ table_no: String(tb.table_no), label: tb.label }); setEdit(tb) } }, { label: t('common:actions.delete'), danger: true, onClick: () => setDel(tb) }]} rows={q.data} loading={q.isLoading} error={q.error} onRetry={() => void q.refetch()} rowKey={t => t.table_no} onRowClick={setShow} empty={t('ops:tables.empty')}
+        <Button variant="primary" onClick={() => { setF({ table_no: String(next), label: '' }); setAdd(true) }}><Plus />{t('ops:tables.new')}</Button></>} search={tb => `${tb.table_no} ${tb.label}`} kebab={tb => [{ label: t('ops:tables.showQr'), onClick: () => setShow(tb) }, { label: t('ops:tables.rename'), onClick: () => { setF({ table_no: String(tb.table_no), label: tb.label }); setEdit(tb) } }, { label: t('ops:tables.newQr'), onClick: () => setRotate(tb) }, { label: t('common:actions.delete'), danger: true, onClick: () => setDel(tb) }]} rows={q.data} loading={q.isLoading} error={q.error} onRetry={() => void q.refetch()} rowKey={t => t.table_no} onRowClick={setShow} empty={t('ops:tables.empty')}
         columns={[
           { key: 'n', header: t('ops:tables.no'), render: t => <b>{t.table_no}</b> },
           { key: 'l', header: t('ops:tables.label'), render: t => tableName(t.table_no, t.label) },
@@ -74,6 +81,11 @@ export default function TablesPage() {
       {del && (
         <Modal title={t('ops:tables.delTitle', { name: tableName(del.table_no, del.label) })} onClose={() => setDel(null)} footer={<><Button onClick={() => setDel(null)}>{t('common:actions.keep')}</Button><Button variant="danger" disabled={remove.isPending} onClick={() => remove.mutate(del.table_no)}>{t('common:actions.delete')}</Button></>}>
           <p>{t('ops:tables.delBody')}</p>
+        </Modal>
+      )}
+      {rotate && (
+        <Modal title={t('ops:tables.newQrTitle', { name: tableName(rotate.table_no, rotate.label) })} onClose={() => setRotate(null)} footer={<><Button onClick={() => setRotate(null)}>{t('common:actions.cancel')}</Button><Button variant="danger" disabled={rotateQr.isPending} onClick={() => rotateQr.mutate(rotate.table_no)}>{t('ops:tables.newQr')}</Button></>}>
+          <p>{t('ops:tables.newQrBody')}</p>
         </Modal>
       )}
       {show && (

@@ -539,6 +539,10 @@ textarea.s-input { height: auto; min-height: 80px; padding: 14px 16px; resize: v
 .s-confirm h3 { margin: 0; font-size: 18px; font-weight: 600; letter-spacing: -.01em; }
 .s-confirm p { margin: 8px 0 0; font-size: 14px; line-height: 1.5; color: var(--s-ink-2); }
 .s-confirm .acts { display: flex; gap: 10px; margin-top: 22px; }
+.s-confirm .s-code { display: grid; gap: 8px; margin-top: 16px; font-size: 13px; color: var(--s-ink-2); }
+.s-confirm .s-code input { height: 56px; border-radius: 14px; border: 1px solid var(--s-line); background: var(--s-fill); color: var(--s-ink); text-align: center; font-size: 26px; font-weight: 600; letter-spacing: .4em; font-variant-numeric: tabular-nums; }
+.s-confirm .s-code input:focus { outline: 2px solid var(--s-acc); outline-offset: 1px; }
+.s-confirm .acts .s-btn:disabled { opacity: .5; }
 .s-confirm .acts .s-btn { flex: 1; height: 48px; font-size: 15px; padding: 0 12px; }
 .s-confirm-wrap.shop { min-height: 0; background: rgba(0,0,0,.4); z-index: 300; }   /* above the chat (250) and the later .s-scrim rule */
 .s-confirm.loc .ic { background: var(--s-acc-soft); color: var(--s-acc); }
@@ -741,3 +745,9 @@ textarea.s-input { height: auto; min-height: 80px; padding: 14px 16px; resize: v
 .lm-eta { position: absolute; left: 16px; bottom: 78px; z-index: 900; display: flex; align-items: center; gap: 10px; padding: 8px 16px 8px 12px; border-radius: 999px; background: var(--s-card); color: var(--s-ink); box-shadow: 0 6px 18px rgba(0,0,0,.18); }
 .lm-eta svg { width: 20px; height: 20px; flex: none; color: var(--s-acc); }
 .lm-eta span { display: flex; flex-direction: column; line-height: 1.2; } .lm-eta b { font-size: 15px; font-weight: 600; font-variant-numeric: tabular-nums; } .lm-eta small { font-size: 11px; color: var(--s-muted); }
+
+/* delivery hand-over code on the tracking page */
+.s-dcode { margin: 14px 22px 0; padding: 14px 16px; border-radius: 18px; background: var(--s-fill); display: grid; grid-template-columns: 1fr auto; align-items: center; gap: 2px 12px; }
+.s-dcode small { font-size: 13px; color: var(--s-ink-2); }
+.s-dcode b { grid-row: span 2; font-size: 28px; font-weight: 700; letter-spacing: .25em; font-variant-numeric: tabular-nums; color: var(--s-ink); }
+.s-dcode span { font-size: 12px; color: var(--s-muted); }

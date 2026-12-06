@@ -2,7 +2,7 @@
 -- Re-runnable: drops our objects first.  psql -d cafe -f sql/schema.sql
 
 DROP VIEW  IF EXISTS dish_cost, ingredient_cost, available_portions, daily_sales, stock_balance, batch_balance CASCADE;
-DROP TABLE IF EXISTS ai_files, complaints, order_messages, cash_counts, budgets, expenses, expense_templates, promo_codes, translations, stock_count_lines, stock_counts, purchase_order_lines, purchase_orders, table_sessions, suppliers,
+DROP TABLE IF EXISTS revoked_tokens, ai_files, complaints, order_messages, cash_counts, budgets, expenses, expense_templates, promo_codes, translations, stock_count_lines, stock_counts, purchase_order_lines, purchase_orders, table_sessions, suppliers,
                      ai_messages, ai_conversations, stock_movements, stock_batches, order_items, orders, recipe_ingredients,
                      ingredients, menu_items, categories, dining_tables, cafe_settings, users CASCADE;
 
@@ -15,6 +15,7 @@ CREATE TABLE users (
     locale        VARCHAR(2)   CHECK (locale IN ('en', 'uz', 'ru')),         -- preferred UI language (nullable)
     phone         VARCHAR(30),                                               -- required for couriers, shown to the guest they deliver to
     status        VARCHAR(8)   NOT NULL DEFAULT 'active' CHECK (status IN ('active', 'pending', 'blocked')),   -- couriers sign up as 'pending'
+    token_version INT          NOT NULL DEFAULT 0,                            -- bumped on password / role / status change: ends all sessions
     CONSTRAINT courier_needs_phone CHECK (role <> 'courier' OR phone IS NOT NULL)
 );
 
@@ -118,6 +119,7 @@ CREATE TABLE promo_codes (
     channels   TEXT[]        NOT NULL DEFAULT '{dine_in,pickup,delivery}'
                CHECK (cardinality(channels) > 0 AND channels <@ ARRAY['dine_in','pickup','delivery']),
     active     BOOLEAN       NOT NULL DEFAULT TRUE,
+    once_per_customer BOOLEAN NOT NULL DEFAULT TRUE,                                   -- one use per account / phone / table tab
     created_at TIMESTAMPTZ   NOT NULL DEFAULT now(),
     CONSTRAINT promo_percent_range CHECK (kind <> 'percent' OR value <= 100),
     CONSTRAINT promo_dates_ordered CHECK (starts_on IS NULL OR ends_on IS NULL OR starts_on <= ends_on)
@@ -148,6 +150,7 @@ CREATE TABLE orders (
     accepted_at      TIMESTAMPTZ,
     ready_at         TIMESTAMPTZ,
     dispatched_at    TIMESTAMPTZ,                                       -- delivery: picked up by the courier
+    delivery_code    VARCHAR(4) CHECK (delivery_code ~ '^[0-9]{4}$'),   -- delivery: the guest tells it to the courier at the door
     served_at        TIMESTAMPTZ,
     CONSTRAINT dine_in_needs_table   CHECK ((channel = 'dine_in') = (table_no IS NOT NULL)),
     CONSTRAINT online_needs_contact  CHECK (channel = 'dine_in' OR (customer_name IS NOT NULL AND customer_phone IS NOT NULL)),
@@ -431,3 +434,9 @@ CREATE TABLE cash_counts (
     counted_at    TIMESTAMPTZ   NOT NULL DEFAULT now()
 );
 CREATE INDEX orders_paid_idx ON orders (paid_at) WHERE paid;
+
+-- logged-out tokens (until they would have expired anyway)
+CREATE TABLE revoked_tokens (
+    jti        VARCHAR(64) PRIMARY KEY,
+    expires_at TIMESTAMPTZ NOT NULL
+);

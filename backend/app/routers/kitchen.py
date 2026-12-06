@@ -1,6 +1,7 @@
 import asyncio
 
-from fastapi import APIRouter, Depends
+from fastapi import APIRouter, Cookie, Depends, Request
+from fastapi.concurrency import run_in_threadpool
 from fastapi.responses import StreamingResponse
 
 from .. import auth, db, state
@@ -123,13 +124,23 @@ def stock():
     return {"ingredients": ings, "expiring": batches}
 
 
+STREAM_MAX_S = 3600          # the browser's EventSource reconnects by itself (and is re-authenticated then)
+RECHECK_S = 30               # a blocked / logged-out account loses the stream within this many seconds
+
+
 @router.get("/events")
-async def events():
+async def events(request: Request, cafe_token: str | None = Cookie(default=None)):
     """Server-sent events: emits `update` whenever any order changes (clients then refetch /queue)."""
+    async def still_allowed() -> bool:
+        u = await run_in_threadpool(auth.user_for_token, cafe_token)
+        return u is not None and u["role"] in ("kitchen", "manager")
+
     async def gen():
         seen = -1
         idle = 0
-        while True:
+        for tick in range(STREAM_MAX_S):
+            if tick and tick % RECHECK_S == 0 and (await request.is_disconnected() or not await still_allowed()):
+                return
             if state.event_version != seen:
                 seen = state.event_version
                 idle = 0

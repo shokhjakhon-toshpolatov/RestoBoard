@@ -60,7 +60,7 @@ export const Courier = {
   claim: (id: number) => api.post<unknown>(`/courier/orders/${id}/claim`),
   release: (id: number) => api.post<unknown>(`/courier/orders/${id}/release`),
   pickup: (id: number) => api.post<unknown>(`/courier/orders/${id}/pickup`),
-  deliver: (id: number) => api.post<unknown>(`/courier/orders/${id}/deliver`),
+  deliver: (id: number, code = '') => api.post<unknown>(`/courier/orders/${id}/deliver`, { code }),
   setPhone: (phone: string) => api.put<{ phone: string }>('/courier/me', { phone }),
 }
 /** Owner-only: staff accounts (chefs, couriers, managers). */
@@ -122,6 +122,7 @@ export const Admin = {
   applyCount: (id: number) => api.post<T.StockCount>(`/admin/stock-counts/${id}/apply`),
   updateTable: (no: number, b: { label: string }) => api.put<T.DiningTable>(`/admin/tables/${no}`, b),
   deleteTable: (no: number) => api.del<unknown>(`/admin/tables/${no}`),
+  rotateTableQr: (no: number) => api.post<T.DiningTable>(`/admin/tables/${no}/rotate-qr`),
   createTable: (b: { table_no: number; label: string }) => api.post<T.DiningTable>('/admin/tables', b),
   saveSettings: (b: T.CafeSettings) => api.put<T.CafeSettings>('/admin/settings', b),
 }

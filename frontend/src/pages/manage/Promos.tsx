@@ -9,7 +9,7 @@ import { channelLabel, isoDay, money, shortDate } from '../../lib/format'
 import { t, usePageTitle } from '../../i18n'
 
 const CHANNELS: Channel[] = ['dine_in', 'pickup', 'delivery']
-const EMPTY: PromoInput = { code: '', kind: 'percent', value: 10, min_order: 0, max_uses: null, starts_on: null, ends_on: null, channels: [...CHANNELS], active: true }
+const EMPTY: PromoInput = { code: '', kind: 'percent', value: 10, min_order: 0, max_uses: null, starts_on: null, ends_on: null, channels: [...CHANNELS], active: true, once_per_customer: true }
 
 function status(p: PromoCode): { key: string; tone: Tone } {
   const today = isoDay(new Date())
@@ -36,7 +36,7 @@ export default function PromosPage() {
     onError: (e: Error) => toast(e.message, 'error'),
   })
   const toggle = useMutation({
-    mutationFn: (p: PromoCode) => Admin.savePromo(p.id, { code: p.code, kind: p.kind, value: p.value, min_order: p.min_order, max_uses: p.max_uses, starts_on: p.starts_on, ends_on: p.ends_on, channels: p.channels, active: !p.active }),
+    mutationFn: (p: PromoCode) => Admin.savePromo(p.id, { code: p.code, kind: p.kind, value: p.value, min_order: p.min_order, max_uses: p.max_uses, starts_on: p.starts_on, ends_on: p.ends_on, channels: p.channels, active: !p.active, once_per_customer: p.once_per_customer }),
     onSuccess: p => { toast(p.active ? t('promos:turnedOn', { code: p.code }) : t('promos:turnedOff', { code: p.code })); refresh() },
     onError: (e: Error) => toast(e.message, 'error'),
   })
@@ -55,10 +55,10 @@ export default function PromosPage() {
     <>
       <DataTable<PromoCode> primary={<Button variant="primary" onClick={() => setForm({ id: null, v: { ...EMPTY, code: randomCode() } })}><Plus />{t('promos:new')}</Button>} rows={q.data} loading={q.isLoading} error={q.error} onRetry={() => void q.refetch()} rowKey={p => p.id}
         empty={t('promos:empty')} search={p => p.code}
-        onRowClick={p => setForm({ id: p.id, v: { code: p.code, kind: p.kind, value: Number(p.value), min_order: Number(p.min_order), max_uses: p.max_uses, starts_on: p.starts_on, ends_on: p.ends_on, channels: p.channels, active: p.active } })}
+        onRowClick={p => setForm({ id: p.id, v: { code: p.code, kind: p.kind, value: Number(p.value), min_order: Number(p.min_order), max_uses: p.max_uses, starts_on: p.starts_on, ends_on: p.ends_on, channels: p.channels, active: p.active, once_per_customer: p.once_per_customer } })}
         filters={[{ label: t('promos:status.active'), test: p => status(p).key === 'active' }, { label: t('promos:status.off'), test: p => !p.active }]}
         kebab={p => [
-          { label: t('common:actions.edit'), onClick: () => setForm({ id: p.id, v: { code: p.code, kind: p.kind, value: Number(p.value), min_order: Number(p.min_order), max_uses: p.max_uses, starts_on: p.starts_on, ends_on: p.ends_on, channels: p.channels, active: p.active } }) },
+          { label: t('common:actions.edit'), onClick: () => setForm({ id: p.id, v: { code: p.code, kind: p.kind, value: Number(p.value), min_order: Number(p.min_order), max_uses: p.max_uses, starts_on: p.starts_on, ends_on: p.ends_on, channels: p.channels, active: p.active, once_per_customer: p.once_per_customer } }) },
           { label: p.active ? t('promos:turnOff') : t('promos:turnOn'), onClick: () => toggle.mutate(p) },
           { label: t('common:actions.delete'), danger: true, onClick: () => setDel(p) },
         ]}
@@ -107,6 +107,7 @@ export default function PromosPage() {
               {CHANNELS.map(c => <Checkbox key={c} checked={f.channels.includes(c)} onChange={on => set({ channels: on ? CHANNELS.filter(x => x === c || f.channels.includes(x)) : f.channels.filter(x => x !== c) })}>{channelLabel(c)}</Checkbox>)}
             </div>
           </Field>
+          <Switch checked={f.once_per_customer} onChange={v => set({ once_per_customer: v })}>{t('promos:oncePerCustomer')}</Switch>
           <Switch checked={f.active} onChange={v => set({ active: v })}>{t('promos:activeSwitch')}</Switch>
           <p className="muted" style={{ margin: 0 }}>{t('promos:preview', { value: valueLabel(f), min: Number(f.min_order) ? money(f.min_order) : t('promos:none') })}</p>
         </Drawer>

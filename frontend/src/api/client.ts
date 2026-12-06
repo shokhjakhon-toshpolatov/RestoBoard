@@ -28,12 +28,14 @@ function qs(q?: Query): string {
 }
 
 async function request<T>(method: string, path: string, opts: { query?: Query; body?: unknown; raw?: Blob } = {}): Promise<T> {
+  // a guest's order token is a secret: it goes in a header, never in the URL (URLs land in logs, history and shared links)
+  const { token, ...query } = opts.query ?? {}
   let res: Response
   try {
-    res = await fetch(`/api${path}${qs(opts.query)}`, {
+    res = await fetch(`/api${path}${qs(query)}`, {
       method,
       credentials: 'same-origin',
-      headers: { 'Accept-Language': currentLang(), ...(opts.body !== undefined ? { 'Content-Type': 'application/json' } : opts.raw ? { 'Content-Type': opts.raw.type || 'application/octet-stream' } : {}) },
+      headers: { 'Accept-Language': currentLang(), ...(token ? { 'X-Order-Token': String(token) } : {}), ...(opts.body !== undefined ? { 'Content-Type': 'application/json' } : opts.raw ? { 'Content-Type': opts.raw.type || 'application/octet-stream' } : {}) },
       body: opts.raw ?? (opts.body !== undefined ? JSON.stringify(opts.body) : undefined),
     })
   } catch {

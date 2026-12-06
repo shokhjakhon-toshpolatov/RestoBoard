@@ -4,9 +4,10 @@ but the messages stay in the database as an archive for the owner (routers/inter
 from fastapi import APIRouter, Depends
 from pydantic import BaseModel, Field
 
-from .. import auth, db
+from .. import auth, db, ratelimit
 from ..errors import ApiError
 from ..services import orders as osvc
+from .orders import order_token, token_matches
 
 router = APIRouter()
 MAX_MESSAGES = 300
@@ -20,8 +21,7 @@ class MessageIn(BaseModel):
 def _side(conn, order: dict, token: str | None, user: dict | None) -> str:
     """'staff' or 'customer'; anyone else is rejected. Delivery chat: the guest, the courier who took the order, and the manager.
     Pickup chat: the guest, the kitchen and the manager. (A chef never sees a delivery conversation, a courier never sees someone else's.)"""
-    row = conn.execute("SELECT guest_token FROM orders WHERE order_id = %s", (order["id"],)).fetchone()
-    if token and row and token == row["guest_token"]:
+    if token_matches(conn, order["id"], token):
         return "customer"          # the guest's order token wins: someone viewing their own order page is the guest, even if the browser also holds a staff login
     role = user["role"] if user else None
     if role == "manager":
@@ -48,7 +48,7 @@ def _is_open(o: dict) -> bool:
 
 
 @router.get("/orders/{order_id}/messages")
-def list_messages(order_id: int, token: str | None = None, user: dict | None = Depends(auth.current_user_optional)):
+def list_messages(order_id: int, token: str | None = Depends(order_token), user: dict | None = Depends(auth.current_user_optional)):
     with db.tx() as conn:
         o, side = _load(conn, order_id, token, user)
         other = "customer" if side == "staff" else "staff"
@@ -62,7 +62,7 @@ def list_messages(order_id: int, token: str | None = None, user: dict | None = D
 
 
 @router.get("/orders/{order_id}/messages/unread")
-def unread(order_id: int, token: str | None = None, user: dict | None = Depends(auth.current_user_optional)):
+def unread(order_id: int, token: str | None = Depends(order_token), user: dict | None = Depends(auth.current_user_optional)):
     with db.tx() as conn:
         _, side = _load(conn, order_id, token, user)
         other = "customer" if side == "staff" else "staff"
@@ -71,8 +71,8 @@ def unread(order_id: int, token: str | None = None, user: dict | None = Depends(
     return {"unread": n}
 
 
-@router.post("/orders/{order_id}/messages", status_code=201)
-def send(order_id: int, body: MessageIn, token: str | None = None, user: dict | None = Depends(auth.current_user_optional)):
+@router.post("/orders/{order_id}/messages", status_code=201, dependencies=[Depends(ratelimit.limit("chat", 20, 60))])
+def send(order_id: int, body: MessageIn, token: str | None = Depends(order_token), user: dict | None = Depends(auth.current_user_optional)):
     text = body.body.strip()
     if not text:
         raise ApiError(422, "empty_message", "Message is empty")

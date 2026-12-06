@@ -16,7 +16,7 @@ from fastapi import HTTPException
 
 from ..errors import ApiError
 
-from .. import state
+from .. import config, state
 from ..i18n import localize
 from . import promos, stock
 
@@ -26,7 +26,7 @@ ORDER_SQL = """
 SELECT o.order_id AS id, o.table_no, o.session_id, o.channel, o.status, o.created_at, o.accepted_at, o.ready_at, o.dispatched_at, o.served_at,
        o.note, o.customer_name, o.customer_phone, o.delivery_address, o.pickup_at, o.delivery_fee,
        o.discount, (SELECT code FROM promo_codes p WHERE p.promo_id = o.promo_id) AS promo_code,
-       o.paid, o.paid_at, o.payment_method, o.user_id, o.courier_id,
+       o.paid, o.paid_at, o.payment_method, o.user_id, o.courier_id, o.delivery_code,
        (SELECT u.name FROM users u WHERE u.user_id = o.courier_id) AS courier_name,
        (SELECT u.phone FROM users u WHERE u.user_id = o.courier_id) AS courier_phone,
        COALESCE((SELECT SUM(qty * unit_price) FROM order_items WHERE order_id = o.order_id), 0) - o.discount + o.delivery_fee AS total
@@ -120,6 +120,13 @@ def check_location(st: dict, loc: dict | None) -> None:
                        distance=round(d), radius=radius)
 
 
+MAX_OPEN_PER_PHONE = 3
+
+
+def phone_digits(phone: str | None) -> str:
+    return "".join(ch for ch in (phone or "") if ch.isdigit())
+
+
 def create_order(conn, data: dict, user_id: int | None) -> dict:
     channel = data["channel"]
     st = conn.execute("SELECT * FROM cafe_settings WHERE id = 1").fetchone()
@@ -151,6 +158,14 @@ def create_order(conn, data: dict, user_id: int | None) -> dict:
             raise ApiError(422, "customer_details_required", "customer_name and customer_phone are required for online orders")
         if channel == "delivery" and not (data.get("delivery_address") or "").strip():
             raise ApiError(422, "delivery_address_required", "delivery_address is required for delivery")
+        if not data.get("_staff"):
+            # nobody verifies phone numbers (no SMS provider), so cap how many unfinished orders one number can have open
+            open_n = conn.execute("SELECT count(*) AS n FROM orders WHERE channel <> 'dine_in' AND status NOT IN ('served', 'cancelled') "
+                                  "AND regexp_replace(coalesce(customer_phone, ''), '\\D', '', 'g') = %s",
+                                  (phone_digits(data.get("customer_phone")),)).fetchone()["n"]
+            if open_n >= MAX_OPEN_PER_PHONE:
+                raise ApiError(429, "too_many_open_orders", "This phone number already has several orders in progress",
+                               max=MAX_OPEN_PER_PHONE)
     pickup_at = data.get("pickup_at")
     if pickup_at is not None and channel != "dine_in":
         if pickup_at.tzinfo is None:
@@ -179,7 +194,8 @@ def create_order(conn, data: dict, user_id: int | None) -> dict:
             raise ApiError(409, "insufficient_portions", f"Only {d['portions']} x {d['name']} left", dish=d["name"],
                            menu_id=mid, left=d["portions"])
     items_total = sum((found[m]["price"] * q for m, q in qty_by_menu.items()), Decimal(0))
-    if channel == "dine_in" and not data.get("_staff") and st["dine_in_prepay"] and not paid_with:
+    # prepaid tables need the online payment step; while it is switched off (no provider) tables pay the waiter as usual
+    if channel == "dine_in" and not data.get("_staff") and st["dine_in_prepay"] and config.DEMO_PAYMENTS and not paid_with:
         raise ApiError(402, "payment_required", "Table orders are paid when you place them")
     fee = Decimal(0)
     if channel == "delivery":
@@ -187,11 +203,6 @@ def create_order(conn, data: dict, user_id: int | None) -> dict:
         if items_total < st["min_delivery_order"]:
             raise ApiError(422, "min_order_not_met", f"Minimum delivery order is {st['min_delivery_order']:.0f} so'm",
                            min=int(st["min_delivery_order"]))
-    promo_id, discount = None, Decimal(0)
-    if (data.get("promo_code") or "").strip():
-        promo, discount = promos.evaluate(conn, data["promo_code"], channel, items_total, lock=True)
-        promo_id = promo["promo_id"]
-
     session_id = None
     if channel == "dine_in":
         from . import sessions
@@ -199,12 +210,20 @@ def create_order(conn, data: dict, user_id: int | None) -> dict:
         sessions.reopen_for_new_order(conn, sess)
         session_id = sess["id"]
 
+    promo_id, discount = None, Decimal(0)
+    if (data.get("promo_code") or "").strip():
+        who = {"user_id": user_id, "phone": phone_digits(data.get("customer_phone")) if channel != "dine_in" else None,
+               "session_id": session_id}
+        promo, discount = promos.evaluate(conn, data["promo_code"], channel, items_total, lock=True, customer=who)
+        promo_id = promo["promo_id"]
+
     token = secrets.token_urlsafe(24)
+    code = f"{secrets.randbelow(10_000):04d}" if channel == "delivery" else None
     row = conn.execute(
-        "INSERT INTO orders (user_id, session_id, guest_token, channel, table_no, note, customer_name, customer_phone, "
-        "delivery_address, pickup_at, delivery_fee, promo_id, discount) VALUES (%s,%s,%s,%s,%s,%s,%s,%s,%s,%s,%s,%s,%s) "
+        "INSERT INTO orders (user_id, session_id, guest_token, delivery_code, channel, table_no, note, customer_name, customer_phone, "
+        "delivery_address, pickup_at, delivery_fee, promo_id, discount) VALUES (%s,%s,%s,%s,%s,%s,%s,%s,%s,%s,%s,%s,%s,%s) "
         "RETURNING order_id",
-        (user_id, session_id, token, channel, table_no, (data.get("note") or "").strip(),
+        (user_id, session_id, token, code, channel, table_no, (data.get("note") or "").strip(),
          (data.get("customer_name") or "").strip() or None, (data.get("customer_phone") or "").strip() or None,
          (data.get("delivery_address") or "").strip() or None if channel == "delivery" else None,
          pickup_at, fee, promo_id, discount)).fetchone()
@@ -215,7 +234,7 @@ def create_order(conn, data: dict, user_id: int | None) -> dict:
         cur.executemany("INSERT INTO order_items (order_id, line_no, menu_id, qty, unit_price) VALUES (%s,%s,%s,%s,%s)",
                         [(oid, n, m, q, found[m]["price"]) for n, (m, q) in enumerate(qty_by_menu.items(), 1)])
     est = fetch_orders(conn, "o.order_id = %s", (oid,))[0]["estimated_ready_at"]
-    return {"order_id": oid, "guest_token": token, "status": "pending", "channel": channel,
+    return {"order_id": oid, "guest_token": token, "delivery_code": code, "status": "pending", "channel": channel,
             "delivery_fee": fee, "discount": discount, "total": items_total - discount + fee, "estimated_ready_at": est}
 
 

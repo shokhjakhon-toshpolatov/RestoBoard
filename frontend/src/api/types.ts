@@ -30,6 +30,7 @@ export interface Order {
   total: number
   paid?: boolean
   paid_at?: string | null
+  delivery_code?: string | null
   payment_method?: 'cash' | 'card' | 'online_mock' | null
   note?: string | null
   customer_name?: string | null
@@ -72,14 +73,14 @@ export interface PlaceOrderBody {
   note: string
   promo_code?: string
 }
-export interface PlaceOrderResult { order_id: number; guest_token: string; status: OrderStatus; total: number; channel?: Channel; delivery_fee?: number; discount?: number }
+export interface PlaceOrderResult { order_id: number; guest_token: string; delivery_code?: string | null; status: OrderStatus; total: number; channel?: Channel; delivery_fee?: number; discount?: number }
 
 export type PromoKind = 'percent' | 'amount'
 /** Result of checking a code against the cart (amounts in so'm). */
 export interface PromoCheck { code: string; kind: PromoKind; value: number; min_order: number; discount: number }
 export interface PromoCode {
   id: number; code: string; kind: PromoKind; value: number; min_order: number; max_uses: number | null
-  starts_on: string | null; ends_on: string | null; channels: Channel[]; active: boolean; created_at: string
+  starts_on: string | null; ends_on: string | null; channels: Channel[]; active: boolean; once_per_customer: boolean; created_at: string
   uses: number; discount_given: number
 }
 export type PromoInput = Omit<PromoCode, 'id' | 'created_at' | 'uses' | 'discount_given'>
@@ -110,6 +111,8 @@ export interface CafeSettings {
   delivery_fee: number; min_delivery_order: number; online_ordering_enabled: boolean
   /** Restaurant location for the table-order check (null = check off), radius in metres, pay-when-ordering at tables. */
   latitude?: number | null; longitude?: number | null; dine_in_radius_m?: number; dine_in_prepay?: boolean
+  /** Online payment is a demo (no provider): when false the 'pay now' options are hidden and the server refuses them. */
+  demo_payments?: boolean
 }
 
 export interface AiStatus { enabled: boolean; model: string }

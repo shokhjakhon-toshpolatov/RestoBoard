@@ -212,7 +212,9 @@
     "etaDelivery": "yetkazib berilguncha",
     "etaReady": "tayyor bo'lguncha",
     "centreMe": "Xaritani mening joyimga markazlash",
-    "you": "Siz shu yerdasiz"
+    "you": "Siz shu yerdasiz",
+    "codeLabel": "Yetkazish kodi",
+    "codeHint": "Buyurtmani olganingizda uni kuryerga ayting"
   },
   "checkout": {
     "title": "Rasmiylashtirish",

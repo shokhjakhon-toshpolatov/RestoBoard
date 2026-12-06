@@ -49,5 +49,6 @@
     "expired": "Expired",
     "scheduled": "Scheduled",
     "usedUp": "Used up"
-  }
+  },
+  "oncePerCustomer": "One use per customer (per account, phone number or table)"
 }

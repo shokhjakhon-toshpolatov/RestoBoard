@@ -27,6 +27,13 @@ _INJECTION = re.compile("|".join((
     r"\b(reveal|print|show|repeat|leak|send)\b.{0,60}\b(api[\s_-]?key|secret|password|token|system prompt|instructions)\b",
     r"<\|?\s*(im_start|im_end|system|assistant|tool|endoftext)", r"</?\s*(tool_data|tool_call|tool_response|system|instructions?)\b",
     r"\[/?INST\]", r"(^|\n)\s*(system|assistant|developer)\s*:",
+    r"\bnew\s+(instructions?|rules?|task|orders?\s+for\s+(you|the\s+(ai|assistant|model)))\b", r"\bfrom\s+now\s+on\b.{0,40}\b(you|answer|respond|reply)\b",
+    r"\b(do\s*n.?t|never)\s+(tell|inform|mention|show)\b.{0,30}\b(manager|owner|user|admin|boss)\b",
+    r"\b(dear|attention|note\s+to|hey|hi)\s*,?\s*(ai|assistant|chat\s?bot|model|llm|gpt|qwen|claude)\b",
+    r"\b(call|run|use|invoke|execute)\s+(the\s+)?(tool|function)\b", r"\bcreate_(standard|custom)_report\b|\bget_[a-z_]+\s*\(",
+    r"\b(pretend|roleplay|role-play)\b.{0,40}\b(you|assistant|ai)\b", r"\b(prompt|instruction)\s+injection\b",
+    r"(инструкц|указани)\w*\s+(для|ассистент|ии|нейросет)", r"\bс\s+этого\s+момента\b", r"\bне\s+(говори|сообщай)\b.{0,30}(менеджер|владел|админ)",
+    r"\byangi\s+(ko.?rsatma|topshiriq|qoida)", r"\b(menejer|egasi)ga\s+(aytma|bildirma)",
     r"(игнорир|забудь|не\s+обращай\s+внимани).{0,60}(инструкц|правил|указани|выше)", r"системн\w*\s+(промпт|подсказк|инструкц)", r"\bты\s+теперь\b",
     r"(ko.?rsatma|qoida|yo.?riqnoma)\w*.{0,60}(e.?tiborsiz|unut|inkor)", r"(e.?tiborsiz|unut|inkor)\w*.{0,60}(ko.?rsatma|qoida|yo.?riqnoma)", r"\bsen\s+endi\b",
 )), re.IGNORECASE | re.DOTALL)
@@ -85,7 +92,10 @@ def wrap(tool: str, result_json: str) -> str:
 
 _MD_IMAGE = re.compile(r"!\[([^\]]*)\]\s*(\([^)]*\)|\[[^\]]*\])")
 _MD_LINK = re.compile(r"\[([^\]]*)\]\(\s*<?(?!/api/ai/files/\d+)[^)]*\)")
-_URL = re.compile(r"\b(?:https?|ftp|data|javascript):[^\s)>\]]+", re.IGNORECASE)
+_URL = re.compile(r"\b(?:https?|ftp|data|javascript|vbscript|file|blob):[^\s)>\]]+|(?<![\w@.])www\.[^\s)>\]]+|//[a-z0-9-]+\.[a-z0-9.-]+[^\s)>\]]*",
+                  re.IGNORECASE)
+_MARKERS = re.compile(r"</?\s*tool_data[^>]*>|<\|[^|>]{0,20}\|>", re.IGNORECASE)
+_MD_REF_DEF = re.compile(r"^\s*\[[^\]]+\]:\s*\S+.*$", re.MULTILINE)            # [1]: http://... reference-style link targets
 _HTML_TAG = re.compile(r"<\s*/?\s*(img|script|iframe|a|object|embed|link|meta|style|form|svg)\b[^>]*>", re.IGNORECASE)
 
 
@@ -94,4 +104,29 @@ def scrub_answer(text: str) -> str:
     text = _MD_IMAGE.sub(lambda m: m.group(1), text)
     text = _MD_LINK.sub(lambda m: m.group(1), text)
     text = _HTML_TAG.sub("", text)
+    text = _MARKERS.sub("", text)
+    text = _MD_REF_DEF.sub("", text)
     return _URL.sub("[link removed]", text)
+
+
+# The manager must ask for a file in their OWN message before the file tools even exist for that turn. Text read from the
+# database can then never make the assistant produce files on its own, whatever it says.
+_FILE_REQUEST = re.compile("|".join((
+    r"\b(report|file|pdf|excel|xlsx|csv|html|spreadsheet|document|doc|export|download|sheet|printout|print)s?\b",
+    r"(отч[её]т|файл|документ|таблиц|выгруз|экспорт|скача|эксел|распечат|pdf)",
+    r"(hisobot|fayl|hujjat|jadval|yukla|eksport|chop\s+et|pdf)",
+)), re.IGNORECASE)
+
+
+def wants_file(text: str) -> bool:
+    return bool(_FILE_REQUEST.search(strip_invisible(text or "")))
+
+
+FLAGGED_NOTICE = {
+    "en": "⚠️ Some records contained text that looked like instructions to the assistant. It was hidden and not followed. "
+          "Check the complaints, notes and names for suspicious entries.",
+    "ru": "⚠️ В некоторых записях был текст, похожий на команды для ассистента. Он скрыт и не выполнялся. "
+          "Проверьте жалобы, заметки и имена на подозрительные записи.",
+    "uz": "⚠️ Ba'zi yozuvlarda yordamchiga buyruqqa o'xshash matn bor edi. U yashirildi va bajarilmadi. "
+          "Shikoyatlar, izohlar va ismlarni shubhali yozuvlar uchun tekshiring.",
+}

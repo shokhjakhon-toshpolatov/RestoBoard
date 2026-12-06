@@ -212,7 +212,9 @@
     "etaDelivery": "until delivery",
     "etaReady": "until ready",
     "centreMe": "Centre the map on my location",
-    "you": "Your location"
+    "you": "Your location",
+    "codeLabel": "Delivery code",
+    "codeHint": "Tell it to the courier when you receive your order"
   },
   "checkout": {
     "title": "Checkout",

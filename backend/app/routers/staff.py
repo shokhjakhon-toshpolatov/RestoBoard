@@ -1,7 +1,7 @@
 """Staff accounts, managed by the manager / owner only: approve courier sign-ups, add chefs and couriers, edit phones, block accounts."""
 from typing import Literal
 
-from fastapi import APIRouter, Depends, Query
+from fastapi import APIRouter, Depends, Query, Response
 from pydantic import BaseModel, EmailStr, Field
 
 from .. import auth, db
@@ -70,6 +70,7 @@ def pending():
 def create(body: StaffIn):
     if body.role == "courier" and not body.phone:
         raise ApiError(422, "courier_needs_phone", "A courier needs a phone number")
+    auth.check_password(body.password, body.email)
     with db.tx() as conn:
         if conn.execute("SELECT 1 FROM users WHERE lower(email) = lower(%s)", (body.email,)).fetchone():
             raise ApiError(409, "email_taken", "An account with this email already exists")
@@ -80,7 +81,7 @@ def create(body: StaffIn):
 
 
 @router.patch("/{user_id}")
-def update(user_id: int, body: StaffPatch, me: dict = Depends(auth.require_manager)):
+def update(user_id: int, body: StaffPatch, resp: Response, me: dict = Depends(auth.require_manager)):
     with db.tx() as conn:
         u = conn.execute("SELECT * FROM users WHERE user_id = %s AND role <> 'customer' FOR UPDATE", (user_id,)).fetchone()
         if u is None:
@@ -95,10 +96,18 @@ def update(user_id: int, body: StaffPatch, me: dict = Depends(auth.require_manag
             others = conn.execute("SELECT count(*) AS n FROM users WHERE role = 'manager' AND status = 'active' AND user_id <> %s", (user_id,)).fetchone()["n"]
             if others == 0:
                 raise ApiError(409, "last_manager", "There must be at least one active manager")
+        if body.password:
+            auth.check_password(body.password, u["email"])
         if status == "blocked" and u["role"] == "courier":                       # a blocked courier drops what they were carrying
             conn.execute("UPDATE orders SET courier_id = NULL WHERE courier_id = %s AND status = 'ready'", (user_id,))
-        conn.execute("UPDATE users SET name = %s, phone = %s, role = %s, status = %s, password_hash = %s WHERE user_id = %s",
+        # a new password, role or status ends every session the account has open (stolen cookies stop working)
+        bump = bool(body.password) or role != u["role"] or status != u["status"]
+        conn.execute("UPDATE users SET name = %s, phone = %s, role = %s, status = %s, password_hash = %s, "
+                     "token_version = token_version + %s WHERE user_id = %s",
                      ((body.name or u["name"]).strip(), phone, role, status,
-                      auth.hash_password(body.password) if body.password else u["password_hash"], user_id))
+                      auth.hash_password(body.password) if body.password else u["password_hash"], int(bump), user_id))
         row = conn.execute(f"{_SELECT} WHERE u.user_id = %s", (user_id,)).fetchone()
+        fresh = conn.execute("SELECT user_id, token_version FROM users WHERE user_id = %s", (user_id,)).fetchone()
+    if bump and user_id == me["user_id"]:            # the manager changed their own password: keep this browser signed in
+        auth.set_cookie(resp, fresh)
     return _view(row)

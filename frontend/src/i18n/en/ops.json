@@ -132,7 +132,11 @@
     "saved": "Table saved",
     "deleted": "Table deleted",
     "delTitle": "Delete {{name}}?",
-    "delBody": "The table and its QR code will stop working. A table that already has orders can't be deleted."
+    "delBody": "The table and its QR code will stop working. A table that already has orders can't be deleted.",
+    "newQr": "New QR code",
+    "newQrTitle": "New QR code for {{name}}?",
+    "qrRotated": "New QR code made. Print it and replace the old one.",
+    "newQrBody": "The current QR code stops working at once, including copies or photos people took of it. Print the new code and put it on the table."
   },
   "stock": {
     "title": "Stock",

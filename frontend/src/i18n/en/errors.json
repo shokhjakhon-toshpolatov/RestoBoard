@@ -132,5 +132,13 @@
   "ai_no_credits": "The assistant is unavailable right now.",
   "ai_model_unavailable": "The assistant is unavailable right now.",
   "ai_rate_limited": "The assistant is busy. Please try again in a moment.",
-  "file_not_found": "File not found."
+  "file_not_found": "File not found.",
+  "rate_limited": "Too many attempts. Please wait a moment and try again.",
+  "payments_unavailable": "Online payment is not available yet. Please pay at the restaurant or to the courier.",
+  "too_many_open_orders": "This phone number already has {{max}} orders in progress. Please wait until one is finished.",
+  "promo_already_used": "You have already used this promo code.",
+  "wrong_delivery_code": "Wrong code. Ask the guest for the 4 digits on their order page.",
+  "password_too_short": "Use at least {{min}} characters.",
+  "password_too_common": "This password is too easy to guess. Choose another one.",
+  "password_contains_email": "The password must not contain your e-mail name."
 }
