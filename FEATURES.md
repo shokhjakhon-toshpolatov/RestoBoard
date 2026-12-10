@@ -107,7 +107,7 @@ RestoBoard runs in a web browser on any phone, tablet or computer. There's nothi
 ### AI assistant
 - Ask about your cafe in plain words, for example *"What sold best yesterday?"* or *"What's about to expire?"*, and get an answer from your own data.
 - Covers sales, stock, expiry, orders, margins and waste. It can only **read** your data and never changes anything.
-- Powered by Claude. Connect it from inside the app; everything else works without it.
+- Runs on a language model through OpenRouter, set up on the server; everything else works without it.
 
 ### Tables and settings
 - Add tables and print their QR codes.

@@ -1,7 +1,7 @@
 # Cafe Order & Stock Management
 
 QR dine-in + online (pickup/delivery) ordering, kitchen queue, FEFO stock with reservations, reports.
-FastAPI + PostgreSQL 18 backend (`backend/`), React + Vite frontend (`frontend/`). See `SPEC.md` for the API contract.
+FastAPI + PostgreSQL 18 backend (`backend/`), React + Vite frontend (`frontend/`).
 
 ## One-time setup
 
