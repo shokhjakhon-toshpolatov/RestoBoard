@@ -10,20 +10,20 @@ from .conftest import add_dish, make_client
 PW = "Road-runner-77"
 
 
-def register(anon, name="Sardor Aliyev", email="sardor@cafe.uz", phone="+998 90 111 22 33"):
-    return anon.post("/api/auth/register-courier", json={"name": name, "email": email, "phone": phone, "password": PW})
+def register(anon, name="Sardor Aliyev", username="sardor", phone="+998 90 111 22 33"):
+    return anon.post("/api/auth/register-courier", json={"name": name, "username": username, "phone": phone, "password": PW})
 
 
-def staff_id(manager, email):
-    return next(s["id"] for s in manager.get("/api/admin/staff").json()["items"] if s["email"] == email)
+def staff_id(manager, username):
+    return next(s["id"] for s in manager.get("/api/admin/staff").json()["items"] if s["username"] == username)
 
 
-def courier(manager, name="Sardor Aliyev", email="sardor@cafe.uz", phone="+998 90 111 22 33") -> TestClient:
+def courier(manager, name="Sardor Aliyev", username="sardor", phone="+998 90 111 22 33") -> TestClient:
     """A signed-in, approved courier."""
-    assert register(TestClient(app), name, email, phone).status_code == 201
-    manager.patch(f"/api/admin/staff/{staff_id(manager, email)}", json={"status": "active"})
+    assert register(TestClient(app), name, username, phone).status_code == 201
+    manager.patch(f"/api/admin/staff/{staff_id(manager, username)}", json={"status": "active"})
     c = TestClient(app)
-    assert c.post("/api/auth/login", json={"email": email, "password": PW}).status_code == 200
+    assert c.post("/api/auth/login", json={"login": username, "password": PW}).status_code == 200
     return c
 
 
@@ -45,24 +45,25 @@ def view(anon, o):
 # ---------------------------------------------------------------- sign-up and approval
 def test_courier_signs_up_with_a_phone_and_waits_for_approval(anon, manager):
     assert register(anon, phone="abc").status_code == 422                       # a real number is required
-    assert anon.post("/api/auth/register-courier", json={"name": "No Phone", "email": "np@cafe.uz", "password": PW}).status_code == 422
+    assert anon.post("/api/auth/register-courier", json={"name": "No Phone", "username": "nophone", "password": PW}).status_code == 422
     assert register(anon).status_code == 201
-    assert register(anon).status_code == 201                                    # e-mail already used: same answer (no account probing)...
-    r = anon.post("/api/auth/login", json={"email": "sardor@cafe.uz", "password": PW})
+    r = register(anon, name="Someone Else")                                     # usernames are public: a taken one is said plainly...
+    assert r.status_code == 409 and r.json()["code"] == "username_taken"
+    r = anon.post("/api/auth/login", json={"login": "sardor", "password": PW})
     assert r.status_code == 403 and r.json()["code"] == "account_pending"
     lst = manager.get("/api/admin/staff").json()
-    assert lst["pending"] == 1 and lst["items"][0]["phone"]   # ...and still one account == "+998 90 111 22 33" and lst["items"][0]["status"] == "pending"   # phone visible to the owner
-    manager.patch(f"/api/admin/staff/{staff_id(manager, 'sardor@cafe.uz')}", json={"status": "active"})
-    r = anon.post("/api/auth/login", json={"email": "sardor@cafe.uz", "password": PW})
+    assert lst["pending"] == 1 and lst["items"][0]["phone"] == "+998 90 111 22 33" and lst["items"][0]["status"] == "pending"   # ...one account; phone visible to the owner
+    manager.patch(f"/api/admin/staff/{staff_id(manager, 'sardor')}", json={"status": "active"})
+    r = anon.post("/api/auth/login", json={"login": "sardor", "password": PW})
     assert r.status_code == 200 and r.json()["user"]["role"] == "courier" and r.json()["user"]["phone"] == "+998 90 111 22 33"
 
 
 def test_blocking_a_courier_cuts_access_immediately(manager):
     c = courier(manager)
     assert c.get("/api/courier/orders").status_code == 200
-    manager.patch(f"/api/admin/staff/{staff_id(manager, 'sardor@cafe.uz')}", json={"status": "blocked"})
+    manager.patch(f"/api/admin/staff/{staff_id(manager, 'sardor')}", json={"status": "blocked"})
     assert c.get("/api/courier/orders").status_code == 401                      # the open session stops working
-    r = TestClient(app).post("/api/auth/login", json={"email": "sardor@cafe.uz", "password": PW})
+    r = TestClient(app).post("/api/auth/login", json={"login": "sardor", "password": PW})
     assert r.status_code == 403 and r.json()["code"] == "account_blocked"
 
 
@@ -90,7 +91,7 @@ def test_chef_sees_stock_read_only(kitchen):
 
 # ---------------------------------------------------------------- delivery flow
 def test_courier_delivery_flow(anon, kitchen, manager):
-    a, b = courier(manager), courier(manager, "Otabek Yusupov", "otabek@cafe.uz", "+998 91 222 33 44")
+    a, b = courier(manager), courier(manager, "Otabek Yusupov", "otabek", "+998 91 222 33 44")
     o = delivery_order(anon, kitchen); oid = o["order_id"]
     assert view(anon, o)["courier"] is None                                      # nobody yet
     free = a.get("/api/courier/orders").json()["available"]
@@ -145,7 +146,7 @@ def test_courier_sees_map_points_and_earns_the_delivery_fee(anon, kitchen, manag
 
 
 def test_courier_can_give_an_order_back_before_pickup(anon, kitchen, manager):
-    a, b = courier(manager), courier(manager, "Otabek Yusupov", "otabek@cafe.uz", "+998 91 222 33 44")
+    a, b = courier(manager), courier(manager, "Otabek Yusupov", "otabek", "+998 91 222 33 44")
     o = delivery_order(anon, kitchen); oid = o["order_id"]
     a.post(f"/api/courier/orders/{oid}/claim")
     assert a.post(f"/api/courier/orders/{oid}/release").status_code == 200
@@ -163,7 +164,7 @@ def test_only_ready_delivery_orders_can_be_claimed(anon, kitchen, manager):
 
 # ---------------------------------------------------------------- chat access follows the roles
 def test_delivery_chat_is_between_the_guest_the_assigned_courier_and_the_manager(anon, kitchen, manager):
-    a, b = courier(manager), courier(manager, "Otabek Yusupov", "otabek@cafe.uz", "+998 91 222 33 44")
+    a, b = courier(manager), courier(manager, "Otabek Yusupov", "otabek", "+998 91 222 33 44")
     o = delivery_order(anon, kitchen); oid, tok = o["order_id"], o["guest_token"]
     assert a.get(f"/api/orders/{oid}/messages").status_code == 403               # not assigned yet
     a.post(f"/api/courier/orders/{oid}/claim")
@@ -186,24 +187,24 @@ def test_pickup_chat_is_for_the_kitchen_not_couriers(anon, kitchen, manager):
 
 # ---------------------------------------------------------------- managing staff
 def test_manager_creates_and_edits_staff_with_guards(manager, kitchen):
-    r = manager.post("/api/admin/staff", json={"name": "Bobur Rahimov", "email": "bobur@cafe.uz", "role": "kitchen", "password": "chef1234"})
+    r = manager.post("/api/admin/staff", json={"name": "Bobur Rahimov", "username": "bobur", "role": "kitchen", "password": "chef1234"})
     assert r.status_code == 201 and r.json()["role"] == "kitchen" and r.json()["status"] == "active"
-    assert manager.post("/api/admin/staff", json={"name": "No Phone", "email": "np@cafe.uz", "role": "courier", "password": "secret12"}).status_code == 422
-    assert manager.post("/api/admin/staff", json={"name": "Dup", "email": "BOBUR@cafe.uz", "role": "kitchen", "password": "secret12"}).status_code == 409
+    assert manager.post("/api/admin/staff", json={"name": "No Phone", "username": "nophone", "role": "courier", "password": "secret12"}).status_code == 422
+    assert manager.post("/api/admin/staff", json={"name": "Dup", "username": "BOBUR", "role": "kitchen", "password": "secret12"}).status_code == 409
     bid = r.json()["id"]
     assert manager.patch(f"/api/admin/staff/{bid}", json={"role": "courier"}).status_code == 422          # becoming a courier needs a phone
     assert manager.patch(f"/api/admin/staff/{bid}", json={"role": "courier", "phone": "+998 90 000 11 22"}).json()["role"] == "courier"
     me = next(s["id"] for s in manager.get("/api/admin/staff").json()["items"] if s["role"] == "manager")
     assert manager.patch(f"/api/admin/staff/{me}", json={"status": "blocked"}).json()["code"] == "cannot_change_self"
     assert manager.patch("/api/admin/staff/9999", json={"status": "blocked"}).status_code == 404
-    assert kitchen.post("/api/admin/staff", json={"name": "Hack", "email": "h@cafe.uz", "role": "manager", "password": "secret12"}).status_code == 403
+    assert kitchen.post("/api/admin/staff", json={"name": "Hack", "username": "hack", "role": "manager", "password": "secret12"}).status_code == 403
     q = manager.get("/api/admin/staff", params={"q": "00 11"}).json()["items"]                               # search by phone digits
-    assert [s["email"] for s in q] == ["bobur@cafe.uz"]
+    assert [s["username"] for s in q] == ["bobur"]
 
 
 def test_a_demoted_manager_loses_the_admin_panel_at_once(manager):
-    manager.post("/api/admin/staff", json={"name": "Second Manager", "email": "m2@cafe.uz", "role": "manager", "password": "secret12"})
-    m2 = TestClient(app); assert m2.post("/api/auth/login", json={"email": "m2@cafe.uz", "password": "secret12"}).status_code == 200
+    manager.post("/api/admin/staff", json={"name": "Second Manager", "username": "manager2", "role": "manager", "password": "secret12"})
+    m2 = TestClient(app); assert m2.post("/api/auth/login", json={"login": "manager2", "password": "secret12"}).status_code == 200
     first = next(s["id"] for s in manager.get("/api/admin/staff").json()["items"] if s["email"] == "manager@cafe.local")
     assert m2.patch(f"/api/admin/staff/{first}", json={"role": "kitchen"}).status_code == 200
     assert manager.get("/api/admin/staff").status_code == 401                    # a role change ends the old session at once

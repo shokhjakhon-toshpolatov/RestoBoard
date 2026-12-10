@@ -4,7 +4,7 @@ from decimal import Decimal
 
 import pytest
 
-from app.dsa.fefo import InsufficientStock, allocate_fefo, allocate_linear
+from app.dsa.fefo import InsufficientStock, allocate_fefo, allocate_heap, allocate_linear
 from app.dsa.heap import MinHeap
 from app.dsa.queue import LinkedQueue
 from app.dsa.trie import Trie
@@ -134,12 +134,12 @@ def _batches(rng, n):
 
 
 @pytest.mark.parametrize("seed", range(5))
-def test_fefo_heap_equals_linear_and_is_earliest_first(seed):
+def test_fefo_sort_heap_and_linear_agree_and_are_earliest_first(seed):
     rng = random.Random(seed)
     bs = _batches(rng, 200)
     need = Decimal(sum(b[2] for b in bs)) // 3
-    a, b = allocate_fefo(bs, need), allocate_linear(bs, need)
-    assert a == b
+    a = allocate_fefo(bs, need)
+    assert a == allocate_heap(bs, need) == allocate_linear(bs, need)
     assert sum(q for _, q in a) == need
     # reference implementation with sorted()
     ref, rem = [], need
@@ -155,9 +155,12 @@ def test_fefo_insufficient_and_zero():
     with pytest.raises(InsufficientStock) as e:
         allocate_fefo(bs, Decimal(6))
     assert e.value.have == 5
-    with pytest.raises(InsufficientStock):
-        allocate_linear(bs, Decimal(6))
+    for f in (allocate_heap, allocate_linear):
+        with pytest.raises(InsufficientStock) as e:
+            f(bs, Decimal(6))
+        assert e.value.have == 5
     assert allocate_fefo(bs, Decimal(0)) == []
+    assert allocate_heap(bs, Decimal(0)) == []
     assert allocate_fefo([], Decimal(0)) == []
     with pytest.raises(InsufficientStock):
         allocate_fefo([], Decimal(1))
@@ -166,4 +169,17 @@ def test_fefo_insufficient_and_zero():
 def test_fefo_tie_on_expiry_uses_batch_id():
     d = date(2026, 1, 1)
     bs = [(d, 9, Decimal(5)), (d, 2, Decimal(5))]
-    assert allocate_fefo(bs, Decimal(7)) == [(2, Decimal(5)), (9, Decimal(2))]
+    for f in (allocate_fefo, allocate_heap, allocate_linear):
+        assert f(bs, Decimal(7)) == [(2, Decimal(5)), (9, Decimal(2))]
+
+
+@pytest.mark.parametrize("n", [1, 4, 11])
+def test_fefo_small_real_sizes_agree(n):
+    """A cafe ingredient usually has 4 batches (11 at most in our data)."""
+    rng = random.Random(n)
+    bs = _batches(rng, n)
+    total = sum(b[2] for b in bs)
+    for need in {Decimal(0), Decimal(1), total}:
+        if need > total:
+            continue
+        assert allocate_fefo(bs, need) == allocate_heap(bs, need) == allocate_linear(bs, need)

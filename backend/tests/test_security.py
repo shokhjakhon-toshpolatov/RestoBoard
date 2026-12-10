@@ -34,9 +34,9 @@ def test_logout_revokes_the_token_even_if_it_was_copied(manager):
 
 
 def test_password_change_ends_other_sessions(manager):
-    manager.post("/api/admin/staff", json={"name": "Chef Two", "email": "chef2@cafe.uz", "role": "kitchen", "password": "Pan-fried-99"})
-    chef = TestClient(app); chef.post("/api/auth/login", json={"email": "chef2@cafe.uz", "password": "Pan-fried-99"})
-    sid = next(s["id"] for s in manager.get("/api/admin/staff").json()["items"] if s["email"] == "chef2@cafe.uz")
+    manager.post("/api/admin/staff", json={"name": "Chef Two", "username": "chef2", "role": "kitchen", "password": "Pan-fried-99"})
+    chef = TestClient(app); chef.post("/api/auth/login", json={"login": "chef2", "password": "Pan-fried-99"})
+    sid = next(s["id"] for s in manager.get("/api/admin/staff").json()["items"] if s["username"] == "chef2")
     assert manager.patch(f"/api/admin/staff/{sid}", json={"password": "Boiled-eggs-12"}).status_code == 200
     assert chef.get("/api/auth/me").status_code == 401
     me = next(s["id"] for s in manager.get("/api/admin/staff").json()["items"] if s["email"] == "manager@cafe.local")
@@ -48,7 +48,7 @@ def test_weak_passwords_are_refused(anon, manager):
     for pw, code in (("short1", "password_too_short"), ("password123", "password_too_common"), ("aaaaaaaa1", "password_too_common")):
         r = anon.post("/api/auth/register", json={"name": "A", "email": "a@example.com", "password": pw})
         assert r.status_code == 422 and r.json()["code"] == code, pw
-    r = manager.post("/api/admin/staff", json={"name": "Weak", "email": "weak@cafe.uz", "role": "kitchen", "password": "12345678"})
+    r = manager.post("/api/admin/staff", json={"name": "Weak", "username": "weak", "role": "kitchen", "password": "12345678"})
     assert r.status_code == 422
 
 
@@ -57,7 +57,30 @@ def test_login_locks_an_account_after_repeated_wrong_passwords(anon):
     for _ in range(8):
         assert anon.post("/api/auth/login", json={"email": "manager@cafe.local", "password": "nope"}).status_code == 401
     r = anon.post("/api/auth/login", json={"email": "manager@cafe.local", "password": "manager123"})
-    assert r.status_code == 429 and r.json()["code"] == "rate_limited" and int(r.headers["retry-after"]) > 0
+    assert r.status_code == 429 and r.json()["code"] == "login_locked" and int(r.headers["retry-after"]) > 0
+    assert r.json()["params"]["minutes"] >= 1
+
+
+def test_session_cookie_unless_keep_me_signed_in(anon):
+    r = anon.post("/api/auth/login", json={"email": "manager@cafe.local", "password": "manager123"})
+    cookie = r.headers["set-cookie"].lower()
+    assert r.status_code == 200 and "max-age" not in cookie and "httponly" in cookie and "samesite=lax" in cookie
+    r = anon.post("/api/auth/login", json={"email": "manager@cafe.local", "password": "manager123", "remember": True})
+    assert f"max-age={auth.REMEMBER_TTL}" in r.headers["set-cookie"].lower()
+    exp = jwt.decode(r.cookies["cafe_token"], options={"verify_signature": False})["exp"]
+    assert exp - time.time() > auth.TTL
+
+
+def test_cross_site_requests_are_refused(anon, manager):
+    evil = {"Origin": "https://evil.example"}
+    r = anon.post("/api/auth/login", json={"email": "manager@cafe.local", "password": "manager123"}, headers=evil)
+    assert r.status_code == 403 and r.json()["code"] == "bad_origin"
+    assert manager.post("/api/auth/logout", headers=evil).status_code == 403
+    assert manager.get("/api/auth/me", headers=evil).status_code == 200                    # reads are not state changes
+    same = {"Origin": "http://testserver"}
+    assert anon.post("/api/auth/login", json={"email": "manager@cafe.local", "password": "manager123"}, headers=same).status_code == 200
+    dev = {"Origin": "http://localhost:5173"}
+    assert manager.post("/api/auth/logout", headers=dev).status_code == 200
 
 
 def test_promo_codes_cannot_be_probed(anon, manager):
@@ -178,9 +201,29 @@ def test_assistant_is_rate_limited(manager, ai_on):
 
 
 def test_courier_signup_does_not_reveal_registered_emails(anon, manager):
-    body = {"name": "Real Courier", "email": "real@cafe.uz", "phone": "+998 90 111 22 33", "password": "Road-runner-77"}
+    body = {"name": "Real Courier", "username": "realcourier", "email": "real@cafe.uz", "phone": "+998 90 111 22 33", "password": "Road-runner-77"}
     assert anon.post("/api/auth/register-courier", json=body).json() == {"status": "pending"}
-    copy = {**body, "name": "Impostor", "password": "Other-pass-99"}
+    copy = {**body, "name": "Impostor", "username": "impostor", "password": "Other-pass-99"}
     assert anon.post("/api/auth/register-courier", json=copy).json() == {"status": "pending"}      # same answer for a taken e-mail
     names = [s["name"] for s in manager.get("/api/admin/staff").json()["items"] if s["email"] == "real@cafe.uz"]
     assert names == ["Real Courier"]                                                              # the real account is untouched
+
+
+def test_kitchen_staff_cannot_open_manager_areas(kitchen):
+    """Every manager page of the API (finance, reports, stock, staff, menu admin, assistant...) refuses kitchen staff.
+    Only the table-call list is shared with the kitchen."""
+    shared = ("/api/admin/table-sessions",)
+    paths = sorted(p for p, ops in app.openapi()["paths"].items() if "get" in ops and "{" not in p
+                   and p.startswith(("/api/admin", "/api/reports", "/api/finance", "/api/ai")) and not p.startswith(shared))
+    assert len(paths) > 20
+    allowed = [p for p in paths if kitchen.get(p).status_code != 403]
+    assert not allowed, f"kitchen staff can open: {allowed}"
+
+
+def test_staff_sign_in_with_a_username_and_no_email(anon, manager):
+    r = manager.post("/api/admin/staff", json={"name": "Cook Two", "username": "Cook2", "role": "kitchen", "password": "Pan-fried-99"})
+    assert r.status_code == 201 and r.json()["username"] == "cook2" and r.json()["email"] is None
+    r = anon.post("/api/auth/login", json={"login": "  COOK2 ", "password": "Pan-fried-99"})
+    assert r.status_code == 200 and r.json()["user"]["role"] == "kitchen"
+    bad = manager.post("/api/admin/staff", json={"name": "Bad", "username": "a b", "role": "kitchen", "password": "Pan-fried-99"})
+    assert bad.status_code == 422 and bad.json()["code"] == "bad_username"

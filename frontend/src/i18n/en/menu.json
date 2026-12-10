@@ -72,7 +72,10 @@
     "deleted": "Category deleted",
     "icon": "Icon on the customer menu",
     "iconHint": "Auto picks an icon from the category name.",
-    "iconAuto": "Auto"
+    "iconAuto": "Auto",
+    "edit": "Edit category",
+    "dishCount_one": "{{count}} dish",
+    "dishCount_other": "{{count}} dishes"
   },
   "photo": {
     "upload": "Upload photo",

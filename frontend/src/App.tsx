@@ -1,6 +1,5 @@
 import { lazy, Suspense } from 'react'
 import { Navigate, Route, Routes } from 'react-router-dom'
-import Home from './pages/Home'
 import Landing from './pages/landing/Landing'
 import Login from './pages/Login'
 import { RequireRole } from './auth'
@@ -12,6 +11,8 @@ const Kitchen = lazy(() => import('./pages/Kitchen'))
 const KitchenStock = lazy(() => import('./pages/KitchenStock'))
 const CourierApp = lazy(() => import('./pages/courier/CourierApp'))
 const CourierRegister = lazy(() => import('./pages/courier/Register'))
+const WaiterApp = lazy(() => import('./pages/waiter/WaiterApp'))
+const WaiterRegister = lazy(() => import('./pages/waiter/Register'))
 const StaffPage = lazy(() => import('./pages/manage/Staff'))
 const OrderPage = lazy(() => import('./pages/order/OrderPage'))
 const Tracker = lazy(() => import('./pages/order/Tracker').then(m => ({ default: m.Tracker })))
@@ -55,7 +56,7 @@ export default function App() {
     <Suspense fallback={<div className="state">{t('common:loading')}</div>}>
       <Routes>
         <Route path="/" element={<Landing />} />
-        <Route path="/start" element={<Home />} />
+        <Route path="/start" element={<Navigate to="/login" replace />} />
         <Route path="/login" element={<Login />} />
         <Route path="/order" element={<DineInShop />} />
         <Route path="/order/track/:id" element={<Tracking base="/order" />} />
@@ -74,6 +75,8 @@ export default function App() {
         <Route path="/kitchen" element={<RequireRole roles={['kitchen', 'manager']}><Kitchen /></RequireRole>} />
         <Route path="/kitchen/stock" element={<RequireRole roles={['kitchen', 'manager']}><KitchenStock /></RequireRole>} />
         <Route path="/courier/register" element={<CourierRegister />} />
+        <Route path="/waiter/register" element={<WaiterRegister />} />
+        <Route path="/waiter" element={<RequireRole roles={['waiter']}><WaiterApp /></RequireRole>} />
         <Route path="/courier" element={<RequireRole roles={['courier']}><CourierApp /></RequireRole>} />
         <Route path="/manage" element={<RequireRole roles={['manager']}><Shell /></RequireRole>}>
           <Route index element={<Overview />} />

@@ -1,0 +1,78 @@
+{
+  "title": "Waiter",
+  "signOut": "Sign out",
+  "table": "Table {{n}}",
+  "myTables_one": "{{count}} table is yours",
+  "myTables_other": "{{count}} tables are yours",
+  "tabs": {
+    "calls": "Calls",
+    "serve": "To serve",
+    "tables": "Tables"
+  },
+  "kind": {
+    "waiter": "Calls a waiter",
+    "bill": "Wants the bill"
+  },
+  "alert": {
+    "waiter": "A guest is calling a waiter",
+    "bill": "A guest wants the bill",
+    "ready": "A dish is ready to serve"
+  },
+  "openTable": "Nobody has taken this table yet",
+  "onMyWay": "Got it, on my way",
+  "toPay": "To pay",
+  "takePayment": "Take payment",
+  "cash": "Cash",
+  "card": "Card",
+  "ready": "Ready",
+  "note": "Note",
+  "served": "Served",
+  "tab": "{{amount}} · {{n}} orders",
+  "free": "Free",
+  "takenBy": "{{name}}'s table",
+  "take": "Take table",
+  "release": "Give back",
+  "calls": {
+    "empty": "No calls right now",
+    "hint": "When a guest taps “Call waiter” or “Bill” on their table's QR page, it shows up here."
+  },
+  "serve": {
+    "empty": "Nothing to carry out",
+    "hint": "Dishes the kitchen marks ready for your tables appear here."
+  },
+  "tables": {
+    "hint": "Take the tables you serve this shift. Their calls come to you; tables nobody has taken reach every waiter."
+  },
+  "toast": {
+    "ack": "The guest knows you are coming",
+    "served": "Marked as served",
+    "take": "Table is yours",
+    "release": "Table given back",
+    "pay": "Paid, the tab is closed"
+  },
+  "alertsOn": "Turn on alerts",
+  "alertsOff": "Mute alerts",
+  "enableTitle": "Turn on alerts",
+  "enableText": "Sound, vibration and a notification when a table calls you. Keep this page open during your shift.",
+  "blocked": "Notifications are blocked in this browser. You will still hear the sound while this page is open. Allow notifications for this site in the browser settings.",
+  "register": {
+    "title": "Apply as a waiter",
+    "intro": "Fill this in and the manager will approve your account.",
+    "name": "Full name",
+    "phone": "Phone (optional)",
+    "phoneHint": "The manager can reach you on it.",
+    "badPhone": "Enter a valid phone number.",
+    "email": "Email",
+    "password": "Password",
+    "submit": "Send application",
+    "busy": "Sending",
+    "haveAccount": "Already approved? Sign in",
+    "doneTitle": "Application sent",
+    "doneText": "The manager will review it. You can sign in once it is approved.",
+    "toLogin": "Go to sign in",
+    "link": "Waiter? Apply here",
+    "username": "Username",
+    "usernameHint": "You sign in with it. Lowercase letters and digits, e.g. aziz2."
+  },
+  "myTables_zero": "No tables taken yet"
+}

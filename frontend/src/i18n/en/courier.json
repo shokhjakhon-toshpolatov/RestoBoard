@@ -16,7 +16,9 @@
     "doneText": "The manager will review it. You can sign in once your account is approved.",
     "toLogin": "Back to sign in",
     "haveAccount": "Already approved? Sign in",
-    "badPhone": "Enter a valid phone number, for example +998 90 123 45 67."
+    "badPhone": "Enter a valid phone number, for example +998 90 123 45 67.",
+    "username": "Username",
+    "usernameHint": "You sign in with it. Lowercase letters and digits, e.g. aziz2."
   },
   "tabs": {
     "available": "Available",

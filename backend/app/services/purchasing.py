@@ -241,7 +241,7 @@ def set_count_lines(conn, count_id: int, lines: list[dict]) -> None:
 
 
 def apply_count(conn, count_id: int) -> None:
-    """For every counted line: delta = counted - usable on-hand NOW. Decreases are taken FEFO (own heap) from batches'
+    """For every counted line: delta = counted - usable on-hand NOW. Decreases are taken FEFO (earliest expiry first) from batches'
     unreserved stock; increases go to the newest usable batch (a fresh 7-day batch if the ingredient has none).
     One 'adjust' movement per touched batch. All-or-nothing."""
     c = conn.execute("SELECT status FROM stock_counts WHERE count_id = %s FOR UPDATE", (count_id,)).fetchone()

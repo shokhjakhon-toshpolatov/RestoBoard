@@ -1,9 +1,14 @@
 """First-Expired-First-Out batch allocation.
 
-``allocate_fefo`` uses the own MinHeap keyed (expires_on, batch_id):
-    build heap O(n) + k pops O(k log n), where k = number of batches actually consumed.
-``allocate_linear`` is the baseline: scan all remaining batches for the minimum
-each time, O(n * k).  Both must return identical allocations (tested).
+Three ways to take the earliest-expiring batches first, all returning identical allocations (tested):
+
+``allocate_fefo``   USED BY THE APP. Sort the usable batches by (expires_on, batch_id) with Python's built-in
+                    sort (Timsort, written in C), then take them in order.  O(b log b) time, O(b) extra space;
+                    a cafe has only a few batches per ingredient, so this is a handful of comparisons.
+``allocate_heap``   Our first version: build our own MinHeap in O(b), then pop the k batches needed, O(k log b).
+                    Better complexity when k is much smaller than b, but slower in practice: the sort runs in C,
+                    our heap in Python. Measured in bench/fefo_compare.py; the sort was faster at every size.
+``allocate_linear`` Baseline: scan all remaining batches for the minimum on every pick, O(b * k).
 """
 from __future__ import annotations
 
@@ -22,8 +27,28 @@ class InsufficientStock(Exception):
         super().__init__(f"need {need}, have {have}")
 
 
+def _take(ordered, need) -> list[tuple[int, Decimal]]:
+    """Greedy: take batches in the given (earliest-first) order until `need` is covered."""
+    remaining = need
+    out: list[tuple[int, Decimal]] = []
+    for _exp, batch_id, avail in ordered:
+        if remaining <= 0:
+            break
+        take = avail if avail < remaining else remaining
+        out.append((batch_id, take))
+        remaining -= take
+    if remaining > 0:
+        raise InsufficientStock(need, need - remaining)
+    return out
+
+
 def allocate_fefo(batches: Sequence[Batch], need) -> list[tuple[int, Decimal]]:
     """Return [(batch_id, qty)] taking earliest-expiring batches first. Raises InsufficientStock."""
+    return _take(sorted(b for b in batches if b[2] > 0), need)
+
+
+def allocate_heap(batches: Sequence[Batch], need) -> list[tuple[int, Decimal]]:
+    """Same result using our own MinHeap: build O(b), then k pops O(k log b)."""
     heap = MinHeap.from_iterable(b for b in batches if b[2] > 0)
     remaining = need
     out: list[tuple[int, Decimal]] = []
@@ -38,7 +63,7 @@ def allocate_fefo(batches: Sequence[Batch], need) -> list[tuple[int, Decimal]]:
 
 
 def allocate_linear(batches: Sequence[Batch], need) -> list[tuple[int, Decimal]]:
-    """Baseline O(n*k): repeatedly scan for the earliest-expiring batch."""
+    """Baseline O(b*k): repeatedly scan for the earliest-expiring batch."""
     pool = [b for b in batches if b[2] > 0]
     remaining = need
     out: list[tuple[int, Decimal]] = []

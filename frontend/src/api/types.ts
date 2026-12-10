@@ -1,6 +1,6 @@
 /** kitchen = chef. Managers / owners run the admin panel; couriers only see their own deliveries. */
-export type Role = 'manager' | 'kitchen' | 'courier' | 'customer'
-export interface User { id: number; name: string; role: Role; locale?: 'uz' | 'ru' | 'en' | null; phone?: string | null }
+export type Role = 'manager' | 'kitchen' | 'courier' | 'waiter' | 'customer'
+export interface User { id: number; name: string; role: Role; locale?: 'uz' | 'ru' | 'en' | null; phone?: string | null; username?: string | null }
 export type Channel = 'dine_in' | 'pickup' | 'delivery'
 export type OrderStatus = 'pending' | 'accepted' | 'preparing' | 'ready' | 'out_for_delivery' | 'served' | 'cancelled'
 
@@ -12,6 +12,14 @@ export interface MenuItem {
   id: number; name: string; description: string | null; price: number
   category_id: number | null; image_url: string | null; available_portions: number; active: boolean
   allergens?: string[]; dietary?: string[]; prep_minutes?: number
+  /** 1 = best seller over the last 30 days; absent when not in the top 12 */
+  popular_rank?: number | null
+}
+/** Best sellers first (by sales rank); with no sales yet, dishes that have a photo. */
+export function byPopularity(items: MenuItem[]): MenuItem[] {
+  const ranked = items.filter(i => i.popular_rank).sort((a, b) => a.popular_rank! - b.popular_rank!)
+  if (ranked.length) return ranked
+  return [...items.filter(i => i.image_url), ...items.filter(i => !i.image_url)]
 }
 export interface MenuResponse { categories: Category[]; items: MenuItem[] }
 
@@ -56,6 +64,10 @@ export interface TableSession {
   waiter_called_at: string | null; bill_requested_at: string | null; label?: string
   orders: Order[]; total: number; unpaid_total: number; all_served: boolean; paid_now?: number; payment_method?: string | null
 }
+/** The waiter's app. A call is a guest asking for a waiter or for the bill, from one of the waiter's tables or a table nobody has taken. */
+export interface WaiterCall { kind: 'waiter' | 'bill'; session_id: number; table_no: number; label: string; at: string; mine: boolean; total?: number }
+export interface WaiterTable { table_no: number; label: string; mine: boolean; taken_by: string | null; session: TableSession | null }
+export interface WaiterBoard { me: { id: number; name: string }; calls: WaiterCall[]; serve: Order[]; tables: WaiterTable[] }
 export interface MyTab { table_no: number; label: string; session: TableSession | null }
 
 export interface PlaceOrderBody {
@@ -98,6 +110,7 @@ export interface DiningTable { table_no: number; label: string; qr_token: string
 
 export interface TopDish { name: string; qty: number; revenue: number }
 export interface Summary { date?: string; revenue: number; orders: number; avg_ticket: number; top_dishes: TopDish[]; gross_profit?: number; food_cost_pct?: number | null }
+export interface TopDishes { days: number; items: { id: number; name: string; price: number; image_url: string | null; qty: number; revenue: number }[] }
 export interface DailySale { day: string; revenue: number; orders: number }
 export interface HourSale { hour: number; revenue: number; orders: number; avg_revenue: number; avg_orders: number }
 /** Sales per hour on one day; avg_* = average per hour over the avg_days days before it that had sales. */
@@ -205,9 +218,9 @@ export interface ChatArchive { order: OrderCardLite; messages: ChatMessage[]; co
 export interface Paged<T> { total: number; items: T[] }
 export interface InteractionsSummary { open: number; in_progress: number; complaints: number; chats: number }
 
-export type StaffRole = 'kitchen' | 'courier' | 'manager'
+export type StaffRole = 'kitchen' | 'courier' | 'waiter' | 'manager'
 export type StaffStatus = 'active' | 'pending' | 'blocked'
-export interface StaffMember { id: number; name: string; email: string; phone: string | null; role: StaffRole; status: StaffStatus; delivered: number; active: number }
+export interface StaffMember { id: number; name: string; username: string | null; email: string | null; phone: string | null; role: StaffRole; status: StaffStatus; delivered: number; active: number }
 export interface StaffList { pending: number; items: StaffMember[] }
 export interface CourierCard {
   id: number; status: OrderStatus; created_at: string; ready_at: string | null; served_at: string | null; total: number; paid: boolean; delivery_fee: number

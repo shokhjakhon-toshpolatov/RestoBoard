@@ -20,7 +20,7 @@ backend/
   tests/                 pytest: DSA units vs sorted()/startswith(), FIFO, edge cases; API integration incl. concurrent last-portion test
   requirements.txt
 frontend/
-  index.html             landing / role chooser
+  index.html             landing page and staff sign-in
   order/                 customer: /order/?table=7 (QR target)
   kitchen/               kitchen board
   manage/                manager: dashboard, menu+recipes, ingredients, batches, waste, reports, tables/QR codes

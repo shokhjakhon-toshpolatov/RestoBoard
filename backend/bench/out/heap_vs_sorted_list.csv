@@ -1,0 +1,7 @@
+batches,heap_ms,sorted_list_ms,winner
+4,0.642,0.129,sorted list 5.0x
+11,0.974,0.171,sorted list 5.7x
+50,1.173,0.211,sorted list 5.6x
+1000,2.873,1.291,sorted list 2.2x
+10000,7.072,11.144,heap 1.6x
+100000,31.199,74.579,heap 2.4x

@@ -16,7 +16,8 @@ from .errors import ApiError
 
 COOKIE = "cafe_token"
 SECRET = config.JWT_SECRET
-TTL = 60 * 60 * 12
+TTL = 60 * 60 * 12                  # a normal sign-in: 12 hours, and the cookie dies with the browser
+REMEMBER_TTL = 60 * 60 * 24 * 7     # "keep me signed in": 7 days on this device
 
 MIN_PASSWORD = 8
 _COMMON = {"password", "password1", "password123", "12345678", "123456789", "1234567890", "qwerty123", "qwertyuiop", "11111111",
@@ -60,9 +61,9 @@ def verify_password(pw: str, hashed: str | None) -> bool:
     return ok and hashed is not None
 
 
-def make_token(user: dict) -> str:
+def make_token(user: dict, ttl: int = TTL) -> str:
     return jwt.encode({"sub": str(user["user_id"]), "ver": int(user.get("token_version") or 0), "jti": secrets.token_urlsafe(16),
-                       "exp": int(time.time()) + TTL}, SECRET, algorithm="HS256")
+                       "exp": int(time.time()) + ttl}, SECRET, algorithm="HS256")
 
 
 def decode(token: str | None) -> dict | None:
@@ -74,8 +75,12 @@ def decode(token: str | None) -> dict | None:
         return None
 
 
-def set_cookie(resp: Response, user: dict) -> None:
-    resp.set_cookie(COOKIE, make_token(user), httponly=True, samesite="lax", secure=config.COOKIE_SECURE, max_age=TTL, path="/")
+def set_cookie(resp: Response, user: dict, remember: bool | None = None) -> None:
+    """remember=None: a 12-hour cookie (customers, sign-up). False: a browser-session cookie, gone when the browser closes,
+    with a 12-hour token behind it. True: "keep me signed in", 7 days."""
+    ttl = REMEMBER_TTL if remember else TTL
+    resp.set_cookie(COOKIE, make_token(user, ttl), httponly=True, samesite="lax", secure=config.COOKIE_SECURE,
+                    max_age=None if remember is False else ttl, path="/")
 
 
 def clear_cookie(resp: Response) -> None:
@@ -91,7 +96,7 @@ def user_for_token(token: str | None) -> dict | None:
     except (TypeError, ValueError):
         return None
     with db.tx() as conn:
-        row = conn.execute("SELECT user_id, name, email, role, locale, phone, status, token_version, "
+        row = conn.execute("SELECT user_id, name, email, username, role, locale, phone, status, token_version, "
                            "EXISTS (SELECT 1 FROM revoked_tokens WHERE jti = %s) AS revoked FROM users WHERE user_id = %s",
                            (data["jti"], uid)).fetchone()
     if row is None or row["status"] != "active" or row["revoked"] or row["token_version"] != data.get("ver", -1):
@@ -131,3 +136,5 @@ def require_roles(*roles: str):
 require_manager = require_roles("manager")
 require_staff = require_roles("kitchen", "manager")
 require_courier = require_roles("courier")
+require_waiter = require_roles("waiter")
+require_floor = require_roles("kitchen", "waiter", "manager")       # table tabs and calls: kitchen, floor staff, manager

@@ -50,8 +50,9 @@
   },
   "top": {
     "title": "Eng ko'p sotilgan taomlar",
-    "none": "Bugun va kecha hali sotuvlar bo'lmagan",
-    "sold": "{{price}} · {{qty}} ta sotilgan"
+    "none": "So'nggi 7 kunda sotuv bo'lmadi",
+    "sold": "{{price}} · {{qty}} ta sotilgan",
+    "period": "So'nggi {{days}} kun"
   },
   "recent": {
     "title": "So'nggi buyurtmalar",

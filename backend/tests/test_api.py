@@ -418,3 +418,25 @@ def test_unknown_api_path_is_json_404_and_spa_fallback(anon):
     r = anon.get("/api/does-not-exist")
     assert r.status_code == 404 and r.json()["detail"]
     assert anon.get("/manage/orders").status_code in (200, 404)        # 200 once frontend/dist is built
+
+
+def test_menu_ranks_best_sellers_by_sales_without_revealing_counts(anon):
+    from .conftest import add_dish, place
+    plov, salad, tea = add_dish("Plov"), add_dish("Salad"), add_dish("Tea")
+    place(anon, plov, qty=3, table_no=1)
+    place(anon, salad, qty=1, table_no=2)
+    items = {i["name"]: i for i in anon.get("/api/menu").json()["items"]}
+    assert items["Plov"]["popular_rank"] == 1 and items["Salad"]["popular_rank"] == 2 and items["Tea"]["popular_rank"] is None
+    assert not any(k in items["Plov"] for k in ("sold", "qty", "sales"))
+
+
+def test_top_dishes_cover_the_last_days_not_just_today(anon, manager):
+    from .conftest import add_dish
+    plov = add_dish("Plov")
+    o = place(anon, plov, qty=2)
+    with db.tx() as c:   # served and paid three days ago
+        c.execute("UPDATE orders SET status='served', paid=true, payment_method='cash', paid_at=now() - interval '3 days', served_at=now() - interval '3 days' WHERE order_id=%s", (o["order_id"],))
+    r = manager.get("/api/reports/top_dishes", params={"days": 7}).json()
+    assert [(i["name"], i["qty"]) for i in r["items"]] == [("Plov", 2)]
+    assert manager.get("/api/reports/top_dishes", params={"days": 1}).json()["items"] == []
+    assert anon.get("/api/reports/top_dishes").status_code == 401

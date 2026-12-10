@@ -1,9 +1,10 @@
 #!/usr/bin/env python
-"""Sample staff for the cafe: chefs, couriers (active, pending, blocked), a second manager. Idempotent; safe to run on a live database.
+"""Sample staff for the cafe: chefs, waiters, couriers (active, pending, blocked), a second manager. Idempotent; safe to run on a live database.
 
     python sql/seed_staff.py              # uses DATABASE_URL (default postgresql://localhost/cafe)
 
-Every sample account signs in with the password  staff123  (e-mail = first.last@restoboard.uz). Names and numbers are made up.
+Every demo account signs in with a simple username (owner, manager, cook1, waiter1, courier1, ...) and the one shared
+password  Demo1234! Names and numbers are made up.
 Also called by seed.py. `assign_couriers` gives past delivery orders a courier so the data looks lived-in.
 """
 from __future__ import annotations
@@ -32,7 +33,7 @@ def demo_password(default: str) -> str:
         raise SystemExit("Refusing to seed demo passwords in production: set SEED_PASSWORD to a strong password first.")
     return default
 
-PASSWORD = "staff123"
+PASSWORD = "Demo1234!"           # the one demo password for every seeded account (SEED_PASSWORD replaces it)
 # (name, role, status)
 STAFF = [
     ("Nilufar Saidova", "manager", "active"),
@@ -41,24 +42,33 @@ STAFF = [
     ("Akmal Ismoilov", "courier", "active"), ("Rustam Qodirov", "courier", "active"),
     ("Shahzod Ergashev", "courier", "pending"), ("Kamola Ortiqova", "courier", "pending"),     # applied, waiting for the manager
     ("Timur Hasanov", "courier", "blocked"),
+    ("Madina Rashidova", "waiter", "active"), ("Sherzod Umarov", "waiter", "active"),
+    ("Laylo Nematova", "waiter", "pending"),                                                  # applied, waiting for the manager
 ]
-EXISTING_PHONES = {"manager@cafe.local": "+998 71 200 10 01", "kitchen@cafe.local": "+998 71 200 10 02"}
+EXISTING_PHONES = {"owner": "+998 71 200 10 01", "cook1": "+998 71 200 10 02"}
+USERNAME_BASE = {"manager": "manager", "kitchen": "cook", "waiter": "waiter", "courier": "courier"}
 
 
-def email_for(name: str) -> str:
-    return name.lower().replace(" ", ".") + "@restoboard.uz"
+def usernames() -> list[str]:
+    """manager, cook2, cook3, waiter1, courier1, ... in STAFF order (cook1 and owner come from seed.py)."""
+    n = {"kitchen": 1, "waiter": 0, "courier": 0, "manager": 0}
+    out = []
+    for _name, role, _status in STAFF:
+        n[role] += 1
+        out.append("manager" if role == "manager" and n[role] == 1 else f"{USERNAME_BASE[role]}{n[role]}")
+    return out
 
 
 def add_staff(conn) -> int:
     rng = random.Random(2024)                              # same numbers on every run
     pw = auth.hash_password(demo_password(PASSWORD))
     added = 0
-    for name, role, status in STAFF:
+    for (name, role, status), username in zip(STAFF, usernames()):
         phone = f"+998 {rng.choice([90, 91, 93, 94, 95, 97, 99, 33, 88])} {rng.randint(100, 999)} {rng.randint(10, 99)} {rng.randint(10, 99)}"
-        added += conn.execute("INSERT INTO users (name, email, password_hash, role, phone, status) VALUES (%s,%s,%s,%s,%s,%s) "
-                              "ON CONFLICT (email) DO NOTHING", (name, email_for(name), pw, role, phone, status)).rowcount
-    for email, phone in EXISTING_PHONES.items():
-        conn.execute("UPDATE users SET phone = %s WHERE email = %s AND phone IS NULL", (phone, email))
+        added += conn.execute("INSERT INTO users (name, username, password_hash, role, phone, status) VALUES (%s,%s,%s,%s,%s,%s) "
+                              "ON CONFLICT DO NOTHING", (name, username, pw, role, phone, status)).rowcount
+    for username, phone in EXISTING_PHONES.items():
+        conn.execute("UPDATE users SET phone = %s WHERE username = %s AND phone IS NULL", (phone, username))
     return added
 
 

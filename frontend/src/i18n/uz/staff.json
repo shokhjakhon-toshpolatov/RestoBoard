@@ -9,7 +9,7 @@
   "phoneNeeded": "Kuryerning telefon raqami bo'lishi shart: mehmonlar va restoran shu raqamga qo'ng'iroq qiladi.",
   "phoneBad": "To'g'ri telefon raqamini kiriting.",
   "password": "Parol",
-  "passwordHint": "Kamida 6 belgi. Uni xodimga shaxsan bering.",
+  "passwordHint": "Kamida 8 ta belgi. Uni xodimga shaxsan bering.",
   "newPassword": "Yangi parol",
   "newPasswordHint": "Joriy parolni saqlash uchun bo'sh qoldiring.",
   "status": "Holat",
@@ -23,7 +23,7 @@
   "empty": "Xodimlar topilmadi.",
   "saved": "Saqlandi",
   "pendingBanner": "Tasdiqlashingizni kutayotgan hisoblar: {{n}} ta.",
-  "note": "Oshpazlar oshxona doskasini va faqat o'qish uchun omborni ko'radi. Kuryerlar faqat o'z yetkazmalarini ko'radi. Admin panelning qolgan qismi menejer va egalar uchun.",
+  "note": "Oshpazlar oshxona panelini va omborni faqat ko'rish uchun ko'radi. Ofitsiantlar o'z stollari chaqiruvlarini, olib boriladigan taomlar va hisoblarni ko'radi. Kuryerlar faqat o'z yetkazmalarini ko'radi. Paneldagi qolgan hamma narsa menejer va egalar uchun.",
   "r_kitchen": "Oshpaz",
   "r_courier": "Kuryer",
   "r_manager": "Menejer / ega",
@@ -35,5 +35,9 @@
   "toast_pending": "Hisob kutish holatiga o'tkazildi",
   "access_kitchen": "Oshpaz oshxona doskasini va faqat o'qish uchun omborni ko'radi, boshqa hech narsani emas.",
   "access_courier": "Kuryer faqat o'z yetkazmalarini ko'radi.",
-  "access_manager": "Menejer / ega butun admin panelni ko'radi."
+  "access_manager": "Menejer / ega butun admin panelni ko'radi.",
+  "r_waiter": "Ofitsiant",
+  "access_waiter": "Ofitsiant faqat o'z stollari chaqiruvlarini, olib boriladigan taomlar va hisoblarni ko'radi.",
+  "username": "Login",
+  "usernameHint": "Xodim shu bilan kiradi, masalan waiter4. Kichik lotin harflari va raqamlar."
 }

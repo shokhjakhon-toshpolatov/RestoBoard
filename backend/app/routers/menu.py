@@ -57,7 +57,23 @@ def menu(q: str | None = None):
         items = [i for i in items if i["id"] in ids or (translated and _lang_match(i, q.strip()))]
     order = {c["id"]: n for n, c in enumerate(cats)}
     items.sort(key=lambda i: (order.get(i["category_id"], 999), i["name"]))
+    with db.tx() as conn:
+        rank = _popular_ranks(conn)
+    for i in items:
+        i["popular_rank"] = rank.get(i["id"])
     return {"categories": cats, "items": items}
+
+
+POPULAR_DAYS = 30
+POPULAR_TOP = 12
+
+
+def _popular_ranks(conn) -> dict[int, int]:
+    """menu_id -> 1..POPULAR_TOP by portions sold in the last POPULAR_DAYS days. Only the rank leaves the server, never the counts."""
+    rows = conn.execute("SELECT oi.menu_id FROM order_items oi JOIN orders o USING (order_id) "
+                        "WHERE o.status <> 'cancelled' AND o.created_at > now() - make_interval(days => %s) "
+                        "GROUP BY oi.menu_id ORDER BY sum(oi.qty) DESC, oi.menu_id LIMIT %s", (POPULAR_DAYS, POPULAR_TOP)).fetchall()
+    return {r["menu_id"]: n for n, r in enumerate(rows, 1)}
 
 
 @router.get("/tables/{qr_token}", )

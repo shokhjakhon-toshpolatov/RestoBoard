@@ -45,13 +45,18 @@ CAFE = dict(
 HOURS = {d: {"open": "08:00", "close": "22:00", "closed": False} for d in ("mon", "tue", "wed", "thu", "sun")}
 HOURS.update({"fri": {"open": "08:00", "close": "23:00", "closed": False}, "sat": {"open": "09:00", "close": "23:00", "closed": False}})
 
-CATEGORIES = ["Breakfast", "Mains", "Soups", "Salads", "Desserts", "Coffee", "Tea", "Drinks"]
-STATIONS = {"Breakfast": "hot", "Mains": "hot", "Soups": "hot", "Salads": "cold", "Desserts": "cold",
+CATEGORIES = ["Uzbek Cuisine", "Breakfast", "Mains", "Soups", "Salads", "Desserts", "Coffee", "Tea", "Drinks"]
+STATIONS = {"Uzbek Cuisine": "hot", "Breakfast": "hot", "Mains": "hot", "Soups": "hot", "Salads": "cold", "Desserts": "cold",
             "Coffee": "bar", "Tea": "bar", "Drinks": "bar"}
-PREP_BY_CAT = {"Breakfast": 12, "Mains": 20, "Soups": 12, "Salads": 8, "Desserts": 5, "Coffee": 4, "Tea": 4, "Drinks": 2}
-PREP_OVERRIDE = {"Samarkand Plov": 25, "Margherita Pizza": 18, "Beef Lagman": 22, "Lamb Shurpa": 25, "Mushroom Risotto": 25,
+PREP_BY_CAT = {"Uzbek Cuisine": 20, "Breakfast": 12, "Mains": 20, "Soups": 12, "Salads": 8, "Desserts": 5, "Coffee": 4, "Tea": 4, "Drinks": 2}
+PREP_OVERRIDE = {"Samarkand Plov": 25, "Tandir Go'sht": 15, "Dimlama": 15, "Tandir Non": 2, "Lamb Samsa": 5, "Lamb Shashlik": 20, "Lula Kebab": 18, "Beef Steak": 22, "Margherita Pizza": 18, "Beef Lagman": 22, "Lamb Shurpa": 25, "Mushroom Risotto": 25,
                  "Still Water 0.5 L": 1, "Coca-Cola 0.33 L": 1, "Espresso": 3, "Tiramisu": 3, "New York Cheesecake": 3}
 SPICY = {"Shakshuka", "Beef Lagman", "Achichuk"}
+CAT_ICON = {"Uzbek Cuisine": "plov"}      # menu chip icon; others follow from the name
+# the order history leans on these (relative weight; every other dish gets 0.1-1): an Uzbek cafe sells plov and shashlik first
+BEST_SELLERS = {"Samarkand Plov": 12, "Lamb Shashlik": 10, "Beef Lagman": 8, "Lamb Samsa": 7, "Lula Kebab": 6,
+                "Beef Manti": 9, "Qozon Kabob": 5, "Beef Steak": 5, "Achichuk": 5, "Green Tea Pot": 5, "Dimlama": 4, "Tandir Go'sht": 4,
+                "Mastava": 4, "Lamb Shurpa": 4, "Chuchvara": 3.5, "Naryn": 3, "Black Tea with Lemon": 3.5, "Chicken Kebab Plate": 3}
 
 SUPPLIERS = [
     ("Chorsu Fresh Produce", "+998 90 123 45 01", "orders@chorsu-fresh.example", "Vegetables and fruit. Delivers before 7:00."),
@@ -102,8 +107,8 @@ INGREDIENTS = [
     ("Butter", "g", 800, 60, 6000), ("Cottage cheese", "g", 1000, 7, 6000), ("Sour cream", "g", 800, 10, 5000),
     ("Mozzarella", "g", 1000, 14, 6000), ("Parmesan", "g", 300, 90, 2000), ("Feta", "g", 500, 14, 3000),
     ("Cheddar", "g", 600, 30, 3000), ("Cream cheese", "g", 600, 21, 3000), ("Mascarpone", "g", 500, 14, 2500),
-    ("Ladyfingers", "g", 400, 90, 2000), ("Chicken breast", "g", 4000, 4, 30000), ("Beef mince", "g", 3000, 3, 20000),
-    ("Beef cubes", "g", 3000, 4, 20000), ("Lamb", "g", 2500, 4, 12000), ("Mushrooms", "g", 1000, 5, 6000),
+    ("Ladyfingers", "g", 400, 90, 2000), ("Chicken breast", "g", 4000, 4, 30000), ("Beef mince", "g", 3000, 3, 30000),
+    ("Beef cubes", "g", 3000, 4, 30000), ("Lamb", "g", 6000, 4, 40000), ("Mushrooms", "g", 1000, 5, 6000),
     ("Lettuce", "g", 800, 4, 4000), ("Tomatoes", "g", 3000, 6, 20000), ("Cucumbers", "g", 2000, 7, 12000),
     ("Bell peppers", "g", 1000, 8, 5000), ("Onions", "g", 3000, 30, 25000), ("Red onions", "g", 500, 30, 3000),
     ("Carrots", "g", 3000, 30, 20000), ("Potatoes", "g", 4000, 60, 30000), ("Garlic", "g", 200, 60, 1500),
@@ -120,8 +125,6 @@ DISHES = [
      [("Eggs", 3), ("Butter", 15), ("Sourdough bread", 2), ("Milk", 30), ("Salt", 1)]),
     ("Avocado Toast", "Breakfast", 52000, "Smashed avocado, a poached egg, lemon and olive oil on sourdough.",
      [("Avocado", 1), ("Sourdough bread", 2), ("Eggs", 1), ("Lemons", 0.25), ("Olive oil", 10)]),
-    ("Oatmeal with Honey and Walnuts", "Breakfast", 32000, "Oats simmered in milk, topped with honey and toasted walnuts.",
-     [("Rolled oats", 70), ("Milk", 200), ("Honey", 20), ("Walnuts", 20)]),
     ("Syrniki", "Breakfast", 42000, "Fried cottage cheese pancakes with sour cream and honey.",
      [("Cottage cheese", 200), ("Eggs", 1), ("Flour", 40), ("Sugar", 20), ("Sour cream", 40), ("Sunflower oil", 20)]),
     ("Shakshuka", "Breakfast", 46000, "Two eggs baked in spiced tomato and pepper sauce with feta.",
@@ -136,11 +139,44 @@ DISHES = [
       ("Sunflower oil", 60)]),
     ("Chicken Alfredo Pasta", "Mains", 68000, "Penne in parmesan cream sauce with grilled chicken.",
      [("Pasta", 120), ("Chicken breast", 120), ("Cream", 120), ("Parmesan", 25), ("Butter", 15), ("Garlic", 4)]),
-    ("Beef Lagman", "Mains", 59000, "Hand-pulled noodles with beef, peppers and vegetables in a rich tomato broth.",
+    ("Beef Lagman", "Uzbek Cuisine", 59000, "Hand-pulled noodles with beef, peppers and vegetables in a rich tomato broth.",
      [("Lagman noodles", 180), ("Beef cubes", 120), ("Carrots", 50), ("Bell peppers", 50), ("Onions", 50),
       ("Tomato paste", 20), ("Garlic", 5), ("Sunflower oil", 20)]),
-    ("Samarkand Plov", "Mains", 55000, "Slow-cooked rice with beef, yellow carrots and garlic.",
+    ("Samarkand Plov", "Uzbek Cuisine", 55000, "Slow-cooked rice with beef, yellow carrots and garlic.",
      [("Rice", 220), ("Beef cubes", 120), ("Carrots", 150), ("Onions", 60), ("Sunflower oil", 50), ("Garlic", 8)]),
+    ("Lamb Shashlik", "Uzbek Cuisine", 78000, "Charcoal-grilled lamb skewers with raw onion and fresh herbs.",
+     [("Lamb", 250), ("Onions", 60), ("Dill", 5), ("Black pepper", 2), ("Salt", 3), ("Sunflower oil", 10)]),
+    ("Lula Kebab", "Uzbek Cuisine", 62000, "Minced beef and onion kebab off the grill, with tomato and herbs.",
+     [("Beef mince", 220), ("Onions", 60), ("Tomatoes", 60), ("Dill", 5), ("Black pepper", 2), ("Salt", 3)]),
+    ("Tandir Non", "Uzbek Cuisine", 8000, "Round Uzbek flatbread, fresh from the tandoor.",
+     [("Flour", 250), ("Milk", 80), ("Butter", 10), ("Salt", 3)]),
+    ("Lamb Samsa", "Uzbek Cuisine", 18000, "Flaky tandoor-baked pastry filled with lamb and onion.",
+     [("Flour", 90), ("Lamb", 80), ("Onions", 50), ("Butter", 15), ("Black pepper", 1), ("Salt", 1)]),
+    ("Beef Manti", "Uzbek Cuisine", 52000, "Large steamed dumplings with beef and onion, served with sour cream.",
+     [("Flour", 130), ("Beef mince", 160), ("Onions", 80), ("Butter", 10), ("Sour cream", 30), ("Black pepper", 1), ("Salt", 2)]),
+    ("Dimlama", "Uzbek Cuisine", 68000, "Lamb slow-steamed in its own juices with potato, carrot, cabbage, peppers and tomato.",
+     [("Lamb", 180), ("Potatoes", 150), ("Carrots", 80), ("Cabbage", 100), ("Bell peppers", 50), ("Tomatoes", 80), ("Onions", 60),
+      ("Garlic", 5), ("Salt", 3)]),
+    ("Qozon Kabob", "Uzbek Cuisine", 74000, "Lamb and potatoes fried in the kazan with onion and herbs.",
+     [("Lamb", 200), ("Potatoes", 220), ("Onions", 60), ("Sunflower oil", 40), ("Dill", 5), ("Black pepper", 2), ("Salt", 3)]),
+    ("Tandir Go'sht", "Uzbek Cuisine", 89000, "Lamb slow-roasted in the tandoor until it falls off the bone, with onion.",
+     [("Lamb", 300), ("Onions", 50), ("Black pepper", 2), ("Salt", 4)]),
+    ("Naryn", "Uzbek Cuisine", 58000, "Hand-cut thin noodles with sliced boiled beef and onion, with a cup of broth.",
+     [("Flour", 120), ("Eggs", 1), ("Beef cubes", 150), ("Onions", 40), ("Black pepper", 1), ("Salt", 2)]),
+    ("Chuchvara", "Soups", 45000, "Small beef dumplings in clear broth with dill and sour cream.",
+     [("Flour", 100), ("Eggs", 1), ("Beef mince", 120), ("Onions", 40), ("Dill", 5), ("Sour cream", 30), ("Salt", 2)]),
+    ("Mastava", "Soups", 38000, "Rice soup with beef, carrot and tomato, finished with sour cream and herbs.",
+     [("Rice", 50), ("Beef cubes", 80), ("Carrots", 40), ("Potatoes", 60), ("Tomatoes", 50), ("Onions", 30), ("Sour cream", 20), ("Dill", 3)]),
+    ("Chak-chak", "Desserts", 30000, "Fried dough pieces glazed in honey, with walnuts.",
+     [("Flour", 80), ("Eggs", 1), ("Honey", 50), ("Walnuts", 15), ("Sunflower oil", 30), ("Sugar", 10)]),
+    ("Halva", "Desserts", 22000, "Homemade flour halva with butter, sugar and walnuts.",
+     [("Flour", 60), ("Butter", 40), ("Sugar", 40), ("Walnuts", 20), ("Milk", 50)]),
+    ("Ayran", "Drinks", 12000, "Chilled salted yogurt drink with mint.",
+     [("Milk", 200), ("Sour cream", 50), ("Mint", 2), ("Salt", 1)]),
+    ("Kompot", "Drinks", 14000, "Homemade strawberry compote, served chilled.",
+     [("Strawberries", 80), ("Sugar", 25)]),
+    ("Beef Steak", "Mains", 125000, "Grilled beef steak with fries and garlic butter.",
+     [("Beef cubes", 300), ("Potatoes", 200), ("Butter", 20), ("Garlic", 5), ("Black pepper", 2), ("Salt", 3), ("Sunflower oil", 30)]),
     ("Grilled Chicken with Rice", "Mains", 64000, "Marinated chicken breast, steamed rice and roasted peppers.",
      [("Chicken breast", 220), ("Rice", 150), ("Bell peppers", 60), ("Olive oil", 15), ("Lemons", 0.25)]),
     ("Margherita Pizza", "Mains", 72000, "Wood-style crust, tomato sauce and fresh mozzarella.",
@@ -193,7 +229,7 @@ BATCH_OVERRIDES = {
     "Strawberries": [(1000, -1, 4), (1200, 2, 2)],
     "Matcha powder": [(300, -3, 60)],                                     # all expired -> Matcha Latte sold out
     "Chicken breast": [(6000, 2, 3), (24000, 4, 1)],                      # first lot expires in 2 days
-    "Lamb": [(220, 2, 2)],                                                # low stock; Shurpa needs 250 g -> sold out
+    "Lamb": [(8000, 2, 3), (32000, 4, 1)],                                # Uzbek mains run on lamb; first lot expires in 2 days
     "Avocado": [(6, 2, 3)],                                               # low stock (level 10)
     "Feta": [(150, 5, 4)],                                                # low stock
     "Mushrooms": [(1500, 3, 2), (4500, 5, 1)],
@@ -229,55 +265,37 @@ EXTRA_ING = (
     "Smoked paprika,White pepper,Vanilla pods|p,Egg yolks|p,Duck breast,Pork ribs,Pork tenderloin,Beef tenderloin,Minced lamb,Kazy sausage"
 )
 EXTRA_DISHES = {
-    "Breakfast": ["Omelette with Cheese", "Granola with Yogurt", "Croissant with Jam", "Cheese Blintzes", "Eggs Benedict",
-                  "French Toast", "Fruit Bowl", "Ham and Cheese Toastie", "Egg Muffin", "Buckwheat Porridge"],
-    "Mains": ["Chicken Wrap", "Beef Shawarma", "Falafel Bowl", "Quinoa Veggie Bowl", "Club Sandwich", "Spaghetti Carbonara",
-              "Lasagna", "Beef Manti", "Lamb Samsa", "Chicken Kebab Plate", "Fish and Chips", "Salmon with Rice", "Dumplings Pelmeni",
-              "Beef Stroganoff", "Chicken Cutlet with Mash", "Vegetable Stir-fry", "Pesto Penne", "Pork Ribs", "Teriyaki Chicken Bowl"],
-    "Soups": ["Chicken Noodle Soup", "Pumpkin Soup", "Pea Soup", "Mastava", "Tomato Basil Soup", "Solyanka", "Chickpea Soup"],
-    "Salads": ["Olivier Salad", "Caprese Salad", "Waldorf Salad", "Cobb Salad", "Beetroot and Feta Salad", "Tuna Nicoise", "Quinoa Salad",
-               "Coleslaw", "Fruit Salad"],
+    "Breakfast": ["Omelette with Cheese", "Croissant with Jam", "Cheese Blintzes", "Eggs Benedict",
+                  "French Toast", "Buckwheat Porridge"],
+    "Mains": ["Chicken Wrap", "Beef Shawarma", "Spaghetti Carbonara",
+              "Lasagna", "Chicken Kebab Plate", "Fish and Chips", "Salmon with Rice", "Dumplings Pelmeni",
+              "Beef Stroganoff", "Chicken Cutlet with Mash", "Pesto Penne"],
+    "Soups": ["Chicken Noodle Soup", "Pumpkin Soup", "Pea Soup", "Tomato Basil Soup", "Solyanka", "Chickpea Soup"],
+    "Salads": ["Olivier Salad", "Caprese Salad", "Beetroot and Feta Salad", "Tuna Nicoise", "Fruit Salad"],
     "Desserts": ["Panna Cotta", "Eclair", "Napoleon Cake", "Carrot Cake", "Apple Pie", "Cinnamon Roll", "Baklava", "Ice Cream Sundae",
-                 "Lemon Tart", "Chak-chak"],
+                 "Lemon Tart"],
     "Coffee": ["Mocha", "Macchiato", "Cortado", "Affogato", "Hazelnut Latte", "Vanilla Latte", "Double Espresso", "Irish Coffee"],
     "Tea": ["Earl Grey", "Jasmine Tea", "Chamomile Tea", "Hibiscus Tea", "Chai Latte", "Ginger Honey Tea"],
     "Drinks": ["Strawberry Smoothie", "Banana Smoothie", "Iced Tea", "Ginger Lemonade", "Sparkling Water 0.5 L", "Apple Juice",
-               "Pomegranate Juice", "Hot Chocolate", "Milkshake Vanilla", "Ayran"],
+               "Pomegranate Juice", "Hot Chocolate", "Milkshake Vanilla"],
 }
-EXTRA_PRICE = {"Breakfast": (28, 55), "Mains": (45, 95), "Soups": (28, 55), "Salads": (30, 60), "Desserts": (24, 48),
+EXTRA_PRICE = {"Uzbek Cuisine": (40, 90), "Breakfast": (28, 55), "Mains": (45, 95), "Soups": (28, 55), "Salads": (30, 60), "Desserts": (24, 48),
                "Coffee": (16, 36), "Tea": (12, 34), "Drinks": (8, 36)}
-CAT_QTY = {"Breakfast": (30, 250), "Mains": (40, 250), "Soups": (20, 150), "Salads": (15, 120), "Desserts": (10, 100),
+CAT_QTY = {"Uzbek Cuisine": (40, 250), "Breakfast": (30, 250), "Mains": (40, 250), "Soups": (20, 150), "Salads": (15, 120), "Desserts": (10, 100),
            "Coffee": (10, 200), "Tea": (3, 200), "Drinks": (5, 250)}
 
-# photo per dish (files in frontend/public/img/dishes); bulk dishes reuse photos by category
-DISH_IMG = {
-    "Scrambled Eggs on Toast": "scrambled-eggs", "Avocado Toast": "avocado-toast", "Oatmeal with Honey and Walnuts": "oatmeal",
-    "Syrniki": "syrniki", "Shakshuka": "shakshuka", "Fluffy Pancakes": "pancakes", "Classic Beef Burger": "beef-burger",
-    "Crispy Chicken Burger": "chicken-burger", "Chicken Alfredo Pasta": "alfredo", "Beef Lagman": "lagman", "Samarkand Plov": "plov",
-    "Grilled Chicken with Rice": "grilled-chicken", "Margherita Pizza": "margherita", "Mushroom Risotto": "risotto",
-    "Lentil Soup": "lentil-soup", "Borscht": "borscht", "Mushroom Cream Soup": "mushroom-soup", "Lamb Shurpa": "shurpa",
-    "Chicken Caesar": "caesar", "Greek Salad": "greek-salad", "Achichuk": "achichuk", "New York Cheesecake": "cheesecake",
-    "Medovik Honey Cake": "medovik", "Chocolate Brownie": "brownie", "Tiramisu": "tiramisu", "Espresso": "espresso",
-    "Americano": "americano", "Cappuccino": "cappuccino", "Latte": "latte", "Flat White": "cappuccino",
-    "Iced Caramel Latte": "iced-latte", "Green Tea Pot": "green-tea", "Black Tea with Lemon": "black-tea",
-    "Matcha Latte": "latte", "Fresh Orange Juice": "iced-tea", "Mint Lemonade": "lemonade", "Still Water 0.5 L": "green-tea",
-    "Coca-Cola 0.33 L": "iced-tea",
-    "Spaghetti Carbonara": "lagman", "Lasagna": "pasta-penne", "Pesto Penne": "pasta-penne", "Beef Manti": "dumplings",
-    "Dumplings Pelmeni": "dumplings", "Pork Ribs": "ribs", "Fish and Chips": "steak-fries", "Salmon with Rice": "salmon",
-    "French Toast": "french-toast", "Eggs Benedict": "eggs-benedict", "Ice Cream Sundae": "sundae", "Cinnamon Roll": "cookies",
-    "Mocha": "latte", "Hot Chocolate": "latte",
-}
-CAT_IMG = {
-    "Breakfast": ["breakfast-spread", "pancakes", "french-toast", "oatmeal"], "Mains": ["pizza2", "steak-fries", "burger3", "burger4", "sandwich", "mixed-plates", "dumplings"],
-    "Soups": ["borscht", "lentil-soup", "shurpa"], "Salads": ["salad-bowl", "greek-salad", "salad-bar", "caesar"],
-    "Desserts": ["parfait", "cake-slice", "cookies", "cupcakes", "cheesecake"], "Coffee": ["espresso", "cappuccino", "latte", "americano"],
-    "Tea": ["black-tea", "green-tea"], "Drinks": ["lemonade", "iced-tea", "cocktail", "orange-juice"],
-}
+# one photo per dish: frontend/public/img/dishes/<dish-slug>.jpg (credits in CREDITS.md there). A dish without its own
+# photo gets none (the menu shows the category icon), never another dish's photo.
+DISH_PHOTO_DIR = Path(__file__).resolve().parents[2] / "frontend" / "public" / "img" / "dishes"
 
 
-def image_for(name: str, cat: str, n: int) -> str:
-    pool = CAT_IMG[cat]
-    return f"/img/dishes/{DISH_IMG.get(name) or pool[n % len(pool)]}.jpg"
+def dish_slug(name: str) -> str:
+    return re.sub(r"[^a-z0-9]+", "-", name.lower()).strip("-")
+
+
+def image_for(name: str) -> str | None:
+    slug = dish_slug(name)
+    return f"/img/dishes/{slug}.jpg" if (DISH_PHOTO_DIR / f"{slug}.jpg").is_file() else None
 
 
 NOW = datetime.now(TZ)
@@ -354,11 +372,14 @@ def seed(conn, small: bool) -> dict:
                 "menu_items, categories, dining_tables, cafe_settings, users RESTART IDENTITY CASCADE")
 
     # users -------------------------------------------------------------------------------------
-    users = [("Cafe Manager", "manager@cafe.local", "manager123", "manager"),
-             ("Kitchen Staff", "kitchen@cafe.local", "kitchen123", "kitchen"),
-             ("Demo Customer", "customer@cafe.local", "customer123", "customer")]
-    for n, e, p, r in users:
-        cur.execute("INSERT INTO users (name, email, password_hash, role) VALUES (%s,%s,%s,%s)", (n, e, auth.hash_password(seed_staff.demo_password(p)), r))
+    # demo sign-ins: username + the one shared demo password (seed_staff.PASSWORD); the customer also has an e-mail for the shop
+    users = [("Cafe Owner", "owner", None, "manager"),
+             ("Kitchen Staff", "cook1", None, "kitchen"),
+             ("Demo Customer", "customer", "customer@cafe.local", "customer")]
+    demo_hash = auth.hash_password(seed_staff.demo_password(seed_staff.PASSWORD))
+    for n, un, e, r in users:
+        cur.execute("INSERT INTO users (name, username, email, password_hash, role) VALUES (%s,%s,%s,%s,%s)",
+                    (n, un, e, demo_hash, r))
     customer_id = conn.execute("SELECT user_id FROM users WHERE role='customer'").fetchone()["user_id"]
     seed_staff.add_staff(conn)                       # chefs, couriers (active / pending / blocked), a second manager
 
@@ -372,8 +393,8 @@ def seed(conn, small: bool) -> dict:
                     (n, f"Table {n}", secrets.token_urlsafe(18)))      # unguessable, unlike the seeded random numbers
     cat_id = {}
     for i, c in enumerate(CATEGORIES):
-        cat_id[c] = cur.execute("INSERT INTO categories (name, sort_order, station) VALUES (%s,%s,%s) RETURNING category_id",
-                                (c, i, STATIONS[c])).fetchone()["category_id"]
+        cat_id[c] = cur.execute("INSERT INTO categories (name, sort_order, station, icon) VALUES (%s,%s,%s,%s) RETURNING category_id",
+                                (c, i, STATIONS[c], CAT_ICON.get(c))).fetchone()["category_id"]
     sup_id = {}
     for n, ph, em, notes in SUPPLIERS:
         sup_id[n] = cur.execute("INSERT INTO suppliers (name, phone, email, notes) VALUES (%s,%s,%s,%s) RETURNING supplier_id",
@@ -392,7 +413,7 @@ def seed(conn, small: bool) -> dict:
     dish_ids: list[int] = []
     for name, cat, price, desc, recipe in DISHES:
         mid = cur.execute("INSERT INTO menu_items (name, description, price, category_id, image_url) VALUES (%s,%s,%s,%s,%s) RETURNING menu_id",
-                          (name, desc, price, cat_id[cat], image_for(name, cat, len(dish_ids)))).fetchone()["menu_id"]
+                          (name, desc, price, cat_id[cat], image_for(name))).fetchone()["menu_id"]
         dish_ids.append(mid)
         for iname, q in recipe:
             cur.execute("INSERT INTO recipe_ingredients (menu_id, ingredient_id, qty) VALUES (%s,%s,%s)", (mid, ing[iname]["id"], q))
@@ -451,7 +472,7 @@ def seed(conn, small: bool) -> dict:
                     break
                 price = rng.randint(lo, hi) * 1000
                 mid = cur.execute("INSERT INTO menu_items (name, description, price, category_id, image_url) VALUES (%s,%s,%s,%s,%s) RETURNING menu_id",
-                                  (dn, f"{dn}, prepared to order.", price, cat_id[cat], image_for(dn, cat, len(dish_ids)))).fetchone()["menu_id"]
+                                  (dn, f"{dn}, prepared to order.", price, cat_id[cat], image_for(dn))).fetchone()["menu_id"]
                 dish_ids.append(mid)
                 live_menu.append((mid, price))
                 chosen = rng.sample(pool_by_unit["g"], rng.randint(2, 4))
@@ -523,6 +544,8 @@ def gen_history(conn, rng: random.Random, menu: list[tuple[int, int]], customer_
     ids = [m for m, _ in menu]
     weights = [1.0 / (1 + i % 17) ** 0.8 for i in range(len(ids))]
     rng.shuffle(weights)
+    names = {r["menu_id"]: r["name"] for r in conn.execute("SELECT menu_id, name FROM menu_items").fetchall()}
+    weights = [BEST_SELLERS.get(names.get(m, ""), w) for m, w in zip(ids, weights)]
     table_nos = list(range(1, 13))
     day_list = [TODAY - timedelta(days=d) for d in range(days, 0, -1)]
     if total is None:      # demo: 18-35 orders/day, busier on weekends

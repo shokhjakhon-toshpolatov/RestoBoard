@@ -72,7 +72,12 @@
     "deleted": "Категория удалена",
     "icon": "Иконка в меню для гостей",
     "iconHint": "«Авто» подбирает иконку по названию категории.",
-    "iconAuto": "Авто"
+    "iconAuto": "Авто",
+    "edit": "Изменить категорию",
+    "dishCount_one": "{{count}} блюдо",
+    "dishCount_few": "{{count}} блюда",
+    "dishCount_many": "{{count}} блюд",
+    "dishCount_other": "{{count}} блюда"
   },
   "photo": {
     "upload": "Загрузить фото",

@@ -72,7 +72,10 @@
     "deleted": "Kategoriya o'chirildi",
     "icon": "Mijozlar menyusidagi belgi",
     "iconHint": "«Avto» belgini toifa nomiga qarab tanlaydi.",
-    "iconAuto": "Avto"
+    "iconAuto": "Avto",
+    "edit": "Toifani tahrirlash",
+    "dishCount_one": "{{count}} ta taom",
+    "dishCount_other": "{{count}} ta taom"
   },
   "photo": {
     "upload": "Rasm yuklash",

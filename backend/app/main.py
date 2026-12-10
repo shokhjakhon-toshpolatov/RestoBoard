@@ -17,8 +17,10 @@ from . import config, db, state  # config first: loads backend/.env and checks J
 from .errors import default_code
 from .i18n import LangMiddleware
 from .security_headers import SecurityHeaders
+from .csrf import OriginCheck
 from .routers import auth as auth_router
 from .routers import ai as ai_router
+from .routers import waiter
 from .routers import chat, courier, finance, interactions, kitchen, menu, orders, promos, purchasing, reports, staff, stock, tables, uploads
 
 FRONTEND_DIST = Path(__file__).resolve().parents[2] / "frontend" / "dist"
@@ -47,10 +49,11 @@ _origins = [o.strip() for o in os.environ.get("CORS_ORIGINS", "").split(",") if 
     ([] if config.PRODUCTION else ["http://localhost:5173", "http://127.0.0.1:5173"])
 app.add_middleware(CORSMiddleware, allow_origins=_origins, allow_credentials=True,
                    allow_methods=["GET", "POST", "PUT", "PATCH", "DELETE"], allow_headers=["Content-Type", "Accept-Language", "X-Order-Token"])
+app.add_middleware(OriginCheck, allowed=_origins)        # CSRF: state-changing /api calls only from this site or CORS_ORIGINS
 app.add_middleware(SecurityHeaders)
 
 for r in (auth_router.router, menu.router, orders.router, kitchen.router, stock.router, reports.router, ai_router.router,
-          tables.router, purchasing.router, uploads.router, promos.router, finance.router, chat.router, interactions.router, courier.router, staff.router):
+          tables.router, purchasing.router, uploads.router, promos.router, finance.router, chat.router, interactions.router, courier.router, waiter.router, staff.router):
     app.include_router(r, prefix="/api")
 
 

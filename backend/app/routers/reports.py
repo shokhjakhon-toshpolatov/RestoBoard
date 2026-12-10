@@ -87,6 +87,20 @@ def summary(date: date_t | None = Query(default=None), until_now: bool = Query(d
     return {"date": day, **tot, **prof, "top_dishes": top, "by_channel": chan}
 
 
+@router.get("/reports/top_dishes")
+def top_dishes(days: int = Query(default=7, ge=1, le=90), limit: int = Query(default=5, ge=1, le=20)):
+    """Best sellers over the last `days` days including today (served and paid orders, Tashkent dates)."""
+    start = today() - timedelta(days=days - 1)
+    with db.tx() as conn:
+        rows = conn.execute(
+            "SELECT m.menu_id AS id, m.name, m.price, m.image_url, SUM(oi.qty)::int AS qty, SUM(oi.qty * oi.unit_price) AS revenue "
+            "FROM orders o JOIN order_items oi USING (order_id) JOIN menu_items m USING (menu_id) "
+            "WHERE o.status='served' AND o.paid AND (o.served_at AT TIME ZONE 'Asia/Tashkent')::date >= %s "
+            "GROUP BY m.menu_id ORDER BY qty DESC, revenue DESC, m.name LIMIT %s", (start, limit)).fetchall()
+        localize(conn, rows, "menu_item")
+    return {"days": days, "items": rows}
+
+
 @router.get("/reports/daily_sales")
 def daily_sales(from_: date | None = Query(default=None, alias="from"), to: date | None = None):
     """One row per day in [from, to] (default: last 30 days), zero-filled."""

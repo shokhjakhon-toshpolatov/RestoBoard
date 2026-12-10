@@ -1,0 +1,78 @@
+{
+  "title": "Ofitsiant",
+  "signOut": "Chiqish",
+  "table": "{{n}}-stol",
+  "myTables_one": "{{count}} ta stol sizniki",
+  "myTables_other": "{{count}} ta stol sizniki",
+  "tabs": {
+    "calls": "Chaqiruvlar",
+    "serve": "Olib borish",
+    "tables": "Stollar"
+  },
+  "kind": {
+    "waiter": "Ofitsiantni chaqirmoqda",
+    "bill": "Hisobni so'ramoqda"
+  },
+  "alert": {
+    "waiter": "Mehmon ofitsiantni chaqirmoqda",
+    "bill": "Mehmon hisobni so'ramoqda",
+    "ready": "Taom tayyor, olib boring"
+  },
+  "openTable": "Bu stolni hali hech kim olmagan",
+  "onMyWay": "Tushunarli, boryapman",
+  "toPay": "To'lanadi",
+  "takePayment": "To'lovni qabul qilish",
+  "cash": "Naqd",
+  "card": "Karta",
+  "ready": "Tayyor",
+  "note": "Izoh",
+  "served": "Berildi",
+  "tab": "{{amount}} · {{n}} ta buyurtma",
+  "free": "Bo'sh",
+  "takenBy": "{{name}} stoli",
+  "take": "Stolni olish",
+  "release": "Qaytarish",
+  "calls": {
+    "empty": "Hozircha chaqiruv yo'q",
+    "hint": "Mehmon stol QR sahifasida «Ofitsiantni chaqirish» yoki «Hisob» tugmasini bossa, shu yerda ko'rinadi."
+  },
+  "serve": {
+    "empty": "Olib boradigan narsa yo'q",
+    "hint": "Oshxona sizning stollaringiz uchun tayyor deb belgilagan taomlar shu yerda chiqadi."
+  },
+  "tables": {
+    "hint": "Shu smenada xizmat qiladigan stollaringizni oling. Ularning chaqiruvlari sizga keladi; hech kim olmagan stollar chaqiruvini barcha ofitsiantlar ko'radi."
+  },
+  "toast": {
+    "ack": "Mehmon kelayotganingizni biladi",
+    "served": "Berildi deb belgilandi",
+    "take": "Stol sizniki",
+    "release": "Stol qaytarildi",
+    "pay": "To'landi, hisob yopildi"
+  },
+  "alertsOn": "Ogohlantirishlarni yoqish",
+  "alertsOff": "Ovozni o'chirish",
+  "enableTitle": "Ogohlantirishlarni yoqing",
+  "enableText": "Stol sizni chaqirganda ovoz, tebranish va bildirishnoma. Smena davomida bu sahifani ochiq qoldiring.",
+  "blocked": "Bu brauzerda bildirishnomalar taqiqlangan. Sahifa ochiq turganda ovoz eshitiladi. Brauzer sozlamalarida sayt uchun bildirishnomalarga ruxsat bering.",
+  "register": {
+    "title": "Ofitsiant bo'lib ariza berish",
+    "intro": "Formani to'ldiring, menejer akkauntingizni tasdiqlaydi.",
+    "name": "Ism va familiya",
+    "phone": "Telefon (ixtiyoriy)",
+    "phoneHint": "Menejer siz bilan shu raqam orqali bog'lanadi.",
+    "badPhone": "To'g'ri telefon raqamini kiriting.",
+    "email": "Email",
+    "password": "Parol",
+    "submit": "Ariza yuborish",
+    "busy": "Yuborilmoqda",
+    "haveAccount": "Tasdiqlanganmisiz? Kirish",
+    "doneTitle": "Ariza yuborildi",
+    "doneText": "Menejer uni ko'rib chiqadi. Tasdiqlangach kirishingiz mumkin.",
+    "toLogin": "Kirishga o'tish",
+    "link": "Ofitsiantmisiz? Ariza bering",
+    "username": "Login",
+    "usernameHint": "Shu bilan kirasiz. Kichik lotin harflari va raqamlar, masalan aziz2."
+  },
+  "myTables_zero": "Hali stol olinmagan"
+}

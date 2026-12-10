@@ -47,7 +47,7 @@ def _fmt(q) -> str:
 
 
 def reserve_order(conn, order_id: int) -> None:
-    """Reserve stock for all lines FEFO (heap). All-or-nothing: raises StockError and the caller
+    """Reserve stock for all lines FEFO (earliest expiry first, sorted). All-or-nothing: raises StockError and the caller
     rolls the transaction back."""
     reqs = order_requirements(conn, order_id)
     if not reqs:

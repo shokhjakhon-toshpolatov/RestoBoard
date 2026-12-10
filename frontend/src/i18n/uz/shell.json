@@ -53,26 +53,32 @@
     "lowStock_other": "{{count}} ta masalliq kam qolgan",
     "caughtUp": "Hammasi joyida."
   },
-  "home": {
-    "choose": "Qayerga o'tmoqchisiz?",
-    "online": "Onlayn buyurtma",
-    "onlineD": "Mijozlar uchun olib ketish yoki yetkazib berish",
-    "table": "Demo: 1-stol",
-    "tableD": "Mehmon stoldagi QR-kodni skanerlagandan so'ng nimani ko'radi",
-    "kitchen": "Oshxona paneli",
-    "kitchenD": "Xodimlar uchun kirish talab qilinadi",
-    "manage": "Menejer paneli",
-    "manageD": "Buyurtmalar, menyu, ombor va hisobotlar. Xodimlar uchun kirish talab qilinadi",
-    "staffLogin": "Xodimlar kirishi"
-  },
   "login": {
-    "title": "Xodimlar uchun kirish",
-    "welcome": "Xush kelibsiz. Kafeni boshqarish uchun tizimga kiring.",
+    "title": "Kirish",
+    "welcome": "Xush kelibsiz. RestoBoard ish maydoniga kiring.",
     "email": "Email",
     "password": "Parol",
+    "show": "Parolni ko'rsatish",
+    "hide": "Parolni yashirish",
+    "caps": "Caps Lock yoqilgan",
+    "remember": "Tizimda qolish",
+    "rememberHint": "Bu qurilmada 7 kun. Umumiy kompyuterda yoqmang.",
+    "forgot": "Parolni unutdingizmi?",
+    "forgotText": "Menejerdan «Xodimlar» bo'limida sizga yangi parol o'rnatishini so'rang. Eski parol barcha qurilmalarda darhol ishlamay qoladi.",
     "submit": "Kirish",
     "busy": "Kirilmoqda",
-    "back": "Bosh sahifaga qaytish"
+    "lockedIn": "{{time}} dan keyin qayta urining.",
+    "sideTitle": "Butun kafe bitta ekranda",
+    "sideText": "Buyurtmalar, oshxona, ombor va yetkazib berish. Menejerlar, oshpazlar, ofitsiantlar va kuryerlar uchun bitta kirish.",
+    "p1": "Menejer paneli",
+    "p2": "Oshxona paneli",
+    "p3": "Kuryer ilovasi",
+    "guest": "Ovqat buyurtma qilmoqchimisiz?",
+    "guestLink": "Menyuni ochish",
+    "back": "Saytga qaytish",
+    "username": "Login",
+    "usernamePh": "masalan, waiter1",
+    "p4": "Ofitsiant ilovasi"
   },
   "kpi": {
     "na": "yo'q"

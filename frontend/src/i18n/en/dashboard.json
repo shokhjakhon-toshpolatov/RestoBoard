@@ -50,8 +50,9 @@
   },
   "top": {
     "title": "Top selling products",
-    "none": "No sales yet today or yesterday",
-    "sold": "{{price}} · {{qty}} sold"
+    "none": "No sales in the last 7 days",
+    "sold": "{{price}} · {{qty}} sold",
+    "period": "Last {{days}} days"
   },
   "recent": {
     "title": "Recent orders",

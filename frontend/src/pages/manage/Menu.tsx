@@ -2,7 +2,7 @@ import { FOOD_KINDS, FoodIcon } from '../../shop/icons'
 import { foodFor } from '../../shop/kit'
 import { useEffect, useRef, useState } from 'react'
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
-import { ArrowDown, ArrowUp, ImagePlus, Plus, Tags, Trash2, Upload } from 'lucide-react'
+import { ArrowDown, ArrowUp, ChevronDown, ImagePlus, Pencil, Plus, Tags, Trash2, Upload } from 'lucide-react'
 import { Admin } from '../../api'
 import type { AdminMenuItem, Category, RecipeLine, Translations } from '../../api'
 import { Button, DataTable, DishPlaceholder, Drawer, Field, IconButton, Modal, NumberInput, Pill, Select, Skeleton, Switch, useToast } from '../../components/ui'
@@ -108,6 +108,7 @@ function CategoriesDrawer({ onClose }: { onClose: () => void }) {
   const menu = useQuery({ queryKey: ['admin-menu'], queryFn: Admin.menu })
   const [rows, setRows] = useState<CatRow[] | null>(null)
   const [del, setDel] = useState<CatRow | null>(null)
+  const [open, setOpen] = useState<string | null>(null)       // one category expanded at a time
   useEffect(() => { if (cats.data && !rows) setRows(cats.data.map((c: Category) => ({ key: `c${c.id}`, id: c.id, en: c.name_en ?? c.name, tr: c.translations ?? {}, station: c.station ?? '', icon: c.icon ?? '' }))) }, [cats.data, rows])
   const dishes = (r: CatRow) => (r.id == null ? 0 : (menu.data ?? []).filter(i => i.category_id === r.id).length)
   const patch = (key: string, p: Partial<CatRow>) => setRows(x => x && x.map(r => r.key === key ? { ...r, ...p } : r))
@@ -137,31 +138,42 @@ function CategoriesDrawer({ onClose }: { onClose: () => void }) {
       {rows?.map((r, i) => {
         const n = dishes(r)
         const stations = r.station && !STATIONS.includes(r.station) ? [...STATIONS, r.station] : STATIONS
+        const isOpen = open === r.key || !r.en.trim()
+        const other = [r.tr.uz?.name, r.tr.ru?.name].filter(Boolean).join(' · ')
         return (
-          <div className="cat-row" key={r.key}>
-            <div className="cat-ctl">
-              <b>{r.en.trim() || t('menu:categories.newName')}</b>
-              <span className="spacer" />
+          <div className={`cat-row${isOpen ? ' open' : ''}`} key={r.key}>
+            <div className="cat-line">
+              <button type="button" className="cat-sum" onClick={() => setOpen(isOpen ? null : r.key)} aria-expanded={isOpen}>
+                <span className="cat-ic"><FoodIcon kind={(r.icon || foodFor(r.en)) as never} /></span>
+                <span className="cat-names"><b>{r.en.trim() || t('menu:categories.newName')}</b>{other && <small>{other}</small>}</span>
+                <span className="cat-meta">
+                  {r.station && <Pill plain>{t(`ops:kitchen.${r.station}`, { defaultValue: r.station })}</Pill>}
+                  <span className="faint">{t('menu:categories.dishCount', { count: n })}</span>
+                </span>
+              </button>
               <IconButton className="sm flat" disabled={i === 0} onClick={() => move(i, -1)} aria-label={t('menu:categories.up')}><ArrowUp /></IconButton>
               <IconButton className="sm flat" disabled={i === rows.length - 1} onClick={() => move(i, 1)} aria-label={t('menu:categories.down')}><ArrowDown /></IconButton>
+              <IconButton className="sm flat" onClick={() => setOpen(isOpen ? null : r.key)} aria-label={t('menu:categories.edit')} title={t('menu:categories.edit')}>{isOpen ? <ChevronDown /> : <Pencil />}</IconButton>
               <IconButton className="sm flat" disabled={n > 0} title={n > 0 ? t('menu:categories.hasDishes') : undefined} onClick={() => (r.id == null ? setRows(x => x && x.filter(y => y.key !== r.key)) : setDel(r))} aria-label={t('menu:categories.remove')}><Trash2 /></IconButton>
             </div>
-            <TranslationFields keys={['name']} en={{ name: r.en }} onEn={(_, v) => patch(r.key, { en: v })} tr={r.tr} onTr={(l, k, v) => patch(r.key, { tr: { ...r.tr, [l]: { ...r.tr[l], [k]: v } } })} />
-            <Field label={t('menu:categories.station')} hint={t('menu:categories.stationHint')}>
-              <Select value={r.station} onChange={v => patch(r.key, { station: v })} options={[{ value: '', label: t('menu:categories.noStation') }, ...stations.map(s => ({ value: s, label: t(`ops:kitchen.${s}`, { defaultValue: s }) }))]} />
-            </Field>
-            <Field label={t('menu:categories.icon')} hint={t('menu:categories.iconHint')}>
-              <div className="icon-pick" role="radiogroup" aria-label={t('menu:categories.icon')}>
-                <button type="button" role="radio" aria-checked={!r.icon} className={!r.icon ? 'on' : ''} onClick={() => patch(r.key, { icon: '' })} title={t('menu:categories.iconAuto')}>
-                  <FoodIcon kind={foodFor(r.en)} /><small>{t('menu:categories.iconAuto')}</small>
-                </button>
-                {FOOD_KINDS.map(k => <button key={k} type="button" role="radio" aria-checked={r.icon === k} aria-label={k} className={r.icon === k ? 'on' : ''} onClick={() => patch(r.key, { icon: k })}><FoodIcon kind={k} /></button>)}
-              </div>
-            </Field>
+            {isOpen && <div className="cat-edit">
+              <TranslationFields keys={['name']} en={{ name: r.en }} onEn={(_, v) => patch(r.key, { en: v })} tr={r.tr} onTr={(l, k, v) => patch(r.key, { tr: { ...r.tr, [l]: { ...r.tr[l], [k]: v } } })} />
+              <Field label={t('menu:categories.station')} hint={t('menu:categories.stationHint')}>
+                <Select value={r.station} onChange={v => patch(r.key, { station: v })} options={[{ value: '', label: t('menu:categories.noStation') }, ...stations.map(s => ({ value: s, label: t(`ops:kitchen.${s}`, { defaultValue: s }) }))]} />
+              </Field>
+              <Field label={t('menu:categories.icon')} hint={t('menu:categories.iconHint')}>
+                <div className="icon-pick" role="radiogroup" aria-label={t('menu:categories.icon')}>
+                  <button type="button" role="radio" aria-checked={!r.icon} className={!r.icon ? 'on' : ''} onClick={() => patch(r.key, { icon: '' })} title={t('menu:categories.iconAuto')}>
+                    <FoodIcon kind={foodFor(r.en)} /><small>{t('menu:categories.iconAuto')}</small>
+                  </button>
+                  {FOOD_KINDS.map(k => <button key={k} type="button" role="radio" aria-checked={r.icon === k} aria-label={k} className={r.icon === k ? 'on' : ''} onClick={() => patch(r.key, { icon: k })}><FoodIcon kind={k} /></button>)}
+                </div>
+              </Field>
+            </div>}
           </div>
         )
       })}
-      <Button onClick={() => setRows(x => [...(x ?? []), { key: `n${Date.now()}`, id: null, en: '', tr: {}, station: '', icon: '' }])}><Plus />{t('menu:categories.add')}</Button>
+      <Button onClick={() => { const key = `n${Date.now()}`; setRows(x => [...(x ?? []), { key, id: null, en: '', tr: {}, station: '', icon: '' }]); setOpen(key) }}><Plus />{t('menu:categories.add')}</Button>
       {del && (
         <Modal title={t('menu:categories.delTitle', { name: del.en })} onClose={() => setDel(null)} footer={<><Button onClick={() => setDel(null)}>{t('common:actions.keep')}</Button><Button variant="danger" disabled={remove.isPending} onClick={() => remove.mutate(del)}>{t('common:actions.delete')}</Button></>}>
           <p>{t('menu:categories.delBody')}</p>

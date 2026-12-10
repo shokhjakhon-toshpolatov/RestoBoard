@@ -1,7 +1,7 @@
 import { createContext, useContext, useEffect } from 'react'
 import type { ReactNode } from 'react'
 import { useQuery, useQueryClient } from '@tanstack/react-query'
-import { Navigate } from 'react-router-dom'
+import { Navigate, useLocation } from 'react-router-dom'
 import { Auth, hasSessionHint, setSessionHint } from './api'
 import type { Role, User } from './api'
 import { currentLang, setLang, t } from './i18n'
@@ -34,11 +34,19 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   return <Ctx.Provider value={value}>{children}</Ctx.Provider>
 }
 
-export function homeFor(role: Role): string { return role === 'manager' ? '/manage' : role === 'kitchen' ? '/kitchen' : role === 'courier' ? '/courier' : '/online/account' }
+export function homeFor(role: Role): string { return role === 'manager' ? '/manage' : role === 'kitchen' ? '/kitchen' : role === 'courier' ? '/courier' : role === 'waiter' ? '/waiter' : '/online/account' }
+
+/** Where a signed-in user may be sent back to after login: only our own staff pages that their role can open. */
+export function safeReturn(role: Role, path: unknown): string | null {
+  if (typeof path !== 'string' || !path.startsWith('/') || path.startsWith('//') || path.includes('\\')) return null
+  const ok = role === 'manager' ? /^\/(manage|kitchen)(\/|\?|$)/ : role === 'kitchen' ? /^\/kitchen(\/|\?|$)/ : role === 'courier' ? /^\/courier(\/|\?|$)/ : role === 'waiter' ? /^\/waiter(\/|\?|$)/ : null
+  return ok && ok.test(path) ? path : null
+}
 
 export function RequireRole({ roles, children }: { roles: Role[]; children: ReactNode }) {
   const { user, loading } = useAuth()
+  const loc = useLocation()
   if (loading) return <div className="state">{t('common:loading')}</div>
-  if (!user || !roles.includes(user.role)) return <Navigate to="/login" replace />
+  if (!user || !roles.includes(user.role)) return <Navigate to="/login" replace state={{ from: loc.pathname + loc.search }} />
   return <>{children}</>
 }

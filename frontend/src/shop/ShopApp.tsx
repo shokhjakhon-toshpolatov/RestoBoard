@@ -2,7 +2,7 @@ import { useEffect, useId, useMemo, useRef, useState } from 'react'
 import type { ReactNode } from 'react'
 import { useQuery } from '@tanstack/react-query'
 import { Bell, ChevronRight, Flame, Frown, Heart, House, Minus, Plus, Search, ShoppingBag, Ticket, User, UtensilsCrossed } from 'lucide-react'
-import { Public } from '../api'
+import { Public, byPopularity } from '../api'
 import type { MenuItem } from '../api'
 import { useMenu, cartTotals } from '../components/menu/MenuBrowser'
 import type { Cart } from '../components/menu/useCart'
@@ -254,8 +254,7 @@ export function ShopApp(p: ShopProps) {
   }, [cats, live])
   const spy = useScrollSpy(groups.map(g => g.id), nav.view === 'home' && !dq)
   const popular = useMemo(() => {
-    const ok = live.filter(i => !isOut(i))
-    return [...ok.filter(i => i.image_url), ...ok.filter(i => !i.image_url)]
+    return byPopularity(live.filter(i => !isOut(i)))
   }, [live])
 
   /* notifications badge */
@@ -330,7 +329,7 @@ export function ShopApp(p: ShopProps) {
         {!loading && !menu.error && live.length === 0 && <Empty art={<UtensilsCrossed />} title={t('shop:home.empty')} />}
         {popular.length > 0 && <>
           <div className="s-sec-h"><h2>{t('shop:home.popular')}</h2></div>
-          <div className="s-grid">{popular.slice(0, 4).map(card)}</div>
+          <div className="s-grid">{popular.slice(0, 8).map(card)}</div>
         </>}
         {groups.map(g => (
           <section key={g.id} id={secId(g.id)} className="s-sec">

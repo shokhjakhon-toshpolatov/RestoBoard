@@ -185,7 +185,7 @@ export function FinalCta() {
       <div className="final-in" data-reveal>
         <h2>{t('landing:final.title')}</h2>
         <p>{t('landing:final.sub')}</p>
-        <Link to="/start" className="lp-btn-primary">{t('landing:hero.cta')}<span className="arr"><ArrowRight /></span></Link>
+        <Link to="/login" className="lp-btn-primary">{t('landing:hero.cta')}<span className="arr"><ArrowRight /></span></Link>
       </div>
     </section>
   )
@@ -206,7 +206,7 @@ export function SiteFooter({ logo }: { logo: ReactNode }) {
         </nav>
         <nav className="foot-col" aria-label={t('landing:foot.start')}>
           <b>{t('landing:foot.start')}</b>
-          <Link to="/start">{t('landing:hero.cta')}</Link><Link to="/login">{t('landing:nav.login')}</Link>
+          <Link to="/login">{t('landing:nav.login')}</Link><Link to="/online">{t('shell:login.guestLink')}</Link>
         </nav>
       </div>
       <div className="foot-bot">

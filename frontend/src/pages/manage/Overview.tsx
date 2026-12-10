@@ -1,8 +1,8 @@
-import { useMemo, useState } from 'react'
+import { useState } from 'react'
 import { Link, useNavigate } from 'react-router-dom'
 import { useQuery } from '@tanstack/react-query'
 import { Boxes, ChevronLeft, ChevronRight, Coins, LineChart, RefreshCw, ShoppingBag, Receipt } from 'lucide-react'
-import { Admin, Public, Reports } from '../../api'
+import { Admin, Reports } from '../../api'
 import type { Order } from '../../api'
 import KpiCard from '../../components/KpiCard'
 import SetupChecklist from '../../components/SetupChecklist'
@@ -25,9 +25,7 @@ export default function Overview() {
   const today = isoDay(new Date()); const yest = isoDay(new Date(Date.now() - 86400000))
   const sToday = useQuery({ queryKey: ['summary', today], queryFn: () => Reports.summary(today), refetchInterval: 30000 })
   const sYest = useQuery({ queryKey: ['summary', yest, 'same-time'], queryFn: () => Reports.summary(yest, true), refetchInterval: 60000 })
-  const sYestFull = useQuery({ queryKey: ['summary', yest], queryFn: () => Reports.summary(yest) })
   const low = useQuery({ queryKey: ['low'], queryFn: Reports.lowStock })
-  const menu = useQuery({ queryKey: ['menu'], queryFn: () => Public.menu() })
   const orders = useQuery({ queryKey: ['admin-orders', 'recent'], queryFn: () => Admin.orders({ limit: 8 }), refetchInterval: 15000 })
   const spark = useSalesSeries('daily')
   const series = usePeriodSales(range, offset)
@@ -36,14 +34,8 @@ export default function Overview() {
   const lowN = low.data?.length
   const sparkRev = spark.points?.slice(-10).map(p => p.cur)
   const sparkOrd = useSalesSeries('daily', 'orders').points?.slice(-10).map(p => p.cur)
-  const top = useMemo(() => {
-    const m = new Map<string, { id?: number; name: string; qty: number }>()
-    for (const d of [...(s?.top_dishes ?? []), ...(sYestFull.data?.top_dishes ?? [])] as { id?: number; name: string; qty: number }[]) {
-      const e = m.get(d.name); if (e) e.qty += d.qty; else m.set(d.name, { id: d.id, name: d.name, qty: d.qty })
-    }
-    return [...m.values()].sort((a, b) => b.qty - a.qty).slice(0, 3)
-  }, [s, sYestFull.data])
-  const byName = (n: string) => menu.data?.items.find(i => i.name === n)
+  const topQ = useQuery({ queryKey: ['top-dishes', 7], queryFn: () => Reports.topDishes(7, 5), refetchInterval: 60000 })
+  const top = topQ.data?.items ?? []
   const chg = series.prevTotal ? pctChange(series.total, series.prevTotal) : null   // nothing to compare with: no %
   const dayLabel = series.isCurrent ? t('dashboard:sales.today') : series.title
 
@@ -82,17 +74,16 @@ export default function Overview() {
         </Card>
         <Card title={t('dashboard:top.title')}>
           <div className="top-list">
-            {sToday.isLoading && [0, 1, 2].map(i => <Skeleton key={i} h={68} />)}
-            {!sToday.isLoading && !top.length && <EmptyState text={t('dashboard:top.none')} />}
-            {top.map(top_ => {
-              const m = byName(top_.name)
-              return (
-                <div className="top-row" key={top_.name}>
-                  {m?.image_url ? <img src={m.image_url} alt="" /> : <DishPlaceholder />}
-                  <div className="txt"><b>{top_.name}</b><span>{t('dashboard:top.sold', { price: m ? money(m.price) : '', qty: top_.qty })}</span></div>
-                </div>
-              )
-            })}
+            <p className="hint" style={{ marginTop: -6 }}>{t('dashboard:top.period', { days: 7 })}</p>
+            {topQ.isLoading && [0, 1, 2].map(i => <Skeleton key={i} h={68} />)}
+            {topQ.error && <EmptyState error text={(topQ.error as Error).message} />}
+            {!topQ.isLoading && !topQ.error && !top.length && <EmptyState text={t('dashboard:top.none')} />}
+            {top.map(d => (
+              <div className="top-row" key={d.id}>
+                {d.image_url ? <img src={d.image_url} alt="" /> : <DishPlaceholder />}
+                <div className="txt"><b>{d.name}</b><span>{t('dashboard:top.sold', { price: money(d.price), qty: d.qty })}</span></div>
+              </div>
+            ))}
             <Link to="/manage/menu" className="btn btn-block" style={{ color: 'var(--text)' }}>{t('common:actions.viewAll')}</Link>
           </div>
         </Card>

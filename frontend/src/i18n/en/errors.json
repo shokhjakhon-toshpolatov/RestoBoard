@@ -140,5 +140,9 @@
   "wrong_delivery_code": "Wrong code. Ask the guest for the 4 digits on their order page.",
   "password_too_short": "Use at least {{min}} characters.",
   "password_too_common": "This password is too easy to guess. Choose another one.",
-  "password_contains_email": "The password must not contain your e-mail name."
+  "password_contains_email": "The password must not contain your e-mail name.",
+  "login_locked": "Too many wrong passwords. This account is locked for {{minutes}} min.",
+  "bad_origin": "This request came from another site and was refused.",
+  "bad_username": "Use 3-30 lowercase letters, digits, dots, dashes or underscores.",
+  "username_taken": "This username is taken. Try another one."
 }

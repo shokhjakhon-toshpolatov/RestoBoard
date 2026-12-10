@@ -16,7 +16,9 @@
     "doneText": "Menejer uni ko'rib chiqadi. Hisobingiz tasdiqlangach, tizimga kira olasiz.",
     "toLogin": "Kirishga qaytish",
     "haveAccount": "Tasdiqlanganmisiz? Kirish",
-    "badPhone": "To'g'ri telefon raqamini kiriting, masalan +998 90 123 45 67."
+    "badPhone": "To'g'ri telefon raqamini kiriting, masalan +998 90 123 45 67.",
+    "username": "Login",
+    "usernameHint": "Shu bilan kirasiz. Kichik lotin harflari va raqamlar, masalan aziz2."
   },
   "tabs": {
     "available": "Bo'sh",

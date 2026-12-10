@@ -100,7 +100,7 @@ export default function Landing() {
           </nav>
           <div className="lp-nav-end">
             <span className="lp-glass-tools"><LangSwitcher /><ThemeIconToggle /></span>
-            <Link to="/start" className="lp-btn-solid">{t('landing:nav.start')}</Link>
+            <Link to="/login" className="lp-btn-solid">{t('landing:nav.start')}</Link>
             <Link to="/login" className="lp-btn-line">{t('landing:nav.signin')}</Link>
           </div>
         </div>
@@ -112,7 +112,7 @@ export default function Landing() {
           <h1>{heroLines.map((line, i) => <span key={i} className="ln"><Words text={line} from={heroLines.slice(0, i).reduce((n, l) => n + l.split(' ').length, 0)} /></span>)}</h1>
           <p>{t('landing:hero.sub')}</p>
           <div className="lp-ctas">
-            <Link to="/start" className="lp-btn-primary">{t('landing:hero.cta')}<span className="arr"><ArrowRight /></span></Link>
+            <Link to="/login" className="lp-btn-primary">{t('landing:hero.cta')}<span className="arr"><ArrowRight /></span></Link>
             <a href="#workflow" className="lp-btn-ghost">{t('landing:hero.how')}</a>
           </div>
         </div>

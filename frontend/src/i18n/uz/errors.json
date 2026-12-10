@@ -140,5 +140,9 @@
   "wrong_delivery_code": "Kod noto'g'ri. Mijozdan buyurtma sahifasidagi 4 ta raqamni so'rang.",
   "password_too_short": "Kamida {{min}} ta belgi ishlating.",
   "password_too_common": "Bu parolni topish juda oson. Boshqasini tanlang.",
-  "password_contains_email": "Parolda e-pochtangizdagi ism bo'lmasligi kerak."
+  "password_contains_email": "Parolda e-pochtangizdagi ism bo'lmasligi kerak.",
+  "login_locked": "Juda ko'p noto'g'ri parol. Akkaunt {{minutes}} daqiqaga bloklandi.",
+  "bad_origin": "So'rov boshqa saytdan keldi va rad etildi.",
+  "bad_username": "3–30 ta kichik lotin harfi, raqam, nuqta, chiziqcha yoki pastki chiziqdan foydalaning.",
+  "username_taken": "Bu login band. Boshqasini tanlang."
 }

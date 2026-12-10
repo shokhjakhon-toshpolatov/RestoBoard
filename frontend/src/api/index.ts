@@ -10,8 +10,9 @@ export const hasSessionHint = () => { try { return localStorage.getItem('has-ses
 export const setSessionHint = (on: boolean) => { try { if (on) localStorage.setItem('has-session', '1'); else localStorage.removeItem('has-session') } catch { /* ignore */ } }
 
 export const Auth = {
-  login: (email: string, password: string) => api.post<{ user: T.User }>('/auth/login', { email, password }).then(r => { setSessionHint(true); return r }),
-  registerCourier: (b: { name: string; phone: string; email: string; password: string }) => api.post<{ status: 'pending' }>('/auth/register-courier', { ...b, locale: currentLang() }),
+  login: (login: string, password: string, remember = false) => api.post<{ user: T.User }>('/auth/login', { login, password, remember }).then(r => { setSessionHint(true); return r }),
+  registerWaiter: (b: { name: string; phone?: string; username: string; password: string }) => api.post<{ status: 'pending' }>('/auth/register-waiter', { ...b, locale: currentLang() }),
+  registerCourier: (b: { name: string; phone: string; username: string; password: string }) => api.post<{ status: 'pending' }>('/auth/register-courier', { ...b, locale: currentLang() }),
   register: (name: string, email: string, password: string) => api.post<{ user: T.User }>('/auth/register', { name, email, password, locale: currentLang() }).then(r => { setSessionHint(true); return r }),
   logout: () => api.post<unknown>('/auth/logout').finally(() => setSessionHint(false)),
   setLocale: (locale: string) => api.put<{ user: T.User }>('/auth/locale', { locale }),
@@ -54,6 +55,14 @@ export const Interactions = {
   chat: (orderId: number) => api.get<T.ChatArchive>(`/admin/interactions/chats/${orderId}`),
 }
 /** Courier app: the courier's own board and the delivery steps. */
+export const Waiter = {
+  board: () => api.get<T.WaiterBoard>('/waiter/board'),
+  take: (table: number) => api.post<unknown>(`/waiter/tables/${table}/take`),
+  release: (table: number) => api.post<unknown>(`/waiter/tables/${table}/release`),
+  ack: (session: number) => api.post<unknown>(`/waiter/calls/${session}/ack`),
+  pay: (session: number, method: 'cash' | 'card') => api.post<T.TableSession>(`/waiter/sessions/${session}/pay`, { method }),
+  served: (order: number) => api.post<unknown>(`/waiter/orders/${order}/served`),
+}
 export const Courier = {
   board: () => api.get<T.CourierBoard>('/courier/orders'),
   earnings: (days: number) => api.get<T.CourierEarnings>('/courier/earnings', { days }),
@@ -67,7 +76,7 @@ export const Courier = {
 export const Staff = {
   list: (q: { role?: string; status?: string; q?: string }) => api.get<T.StaffList>('/admin/staff', q),
   pending: () => api.get<{ pending: number }>('/admin/staff/pending'),
-  create: (b: { name: string; email: string; phone?: string; role: T.StaffRole; password: string }) => api.post<T.StaffMember>('/admin/staff', b),
+  create: (b: { name: string; username: string; phone?: string; role: T.StaffRole; password: string }) => api.post<T.StaffMember>('/admin/staff', b),
   update: (id: number, b: { name?: string; phone?: string; role?: T.StaffRole; status?: T.StaffStatus; password?: string }) => api.patch<T.StaffMember>(`/admin/staff/${id}`, b),
 }
 export const Kitchen = {
@@ -128,6 +137,7 @@ export const Admin = {
 }
 export const Reports = {
   summary: (date?: string, until_now?: boolean) => api.get<T.Summary>('/reports/summary', { date, until_now }),
+  topDishes: (days = 7, limit = 5) => api.get<T.TopDishes>('/reports/top_dishes', { days, limit }),
   daily: (from: string, to: string) => api.get<T.DailySale[]>('/reports/daily_sales', { from, to }),
   hourly: (date: string) => api.get<T.HourlySales>('/reports/hourly_sales', { date }),
   lowStock: () => api.get<T.Ingredient[]>('/reports/low_stock'),

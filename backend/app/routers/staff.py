@@ -9,13 +9,14 @@ from ..errors import ApiError
 
 router = APIRouter(prefix="/admin/staff", dependencies=[Depends(auth.require_manager)])
 PHONE_RE = r"^\+?[0-9][0-9 ()-]{6,19}$"
-Role = Literal["kitchen", "courier", "manager"]          # 'kitchen' = chef
+Role = Literal["kitchen", "courier", "waiter", "manager"]          # 'kitchen' = chef
 Status = Literal["active", "pending", "blocked"]
 
 
 class StaffIn(BaseModel):
     name: str = Field(min_length=2, max_length=80)
-    email: EmailStr
+    username: str = Field(min_length=3, max_length=30)
+    email: EmailStr | None = None
     phone: str | None = Field(default=None, pattern=PHONE_RE, max_length=30)
     role: Role
     password: str = Field(min_length=6, max_length=72)
@@ -30,11 +31,11 @@ class StaffPatch(BaseModel):
 
 
 def _view(r: dict) -> dict:
-    return {"id": r["user_id"], "name": r["name"], "email": r["email"], "phone": r["phone"], "role": r["role"], "status": r["status"],
+    return {"id": r["user_id"], "name": r["name"], "username": r["username"], "email": r["email"], "phone": r["phone"], "role": r["role"], "status": r["status"],
             "delivered": r.get("delivered", 0), "active": r.get("active", 0)}
 
 
-_SELECT = ("SELECT u.user_id, u.name, u.email, u.phone, u.role, u.status, "
+_SELECT = ("SELECT u.user_id, u.name, u.username, u.email, u.phone, u.role, u.status, "
            "(SELECT count(*) FROM orders o WHERE o.courier_id = u.user_id AND o.status = 'served') AS delivered, "
            "(SELECT count(*) FROM orders o WHERE o.courier_id = u.user_id AND o.status IN ('ready', 'out_for_delivery')) AS active FROM users u")
 
@@ -48,8 +49,8 @@ def staff_list(role: str | None = None, status: str | None = None, q: str | None
         where.append("u.status = %s"); params.append(status)
     if q and q.strip():
         digits = "".join(ch for ch in q if ch.isdigit())
-        cond = "(u.name ILIKE %s OR u.email ILIKE %s"
-        params += [f"%{q.strip()}%", f"%{q.strip()}%"]
+        cond = "(u.name ILIKE %s OR u.email ILIKE %s OR u.username ILIKE %s"
+        params += [f"%{q.strip()}%", f"%{q.strip()}%", f"%{q.strip()}%"]
         if len(digits) >= 3:
             cond += " OR regexp_replace(coalesce(u.phone, ''), '\\D', '', 'g') LIKE %s"
             params.append(f"%{digits}%")
@@ -70,12 +71,14 @@ def pending():
 def create(body: StaffIn):
     if body.role == "courier" and not body.phone:
         raise ApiError(422, "courier_needs_phone", "A courier needs a phone number")
-    auth.check_password(body.password, body.email)
+    from .auth import _check_username
+    username = _check_username(body.username)
+    auth.check_password(body.password, username)
     with db.tx() as conn:
-        if conn.execute("SELECT 1 FROM users WHERE lower(email) = lower(%s)", (body.email,)).fetchone():
+        if body.email and conn.execute("SELECT 1 FROM users WHERE lower(email) = lower(%s)", (body.email,)).fetchone():
             raise ApiError(409, "email_taken", "An account with this email already exists")
-        r = conn.execute("INSERT INTO users (name, email, password_hash, role, phone, status) VALUES (%s,%s,%s,%s,%s,'active') RETURNING user_id",
-                         (body.name.strip(), body.email.lower(), auth.hash_password(body.password), body.role, body.phone)).fetchone()
+        r = conn.execute("INSERT INTO users (name, username, email, password_hash, role, phone, status) VALUES (%s,%s,%s,%s,%s,%s,'active') RETURNING user_id",
+                         (body.name.strip(), username, body.email.lower() if body.email else None, auth.hash_password(body.password), body.role, body.phone)).fetchone()
         row = conn.execute(f"{_SELECT} WHERE u.user_id = %s", (r["user_id"],)).fetchone()
     return _view(row)
 
@@ -97,9 +100,11 @@ def update(user_id: int, body: StaffPatch, resp: Response, me: dict = Depends(au
             if others == 0:
                 raise ApiError(409, "last_manager", "There must be at least one active manager")
         if body.password:
-            auth.check_password(body.password, u["email"])
+            auth.check_password(body.password, u["username"] or u["email"])
         if status == "blocked" and u["role"] == "courier":                       # a blocked courier drops what they were carrying
             conn.execute("UPDATE orders SET courier_id = NULL WHERE courier_id = %s AND status = 'ready'", (user_id,))
+        if u["role"] == "waiter" and (role != "waiter" or status != "active"):   # their tables go back to every waiter
+            conn.execute("UPDATE dining_tables SET waiter_id = NULL WHERE waiter_id = %s", (user_id,))
         # a new password, role or status ends every session the account has open (stolen cookies stop working)
         bump = bool(body.password) or role != u["role"] or status != u["status"]
         conn.execute("UPDATE users SET name = %s, phone = %s, role = %s, status = %s, password_hash = %s, "

@@ -53,26 +53,32 @@
     "lowStock_other": "{{count}} ingredients low in stock",
     "caughtUp": "You are all caught up."
   },
-  "home": {
-    "choose": "Choose where you want to go.",
-    "online": "Online ordering",
-    "onlineD": "Pickup or delivery for customers",
-    "table": "Table demo: Table 1",
-    "tableD": "What a guest sees after scanning the table QR code",
-    "kitchen": "Kitchen board",
-    "kitchenD": "Staff sign-in required",
-    "manage": "Manager dashboard",
-    "manageD": "Orders, menu, stock and reports. Staff sign-in required",
-    "staffLogin": "Staff login"
-  },
   "login": {
-    "title": "Staff sign in",
-    "welcome": "Welcome back. Sign in to manage the cafe.",
+    "title": "Sign in",
+    "welcome": "Welcome back. Sign in to your RestoBoard workspace.",
     "email": "Email",
     "password": "Password",
+    "show": "Show password",
+    "hide": "Hide password",
+    "caps": "Caps Lock is on",
+    "remember": "Keep me signed in",
+    "rememberHint": "For 7 days on this device. Leave it off on a shared computer.",
+    "forgot": "Forgot password?",
+    "forgotText": "Ask your manager to set a new password for you in Staff. The old one stops working on every device at once.",
     "submit": "Sign in",
     "busy": "Signing in",
-    "back": "Back to start"
+    "lockedIn": "Try again in {{time}}.",
+    "sideTitle": "Your cafe, on one screen",
+    "sideText": "Orders, kitchen, stock and deliveries. One sign-in for managers, cooks, waiters and couriers.",
+    "p1": "Manager dashboard",
+    "p2": "Kitchen board",
+    "p3": "Courier app",
+    "guest": "Ordering food?",
+    "guestLink": "Open the menu",
+    "back": "Back to site",
+    "username": "Username",
+    "usernamePh": "e.g. waiter1",
+    "p4": "Waiter app"
   },
   "kpi": {
     "na": "n/a"

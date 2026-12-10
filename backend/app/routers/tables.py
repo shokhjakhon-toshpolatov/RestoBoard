@@ -45,7 +45,7 @@ def call_waiter(qr_token: str):
     return out
 
 
-staff = APIRouter(prefix="/admin/table-sessions", dependencies=[Depends(auth.require_staff)])
+staff = APIRouter(prefix="/admin/table-sessions", dependencies=[Depends(auth.require_floor)])
 
 
 class PayIn(BaseModel):

@@ -28,7 +28,7 @@ import matplotlib  # noqa: E402
 matplotlib.use("Agg")
 import matplotlib.pyplot as plt  # noqa: E402
 
-from app.dsa.fefo import allocate_fefo, allocate_linear  # noqa: E402
+from app.dsa.fefo import allocate_heap, allocate_linear  # noqa: E402
 from app.dsa.queue import LinkedQueue  # noqa: E402
 from app.dsa.trie import Trie  # noqa: E402
 
@@ -64,9 +64,9 @@ def run(sizes, seeds):
             avg = sum(b[2] for b in batches) / n
             for wl, k in (("small request (~10 batches)", 10), ("large request (~n/20 batches)", max(10, n // 20))):
                 need = Decimal(int(avg * k))
-                a = allocate_fefo(batches, need)
+                a = allocate_heap(batches, need)
                 assert a == allocate_linear(batches, need)      # same answer, otherwise the timing means nothing
-                rows.append(("fefo", wl, n, seed, OWN, timed(lambda: allocate_fefo(batches, need))))
+                rows.append(("fefo", wl, n, seed, OWN, timed(lambda: allocate_heap(batches, need))))
                 rows.append(("fefo", wl, n, seed, BASE, timed(lambda: allocate_linear(batches, need))))
             # prefix search: 200 queries
             names = make_names(rng, n)

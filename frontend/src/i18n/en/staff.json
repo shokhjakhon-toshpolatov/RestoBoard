@@ -9,7 +9,7 @@
   "phoneNeeded": "Couriers must have a phone number: guests and the restaurant call it.",
   "phoneBad": "Enter a valid phone number.",
   "password": "Password",
-  "passwordHint": "At least 6 characters. Share it with them privately.",
+  "passwordHint": "At least 8 characters. Share it with them privately.",
   "newPassword": "New password",
   "newPasswordHint": "Leave empty to keep the current password.",
   "status": "Status",
@@ -23,7 +23,7 @@
   "empty": "No staff match.",
   "saved": "Saved",
   "pendingBanner": "{{n}} account(s) are waiting for your approval.",
-  "note": "Chefs see the kitchen board and a read-only stock list. Couriers see only their own deliveries. Everything else in the admin panel is for managers and owners.",
+  "note": "Chefs see the kitchen board and a read-only stock list. Waiters see their tables' calls, dishes to serve and tabs. Couriers see only their own deliveries. Everything else in the admin panel is for managers and owners.",
   "r_kitchen": "Chef",
   "r_courier": "Courier",
   "r_manager": "Manager / owner",
@@ -35,5 +35,9 @@
   "toast_pending": "Account set to waiting",
   "access_kitchen": "A chef sees the kitchen board and a read-only stock list, nothing else.",
   "access_courier": "A courier sees only their own deliveries.",
-  "access_manager": "A manager / owner sees the whole admin panel."
+  "access_manager": "A manager / owner sees the whole admin panel.",
+  "r_waiter": "Waiter",
+  "access_waiter": "A waiter sees calls from their tables, dishes to serve and the tabs, nothing else.",
+  "username": "Username",
+  "usernameHint": "They sign in with it, e.g. waiter4. Lowercase letters and digits."
 }

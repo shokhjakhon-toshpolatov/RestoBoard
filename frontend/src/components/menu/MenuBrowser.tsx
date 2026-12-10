@@ -5,7 +5,7 @@ import { useQuery } from '@tanstack/react-query'
 import { GooeyInput } from '../ui/GooeyInput'
 import { Flame, Monitor, Moon, MoreHorizontal, Minus, Plus, ShoppingBasket, Sun, Trash2, UtensilsCrossed, X } from 'lucide-react'
 import { Button, EmptyState, Skeleton } from '../ui'
-import { Public } from '../../api'
+import { Public, byPopularity } from '../../api'
 import type { MenuItem } from '../../api'
 import { money } from '../../lib/format'
 import { t, LANGS, LANG_NAME } from '../../i18n'
@@ -268,8 +268,7 @@ export function MenuBrowser({ cart, cartAction, place, service, track, accountLi
     return out
   }, [visible, cats])
   const popular = useMemo(() => {
-    const ok = (all ?? []).filter(i => !isOut(i))
-    return [...ok.filter(i => i.image_url), ...ok.filter(i => !i.image_url)].slice(0, 8)
+    return byPopularity((all ?? []).filter(i => i.active && !isOut(i))).slice(0, 8)
   }, [all])
 
   useEffect(() => {
