@@ -123,13 +123,8 @@ def test_order_error_codes(anon, kitchen, manager):
     ing = add_ingredient("Beef", "g")
     add_batch(ing, 100)
     big = add_dish("Steak", 80000, [(ing, 60)])
-    ok = place(anon, big)                                                       # pending orders reserve nothing yet
-    second = place(anon, big, table_no=2)
-    # second accept cannot be covered by stock
+    ok = place(anon, big)                                                       # reserves 60 of 100 g at once
     assert kitchen.post(f"/api/kitchen/orders/{ok['order_id']}/accept").status_code == 200
-    r = kitchen.post(f"/api/kitchen/orders/{second['order_id']}/accept")
-    assert r.status_code == 409 and r.json()["code"] == "insufficient_stock"
-    assert r.json()["params"]["ingredient"] == "Beef" and r.json()["params"]["unit"] == "g"
     # sold out / limited portions at order time
     r = anon.post("/api/orders", json={"channel": "dine_in", "table_no": 1, "table_token": "tok1", "items": [{"menu_id": big, "qty": 1}]})
     assert r.status_code == 409 and r.json()["code"] == "sold_out" and r.json()["params"]["dish"] == "Steak"

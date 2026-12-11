@@ -8,7 +8,8 @@ transaction (db.tx()) and relies on row locks:
  * hence two concurrent reservations of the last portion serialise: exactly one succeeds,
    the other raises StockError (-> HTTP 409).
 
-Movements: reserve (reserved +q) -> consume (on_hand -q, reserved -q) | release (reserved -q).
+Movements work like a bank card payment: reserve when the order is placed (a hold: reserved +q),
+consume when cooking starts (the charge: on_hand -q, reserved -q), release on cancel (hold dropped: reserved -q).
 """
 from __future__ import annotations
 
@@ -98,14 +99,22 @@ def consume_order(conn, order_id: int) -> None:
             [(r["batch_id"], order_id, -r["qty"], -r["qty"]) for r in res])
 
 
-def release_order(conn, order_id: int) -> None:
-    """Give a cancelled order's reservation back."""
+def has_reservation(conn, order_id: int) -> bool:
+    return conn.execute("SELECT 1 FROM stock_movements WHERE order_id = %s AND reason = 'reserve' LIMIT 1",
+                        (order_id,)).fetchone() is not None
+
+
+def release_order(conn, order_id: int) -> bool:
+    """Give a cancelled order's reservation back. Returns True if there was anything to give back."""
     res = _order_reservations(conn, order_id)
+    if not res:
+        return False
     with conn.cursor() as cur:
         cur.executemany(
             "INSERT INTO stock_movements (batch_id, order_id, on_hand_delta, reserved_delta, reason) "
             "VALUES (%s, %s, 0, %s, 'release')",
             [(r["batch_id"], order_id, -r["qty"]) for r in res])
+    return True
 
 
 def _lock_one_batch(conn, batch_id: int) -> dict:

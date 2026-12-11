@@ -20,10 +20,20 @@ def test_two_burgers_reserve_300_of_500(anon, kitchen):
     ing, burger = burger_setup()
     o = place(anon, burger, qty=2)
     assert o["status"] == "pending" and o["total"] == 100000
-    assert balance(ing)["available"] == 500                       # nothing reserved while pending
-    assert kitchen.post(f"/api/kitchen/orders/{o['order_id']}/accept").status_code == 200
-    b = balance(ing)
+    b = balance(ing)                                              # reserved the moment it is placed (like a card hold)
     assert (b["on_hand"], b["reserved"], b["available"]) == (500, 300, 200)
+    assert kitchen.post(f"/api/kitchen/orders/{o['order_id']}/accept").status_code == 200
+    b = balance(ing)                                              # accepting does not reserve a second time
+    assert (b["on_hand"], b["reserved"], b["available"]) == (500, 300, 200)
+
+
+def test_cancel_pending_releases_reservation(anon):
+    ing, burger = burger_setup()
+    o = place(anon, burger, qty=2)
+    assert balance(ing)["available"] == 200
+    r = anon.post(f"/api/orders/{o['order_id']}/cancel", headers={"X-Order-Token": o["guest_token"]})
+    assert r.status_code == 200 and r.json()["status"] == "cancelled"
+    assert balance(ing)["reserved"] == 0 and balance(ing)["available"] == 500
 
 
 def test_cancel_accepted_releases_reservation(anon, kitchen):
@@ -61,41 +71,43 @@ def test_db_check_constraints():
 
 
 # ------------------------------------------------------------------ concurrency
-def test_concurrent_accept_of_last_portion_exactly_one_wins():
+def _order_body(menu_id, table_no):
+    return {"channel": "dine_in", "table_no": table_no, "table_token": f"tok{table_no}",
+            "items": [{"menu_id": menu_id, "qty": 1}], "note": ""}
+
+
+def test_two_guests_order_the_last_portion_exactly_one_wins():
     ing, burger = burger_setup(grams=150, per=150)
-    anon = make_client()
-    ids = [place(anon, burger, table_no=t)["order_id"] for t in (1, 2)]
-    clients = [make_client("kitchen"), make_client("kitchen")]
+    clients = [make_client(), make_client()]
     barrier, results = threading.Barrier(2), [None, None]
 
     def worker(i):
         barrier.wait()
-        results[i] = clients[i].post(f"/api/kitchen/orders/{ids[i]}/accept")
+        results[i] = clients[i].post("/api/orders", json=_order_body(burger, i + 1))
 
     ts = [threading.Thread(target=worker, args=(i,)) for i in range(2)]
     [t.start() for t in ts]; [t.join() for t in ts]
     codes = sorted(r.status_code for r in results)
-    assert codes == [200, 409], [r.text for r in results]
+    assert codes == [201, 409], [r.text for r in results]
     loser = next(r for r in results if r.status_code == 409)
-    assert "Not enough Chicken" in loser.json()["detail"]
+    assert loser.json()["code"] == "sold_out" and loser.json()["params"]["dish"] == "Burger"   # told at once
     b = balance(ing)
     assert (b["reserved"], b["available"]) == (150, 0)
-    assert len(state.kitchen_queue) == 1
+    with db.tx() as c:                                     # the losing order left nothing behind
+        assert c.execute("SELECT count(*) AS n FROM orders").fetchone()["n"] == 1
 
 
-def test_many_concurrent_accepts_never_oversell():
+def test_many_concurrent_orders_never_oversell():
     ing, burger = burger_setup(grams=600, per=150)        # 4 portions
-    anon = make_client()
-    ids = [place(anon, burger, table_no=1 + i % 3)["order_id"] for i in range(8)]
-    clients = [make_client("kitchen") for _ in ids]
+    clients = [make_client() for _ in range(8)]
     out = []
 
     def worker(i):
-        out.append(clients[i].post(f"/api/kitchen/orders/{ids[i]}/accept").status_code)
+        out.append(clients[i].post("/api/orders", json=_order_body(burger, 1 + i % 3)).status_code)
 
     ts = [threading.Thread(target=worker, args=(i,)) for i in range(8)]
     [t.start() for t in ts]; [t.join() for t in ts]
-    assert out.count(200) == 4 and out.count(409) == 4
+    assert out.count(201) == 4 and out.count(409) == 4, out
     assert balance(ing)["available"] == 0
 
 
@@ -124,19 +136,19 @@ def test_expired_batch_is_unusable(anon):
     assert r.status_code == 409 and "sold out" in r.json()["detail"]
 
 
-def test_accept_is_all_or_nothing(anon, kitchen):
+def test_order_is_all_or_nothing(anon):
     a, b = add_ingredient("A"), add_ingredient("B")
     add_batch(a, 1000); add_batch(b, 100)
     d1 = add_dish("Dish1", 1000, [(a, 100)])
     d2 = add_dish("Dish2", 1000, [(b, 80)])
-    o = anon.post("/api/orders", json={"channel": "dine_in", "table_no": 1, "table_token": "tok1", "items": [
-        {"menu_id": d1, "qty": 1}, {"menu_id": d2, "qty": 1}]}).json()
-    with db.tx() as c:                                     # someone wastes B meanwhile
+    with db.tx() as c:                                     # someone wastes B: the menu still shows 1 x Dish2 for a moment
         c.execute("INSERT INTO stock_movements (batch_id,on_hand_delta,reason) VALUES (2,-50,'waste')")
-    r = kitchen.post(f"/api/kitchen/orders/{o['order_id']}/accept")
-    assert r.status_code == 409
+    r = anon.post("/api/orders", json={"channel": "dine_in", "table_no": 1, "table_token": "tok1", "items": [
+        {"menu_id": d1, "qty": 1}, {"menu_id": d2, "qty": 1}]})
+    assert r.status_code == 409 and r.json()["code"] == "sold_out" and r.json()["params"]["dish"] == "Dish2"
     assert balance(a)["reserved"] == 0                      # A's reservation was rolled back too
-    assert anon.get(f"/api/orders/{o['order_id']}", headers={"X-Order-Token": o["guest_token"]}).json()["status"] == "pending"
+    with db.tx() as c:
+        assert c.execute("SELECT count(*) AS n FROM orders").fetchone()["n"] == 0
 
 
 def test_full_lifecycle_consumes_stock_and_reports_sales(anon, kitchen, manager):

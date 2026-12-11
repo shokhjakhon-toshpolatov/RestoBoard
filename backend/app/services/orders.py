@@ -1,8 +1,11 @@
 """Order creation, lifecycle transitions and read models. Functions take a connection inside a
 transaction (db.tx()). Lifecycle:
 
- pending -accept-> accepted (RESERVE) -start-> preparing (CONSUME) -ready-> ready
+ place (RESERVE) -> pending -accept-> accepted -start-> preparing (CONSUME) -ready-> ready
          -dispatch-> out_for_delivery (delivery only) -served-> served;  cancel: pending | accepted (RELEASE)
+Like a bank card hold: the stock is set aside the moment the order is placed, used up when cooking starts and
+given back if the order is cancelled. So when two guests order the last portion at once, the second one is told
+"sold out" straight away instead of finding out later.
 """
 from __future__ import annotations
 
@@ -233,9 +236,28 @@ def create_order(conn, data: dict, user_id: int | None) -> dict:
     with conn.cursor() as cur:
         cur.executemany("INSERT INTO order_items (order_id, line_no, menu_id, qty, unit_price) VALUES (%s,%s,%s,%s,%s)",
                         [(oid, n, m, q, found[m]["price"]) for n, (m, q) in enumerate(qty_by_menu.items(), 1)])
+    try:
+        stock.reserve_order(conn, oid)      # the hard check, under row locks: the soft check above can race
+    except stock.StockError as e:
+        raise _sold_out(conn, qty_by_menu, found, e) from None
     est = fetch_orders(conn, "o.order_id = %s", (oid,))[0]["estimated_ready_at"]
     return {"order_id": oid, "guest_token": token, "delivery_code": code, "status": "pending", "channel": channel,
             "delivery_fee": fee, "discount": discount, "total": items_total - discount + fee, "estimated_ready_at": est}
+
+
+def _sold_out(conn, qty_by_menu: dict[int, int], found: dict, e: "stock.StockError") -> ApiError:
+    """Turn "not enough chicken" into the guest's words: which dish is sold out / how many are left. The ingredient
+    rows are locked by now, so this read sees what the order that beat us committed."""
+    left = {r["menu_id"]: r["portions"] for r in conn.execute(
+        "SELECT menu_id, portions FROM available_portions WHERE menu_id = ANY(%s)", (list(qty_by_menu),)).fetchall()}
+    for mid, q in qty_by_menu.items():
+        if left.get(mid, 0) < q:
+            name = found[mid]["name"]
+            if left.get(mid, 0) <= 0:
+                return ApiError(409, "sold_out", f"{name} is sold out", dish=name, menu_id=mid)
+            return ApiError(409, "insufficient_portions", f"Only {left[mid]} x {name} left", dish=name, menu_id=mid,
+                            left=left[mid])
+    return ApiError(409, e.code, str(e), **e.params)    # several dishes share the ingredient: name the ingredient
 
 
 def _lock(conn, order_id: int) -> dict:
@@ -256,7 +278,8 @@ def accept(conn, order_id: int) -> None:
     row = _lock(conn, order_id)
     _need(row, ("pending",), "accept")
     try:
-        stock.reserve_order(conn, order_id)
+        if not stock.has_reservation(conn, order_id):     # orders placed before stock was reserved at placement
+            stock.reserve_order(conn, order_id)
     except stock.StockError as e:
         raise ApiError(409, e.code, str(e), **e.params) from None
     conn.execute("UPDATE orders SET status = 'accepted', accepted_at = now() WHERE order_id = %s", (order_id,))
@@ -293,14 +316,12 @@ def served(conn, order_id: int) -> None:
 
 
 def cancel(conn, order_id: int, customer: bool = False) -> bool:
-    """Returns True if a reservation was released (order was accepted)."""
+    """Cancel and give the order's reserved stock back. Returns True if any stock was released."""
     row = _lock(conn, order_id)
     _need(row, ("pending",) if customer else ("pending", "accepted"), "cancel")
-    was_accepted = row["status"] == "accepted"
-    if was_accepted:
-        stock.release_order(conn, order_id)
+    released = stock.release_order(conn, order_id)
     conn.execute("UPDATE orders SET status = 'cancelled' WHERE order_id = %s", (order_id,))
-    return was_accepted
+    return released
 
 
 def pay(conn, order_id: int, method: str) -> None:
