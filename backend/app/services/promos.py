@@ -12,7 +12,8 @@ from ..errors import ApiError
 TZ = ZoneInfo("Asia/Tashkent")
 
 PROMO_SQL = """
-SELECT p.promo_id AS id, p.code, p.kind, p.value, p.min_order, p.max_uses, p.starts_on, p.ends_on, p.channels, p.active, p.once_per_customer,
+SELECT p.promo_id AS id, p.code, p.kind, p.value, p.min_order, p.max_uses, p.starts_on, p.ends_on,
+       ARRAY(SELECT c.channel FROM promo_channels c WHERE c.promo_id = p.promo_id ORDER BY c.channel) AS channels, p.active, p.once_per_customer,
        p.created_at,
        (SELECT COUNT(*) FROM orders o WHERE o.promo_id = p.promo_id AND o.status <> 'cancelled')::int AS uses,
        COALESCE((SELECT SUM(o.discount) FROM orders o WHERE o.promo_id = p.promo_id AND o.status <> 'cancelled'), 0)
@@ -62,7 +63,7 @@ def evaluate(conn, code: str | None, channel: str, items_total: Decimal, lock: b
         raise ApiError(422, "promo_not_started", "This promo code is not active yet", promo=c, date=row["starts_on"].isoformat())
     if row["ends_on"] and today > row["ends_on"]:
         raise ApiError(422, "promo_expired", "This promo code has expired", promo=c)
-    if channel not in row["channels"]:
+    if not conn.execute("SELECT 1 FROM promo_channels WHERE promo_id = %s AND channel = %s", (row["promo_id"], channel)).fetchone():
         raise ApiError(422, "promo_wrong_channel", "This promo code is not valid for this kind of order", promo=c)
     if row["max_uses"] is not None:
         used = conn.execute("SELECT COUNT(*) AS n FROM orders WHERE promo_id = %s AND status <> 'cancelled'",

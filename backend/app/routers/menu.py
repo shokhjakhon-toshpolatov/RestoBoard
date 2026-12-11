@@ -18,7 +18,11 @@ admin = Depends(auth.require_manager)
 
 MENU_SQL = """
 SELECT m.menu_id AS id, m.name, m.description, m.price, m.category_id, m.image_url, m.active,
-       m.allergens, m.dietary, m.prep_minutes, ap.portions AS available_portions
+       ARRAY(SELECT a.allergen FROM menu_allergens a WHERE a.menu_id = m.menu_id
+             ORDER BY array_position(ARRAY['gluten','dairy','nuts','egg','soy','fish','shellfish','sesame']::varchar[], a.allergen)) AS allergens,
+       ARRAY(SELECT d.tag FROM menu_dietary d WHERE d.menu_id = m.menu_id
+             ORDER BY array_position(ARRAY['vegetarian','vegan','spicy','halal']::varchar[], d.tag)) AS dietary,
+       m.prep_minutes, ap.portions AS available_portions
 FROM menu_items m JOIN available_portions ap USING (menu_id)
 """
 ADMIN_MENU_SQL = MENU_SQL.replace("USING (menu_id)\n", "USING (menu_id) JOIN dish_cost dc USING (menu_id)\n", 1).replace(
@@ -265,14 +269,26 @@ def admin_menu():
     return items
 
 
+def set_tags(conn, menu_id: int, allergens, dietary) -> None:
+    """Replace a dish's allergens and dietary tags: one row each in menu_allergens / menu_dietary (1NF)."""
+    conn.execute("DELETE FROM menu_allergens WHERE menu_id = %s", (menu_id,))
+    conn.execute("DELETE FROM menu_dietary WHERE menu_id = %s", (menu_id,))
+    with conn.cursor() as cur:
+        if allergens:
+            cur.executemany("INSERT INTO menu_allergens (menu_id, allergen) VALUES (%s, %s)", [(menu_id, a) for a in dict.fromkeys(allergens)])
+        if dietary:
+            cur.executemany("INSERT INTO menu_dietary (menu_id, tag) VALUES (%s, %s)", [(menu_id, d) for d in dict.fromkeys(dietary)])
+
+
 @router.post("/admin/menu", status_code=201, dependencies=[admin])
 def create_menu(b: MenuIn):
     try:
         with db.tx() as conn:
-            mid = conn.execute("INSERT INTO menu_items (name, description, price, category_id, image_url, active, allergens, dietary, "
-                               "prep_minutes) VALUES (%s,%s,%s,%s,%s,%s,%s,%s,%s) RETURNING menu_id",
+            mid = conn.execute("INSERT INTO menu_items (name, description, price, category_id, image_url, active, "
+                               "prep_minutes) VALUES (%s,%s,%s,%s,%s,%s,%s) RETURNING menu_id",
                                (b.name.strip(), b.description, b.price, b.category_id, b.image_url, b.active,
-                                list(b.allergens), list(b.dietary), b.prep_minutes)).fetchone()["menu_id"]
+                                b.prep_minutes)).fetchone()["menu_id"]
+            set_tags(conn, mid, b.allergens, b.dietary)
             save_translations(conn, "menu_item", mid, b.translations)
             if b.recipe:
                 _set_recipe(conn, mid, b.recipe)
@@ -290,11 +306,12 @@ def update_menu(mid: int, b: MenuIn):
     try:
         with db.tx() as conn:
             n = conn.execute("UPDATE menu_items SET name=%s, description=%s, price=%s, category_id=%s, image_url=%s, "
-                             "active=%s, allergens=%s, dietary=%s, prep_minutes=%s WHERE menu_id=%s",
+                             "active=%s, prep_minutes=%s WHERE menu_id=%s",
                              (b.name.strip(), b.description, b.price, b.category_id, b.image_url, b.active,
-                              list(b.allergens), list(b.dietary), b.prep_minutes, mid)).rowcount
+                              b.prep_minutes, mid)).rowcount
             if not n:
                 raise ApiError(404, "dish_not_found", "Dish not found")
+            set_tags(conn, mid, b.allergens, b.dietary)
             save_translations(conn, "menu_item", mid, b.translations)
             if b.recipe is not None:
                 _set_recipe(conn, mid, b.recipe)

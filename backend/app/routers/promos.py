@@ -87,14 +87,19 @@ def list_promos():
 
 
 def _save(conn, b: PromoIn, pid: int | None) -> int:
-    vals = (b.code, b.kind, b.value, b.min_order, b.max_uses, b.starts_on, b.ends_on, b.channels, b.active, b.once_per_customer)
+    vals = (b.code, b.kind, b.value, b.min_order, b.max_uses, b.starts_on, b.ends_on, b.active, b.once_per_customer)
     try:
         if pid is None:
-            return conn.execute("INSERT INTO promo_codes (code, kind, value, min_order, max_uses, starts_on, ends_on, channels, "
-                                "active, once_per_customer) VALUES (%s,%s,%s,%s,%s,%s,%s,%s,%s,%s) RETURNING promo_id", vals).fetchone()["promo_id"]
-        _get(conn, pid)
-        conn.execute("UPDATE promo_codes SET code=%s, kind=%s, value=%s, min_order=%s, max_uses=%s, starts_on=%s, ends_on=%s, "
-                     "channels=%s, active=%s, once_per_customer=%s WHERE promo_id=%s", (*vals, pid))
+            pid = conn.execute("INSERT INTO promo_codes (code, kind, value, min_order, max_uses, starts_on, ends_on, "
+                               "active, once_per_customer) VALUES (%s,%s,%s,%s,%s,%s,%s,%s,%s) RETURNING promo_id", vals).fetchone()["promo_id"]
+        else:
+            _get(conn, pid)
+            conn.execute("UPDATE promo_codes SET code=%s, kind=%s, value=%s, min_order=%s, max_uses=%s, starts_on=%s, ends_on=%s, "
+                         "active=%s, once_per_customer=%s WHERE promo_id=%s", (*vals, pid))
+        # 1NF: one row per channel the code works for
+        conn.execute("DELETE FROM promo_channels WHERE promo_id = %s", (pid,))
+        with conn.cursor() as cur:
+            cur.executemany("INSERT INTO promo_channels (promo_id, channel) VALUES (%s, %s)", [(pid, c) for c in b.channels])
         return pid
     except pge.UniqueViolation:
         raise ApiError(409, "promo_exists", "A promo code with this name already exists", promo=b.code) from None

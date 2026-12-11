@@ -509,7 +509,13 @@ def seed(conn, small: bool) -> dict:
         recipes.setdefault(r["menu_id"], []).append(r["name"])
     for r in conn.execute("SELECT m.menu_id, m.name, c.name AS cat FROM menu_items m JOIN categories c USING (category_id)").fetchall():
         al, di, prep = dish_info(r["cat"], r["name"], recipes.get(r["menu_id"], []))
-        cur.execute("UPDATE menu_items SET allergens=%s, dietary=%s, prep_minutes=%s WHERE menu_id=%s", (al, di, prep, r["menu_id"]))
+        cur.execute("UPDATE menu_items SET prep_minutes=%s WHERE menu_id=%s", (prep, r["menu_id"]))
+        cur.execute("DELETE FROM menu_allergens WHERE menu_id=%s", (r["menu_id"],))
+        cur.execute("DELETE FROM menu_dietary WHERE menu_id=%s", (r["menu_id"],))
+        for a in dict.fromkeys(al):
+            cur.execute("INSERT INTO menu_allergens (menu_id, allergen) VALUES (%s, %s)", (r["menu_id"], a))
+        for d in dict.fromkeys(di):
+            cur.execute("INSERT INTO menu_dietary (menu_id, tag) VALUES (%s, %s)", (r["menu_id"], d))
     conn.commit()
 
     # historical orders ---------------------------------------------------------------------------

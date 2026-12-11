@@ -289,6 +289,24 @@ def test_ai_tools_margins_and_waste(anon, kitchen, manager):
 
 
 # ------------------------------------------------------------------------------------------ 5. menu info
+def test_allergens_and_dietary_are_rows_1nf(anon, manager):
+    """Each allergen / dietary tag is its own row; the API still returns lists, in a fixed order, without duplicates."""
+    ing, burger = burger_setup(grams=5000)
+    r = manager.put(f"/api/admin/menu/{burger}", json={"name": "Burger", "price": 50000, "category_id": 1,
+                                                       "allergens": ["egg", "gluten", "gluten"], "dietary": ["halal", "spicy"]})
+    assert r.status_code == 200
+    with db.tx() as c:
+        rows = c.execute("SELECT allergen FROM menu_allergens WHERE menu_id = %s ORDER BY allergen", (burger,)).fetchall()
+        tags = c.execute("SELECT tag FROM menu_dietary WHERE menu_id = %s ORDER BY tag", (burger,)).fetchall()
+    assert [x["allergen"] for x in rows] == ["egg", "gluten"] and [x["tag"] for x in tags] == ["halal", "spicy"]
+    item = next(i for i in anon.get("/api/menu").json()["items"] if i["id"] == burger)
+    assert item["allergens"] == ["gluten", "egg"] and item["dietary"] == ["spicy", "halal"]
+    # clearing them removes the rows
+    assert manager.put(f"/api/admin/menu/{burger}", json={"name": "Burger", "price": 50000, "category_id": 1}).status_code == 200
+    with db.tx() as c:
+        assert c.execute("SELECT COUNT(*) AS n FROM menu_allergens WHERE menu_id = %s", (burger,)).fetchone()["n"] == 0
+
+
 def test_menu_info_and_estimated_ready(anon, kitchen, manager):
     ing, burger = burger_setup(grams=5000)
     r = manager.put(f"/api/admin/menu/{burger}", json={"name": "Burger", "price": 50000, "category_id": 1,
@@ -317,7 +335,7 @@ def test_menu_info_and_estimated_ready(anon, kitchen, manager):
 
 def test_reorder_filters_unavailable(anon):
     ing = add_ingredient("Beef", "g")
-    add_batch(ing, 300, 10)
+    add_batch(ing, 500, 10)
     a = add_dish("Steak", 80000, [(ing, 100)])
     b = add_dish("Water", 5000)
     o = anon.post("/api/orders", json={"table_no": 1, "table_token": "tok1", "items": [{"menu_id": a, "qty": 2}, {"menu_id": b, "qty": 1}]}).json()
@@ -325,7 +343,7 @@ def test_reorder_filters_unavailable(anon):
     assert r.status_code == 200 and sorted((i["menu_id"], i["qty"]) for i in r.json()["items"]) == [(a, 2), (b, 1)]
     with db.tx() as c:
         c.execute("UPDATE menu_items SET active = FALSE WHERE menu_id = %s", (b,))
-        c.execute("UPDATE stock_batches SET received_qty = 150 WHERE ingredient_id = %s", (ing,))
+        c.execute("UPDATE stock_batches SET received_qty = 350 WHERE ingredient_id = %s", (ing,))   # 200 g held by o
     r = anon.post(f"/api/orders/{o['order_id']}/reorder", headers={"X-Order-Token": o["guest_token"]}).json()
     assert r["items"] == [{"menu_id": a, "qty": 1}] and r["unavailable"] == [{"menu_id": b, "name": "Water"}]
     assert anon.post(f"/api/orders/{o['order_id']}/reorder", headers={"X-Order-Token": "bad"}).status_code == 403
